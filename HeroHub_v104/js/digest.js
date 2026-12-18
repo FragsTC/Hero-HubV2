@@ -57,6 +57,11 @@
   }
 
   function root(){ return document.getElementById('digest-root'); }
+  // The React page (src/digest, html.hq-rdigest) draws this page; this file keeps the data and the saves
+  // (window.hqDigest below) and says hq:digest-changed whenever there is something new to draw.
+  // ?digest=old turns the React page off on this device and this file draws again.
+  function reactOn(){ return document.documentElement.classList.contains('hq-rdigest') && !!window.hqDigestUI; }
+  function say(){ try{ document.dispatchEvent(new CustomEvent('hq:digest-changed')); }catch(e){} }
 
   // ---------------- data ----------------
   async function load(week){
@@ -339,6 +344,7 @@
   // ---------------- page ----------------
   // The hero only plays its entrance once per visit; repaints (loading, then data, then washer edits) keep it still.
   function render(){
+    if(reactOn()){ say(); return; }
     var el = root(), had = !!(el && el.querySelector('.pgh'));
     renderPage();
     var h = el && el.querySelector('.pgh'); if(h && had) h.classList.add('pgx-still');
@@ -448,6 +454,7 @@
   function bind(el){
     if(el.__dgBound) return; el.__dgBound = true;
     el.addEventListener('click', function(e){
+      if(reactOn()) return;
       var b = e.target.closest('[data-dg]'); if(!b || b.disabled || !el.contains(b)) return;
       var a = b.dataset.dg, k = b.dataset.k;
       if(a === 'wk') go(Number(b.dataset.d));
@@ -461,12 +468,14 @@
       else if(a === 'svc') logService(k);
     });
     el.addEventListener('keydown', function(e){
+      if(reactOn()) return;
       var inp = e.target.closest && e.target.closest('.dg-pwin input'); if(!inp) return;
       var k = inp.closest('.dg-pwin').dataset.k;
       if(e.key === 'Enter'){ e.preventDefault(); saveInterval(k); }
       else if(e.key === 'Escape'){ e.preventDefault(); state.edit = ''; state.editErr = ''; state.anim = false; render(); var t = el.querySelector('.dg-pwi[data-k="' + cssEsc(k) + '"]'); if(t) t.focus(); }
     });
     el.addEventListener('input', function(e){
+      if(reactOn()) return;
       if(e.target.closest && e.target.closest('.dg-pwin input') && state.editErr){ state.editErr = ''; e.target.classList.remove('bad'); e.target.removeAttribute('aria-invalid'); var m = el.querySelector('.dg-pwerr'); if(m) m.remove(); }
     });
   }
@@ -478,9 +487,23 @@
     var was = false;
     new MutationObserver(function(){
       var on = scr.classList.contains('active');
-      if(on && !was){ state.heroCounted = ''; upDays = {}; var oh = el.querySelector('.pgh'); if(oh) oh.remove(); if(!state.data) load(state.week || lastMonday()); else { state.anim = true; render(); } if(isMgr()) loadPw(); }
+      if(on && !was){ state.heroCounted = ''; upDays = {}; var oh = !reactOn() && el.querySelector('.pgh'); if(oh) oh.remove(); if(!state.data) load(state.week || lastMonday()); else { state.anim = true; render(); } if(isMgr()) loadPw(); }
       was = on;
     }).observe(scr, { attributes: true, attributeFilter: ['class'] });
   }
+  // The data and saves the React page uses (src/digest/data.js). It keeps its own small view state (the interval being
+  // edited, the phone's More row); the week, the numbers and the washers stay here.
+  window.hqDigest = {
+    state: function(){ return { week: state.week || lastMonday(), data: state.data, err: state.err, busy: state.busy, pw: state.pw, pwErr: state.pwErr, pwBusy: state.pwBusy, mgr: isMgr(), up: upDays }; },
+    load: function(w){ return load(w); },
+    go: go,
+    loadPw: loadPw,
+    loadUpDays: loadUpDays,
+    // A washer save (public.hub_pw_service_save): resolves true or false; a failure has already shown its snack.
+    save: function(o){ return pwSave(args(o)); },
+    // The legacy page draws again (the React page could not); used by src/digest/start.js.
+    drawLegacy: function(){ state.anim = true; render(); }
+  };
   watch();
+  say();
 })();

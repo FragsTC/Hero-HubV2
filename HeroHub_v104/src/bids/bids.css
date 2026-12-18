@@ -1,0 +1,69 @@
+/* Bids page (React, src/bids). Draws inside #bids > .tool-body (#hq-bids-root). Laid out like Field Reports: straight on
+   the page, a one-line summary, hairline rows, no cards inside cards, no blur, nothing that moves on its own, no bar
+   graphs. Colours are the app's --m-* tokens and Home's --rh-* tones, so dark mode and the Christmas theme follow.
+   Buttons and tags are 6 to 10px rectangles (no pills). */
+html.hq-rbids #bids .tool-body > :not(#hq-bids-root) { display: none !important; }
+html:not(.hq-rbids) #hq-bids-root { display: none; }
+@media (max-width: 1023px) {
+  html.hq-rbids #bids:has(#hq-bids-root .pgh) > .tool-topbar { display: none !important; }
+}
+.rbq { max-width: 980px; color: var(--m-text); font-family: var(--m-font, Inter, system-ui, sans-serif); }
+.rbq-h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+.rbq .hq-rhero { margin: 0 0 12px; }
+.rbq-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 0 8px; }
+.rbq-gap { flex: 1; }
+.rbq-add .rh-btn { min-height: 40px; padding: 0 14px; }
+.rbq-sum { margin: 4px 0 8px; display: flex; align-items: baseline; gap: 6px 18px; flex-wrap: wrap; font-size: 13.5px; color: var(--m-text-3); }
+.rbq-sum-c { display: inline-flex; align-items: center; gap: 4px; padding: 4px 2px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: 6px; }
+button.rbq-sum-c:hover { color: var(--m-text); }
+.rbq-sum-c:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.rbq-sum-c b { font-size: 18px; font-weight: 700; color: var(--m-text); font-variant-numeric: tabular-nums; margin-right: 2px; }
+.rbq-sum-c.is-ok, .rbq-sum-c.is-ok b { color: var(--m-on-tint-success, var(--rh-ok)); }
+.rbq-sum-c.is-warn, .rbq-sum-c.is-warn b { color: var(--m-on-tint-warning, var(--rh-warn)); }
+.rbq-wait { margin: 0; padding: 28px 4px; font-size: 14px; color: var(--m-text-3); }
+.rbq-empty .rh-btn { margin-top: 10px; min-height: 40px; }
+.rbq-foot { display: flex; gap: 8px; align-items: flex-start; margin: 18px 0 0; font-size: 13px; line-height: 1.45; color: var(--m-text-3); }
+
+/* rows: the whole row opens the bid */
+.rbq-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rh-line); }
+.rbq-row { position: relative; border-bottom: 1px solid var(--rh-line); }
+.rbq-row.is-past::before { content: ''; position: absolute; left: -10px; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--rh-bad); }
+.rbq-rowbtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 6px 12px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
+.rbq-rowbtn:hover { background: color-mix(in srgb, var(--m-text) 3%, transparent); }
+.rbq-rowbtn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: -2px; }
+.rbq-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rbq-title { font-size: 15px; font-weight: 600; color: var(--m-text); overflow-wrap: anywhere; }
+.rbq-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; color: var(--m-text-3); }
+.rbq-meta > * + *::before { content: none; }
+.rbq-meta em { font-style: normal; font-weight: 600; }
+.rbq-meta em.is-bad { color: var(--rh-bad); }
+.rbq-meta em.is-warn { color: var(--m-on-tint-warning, var(--rh-warn)); }
+.rbq-meta em.is-mut { color: var(--m-text-2); font-weight: 500; }
+.rbq-end { flex: none; display: flex; align-items: center; gap: 10px; }
+.rbq-amt { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--m-text); }
+.rbq-chev { flex: none; color: var(--m-text-3); }
+@media (max-width: 560px) { .rbq-end .rbq-amt { display: none; } }
+
+/* tags: a small square dot plus text */
+.rbq-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap;
+  background: color-mix(in srgb, var(--m-text) 5%, var(--m-surface)); color: var(--m-text-2); }
+.rbq-st i { width: 6px; height: 6px; border-radius: 2px; background: currentColor; flex: none; }
+.rbq-st.is-ok { background: var(--m-success-light); color: var(--m-on-tint-success, var(--rh-ok)); }
+.rbq-st.is-warn { background: var(--rh-warn-soft); color: var(--m-on-tint-warning, var(--rh-warn)); }
+.rbq-st.is-pri { background: var(--m-primary-light); color: var(--m-on-tint-primary, var(--m-primary-text)); }
+
+/* the bid sheet */
+.rbq-dh h3 { margin: 0; font-size: 18px; line-height: 1.3; color: var(--m-text); }
+.rbq-dh p { margin: 4px 0 0; font-size: 14px; color: var(--m-text-2); }
+.rbq-note { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--rh-warn-soft); color: var(--m-on-tint-warning, var(--rh-warn)); font-size: 13.5px; font-weight: 500; }
+.rbq-kv { display: grid; grid-template-columns: 92px 1fr; gap: 8px 12px; margin: 0; font-size: 14px; }
+.rbq-kv dt { color: var(--m-text-3); font-weight: 500; }
+.rbq-kv dd { margin: 0; color: var(--m-text); overflow-wrap: anywhere; }
+.rbq-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.rbq-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12.5px; background: color-mix(in srgb, var(--m-text) 5%, var(--m-surface)); color: var(--m-text-2); }
+.rbq-sum { margin: 0; font-size: 14px; line-height: 1.5; color: var(--m-text); white-space: pre-wrap; }
+.rbq-link { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--rh-line); color: var(--m-text); text-decoration: none; }
+.rbq-link:hover { background: color-mix(in srgb, var(--m-text) 3%, var(--m-surface)); }
+.rbq-link:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.rbq-link > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; font-weight: 600; font-size: 14.5px; }
+.rbq-link small { font-weight: 400; font-size: 12.5px; color: var(--m-text-3); }

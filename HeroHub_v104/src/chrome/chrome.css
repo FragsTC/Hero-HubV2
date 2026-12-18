@@ -1,0 +1,31 @@
+/* The React app chrome (src/chrome). It reuses the legacy class names, so css/materialm.css, css/m3.css and
+   css/dock.css still give it its look. Here: motion/react does the moving, so the old CSS animations on these parts
+   are switched off while html.hq-rchrome is on, and the few new pieces (gliding highlights) are drawn. No blur. */
+html.hq-rchrome .m3-snack, html.hq-rchrome .m3-snack.is-out,
+html.hq-rchrome .hq-menu, html.hq-rchrome .m3-ftb,
+html.hq-rchrome .m-menu, html.hq-rchrome .hh-notify-panel, html.hq-rchrome .hh-notify-card,
+html.hq-rchrome .m-cmdk, html.hq-rchrome .m-cmdk-panel { animation: none !important; }
+html.hq-rchrome .m-cmdk { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Phone tab bar: the white pill is one piece that glides from tab to tab. */
+html.hq-rchrome body .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] { background: none; position: relative; }
+html.hq-rchrome .m3-nav.md-pillnav .rch-pill { position: absolute; inset: 0; z-index: 0; background: #fff; pointer-events: none; }
+html.hq-rchrome .m3-nav.md-pillnav .m3-nav-i > .rch-tab-t { position: relative; z-index: 1; }
+html.hq-rchrome .m3-nav:not(.md-pillnav) .rch-pill { display: none; }
+html.hq-rchrome .m3-nav-i { position: relative; }
+
+/* Search: the highlighted row is one piece that glides with the arrow keys and the mouse. */
+html.hq-rchrome .m-cmdk-opt { position: relative; isolation: isolate; transition: none; }
+html.hq-rchrome .m-cmdk-opt.is-active { background: none; }
+html.hq-rchrome .rch-cmdk-hi { position: absolute; inset: 0; z-index: -1; border-radius: var(--m-radius-sm); background: var(--m-primary-light); pointer-events: none; }
+
+/* Top bar: the page name and its icon slide in together. */
+html.hq-rchrome .rch-crumb { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+html.hq-rchrome .rch-ob-slot { display: contents; }
+html.hq-rchrome #m-theme-btn > i { place-items: center; }
+
+/* Sheets opened with hhSheet from legacy pages: the body is legacy markup in the shared React sheet. */
+.rcs-legacy .rcs-body { min-height: 0; }
+.rcs-legacy .rh-btn.is-danger { color: var(--m-on-tint-error, var(--m-error)); border-color: color-mix(in srgb, var(--m-error) 45%, transparent); }
+.rcs-legacy .rc-sheet-foot .rcs-acts { display: flex; gap: 8px; }
+.rc-layer.is-phone.rcs-legacy .rcs-acts > * { flex: 1; }

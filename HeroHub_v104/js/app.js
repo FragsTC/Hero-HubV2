@@ -256,30 +256,49 @@ function pwSaveError(which,e){
   if(c&&c.code==='P0001'&&m&&m.length<160){if(window.hhSnack)hhSnack(m,{kind:'error'});else hhNotice(m,'error');return;}
   hhNotice('Couldn’t log the '+which+' hours: '+(e&&e.message||''));
 }
+// The rules for a new reading, shared by the legacy dialog and the React page (window.hqPw.save): '' when it can be
+// saved, otherwise the sentence to show. kind is 'Start' or 'End'; hours is a number (NaN when not filled in).
+function pwCheck(kind,truck,emp,hours,date){
+  var isStart=kind==='Start',word=isStart?'starting':'ending',Word=isStart?'Starting':'Ending';
+  if(!truck||!emp||isNaN(hours))return 'Fill in the truck, your name and the '+word+' hours.';
+  if(hours<0)return Word+' hours can\u2019t be negative. Check the engine hour meter.';
+  if(isStart){
+    // One start per truck per shift: a second start the same day needs an end logged after the first.
+    var T=truck.trim().toUpperCase(),same=function(p){return String(p.truck||'').trim().toUpperCase()===T&&p.date===date;};
+    var open=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&same(p);}).sort(function(a,b){return (b.ts||0)-(a.ts||0);})[0];
+    if(open&&!(pwEntriesCache||[]).some(function(p){return p.type==='End'&&same(p)&&(p.ts||0)>(open.ts||0);}))
+      return truck+' already has starting hours for '+saShortDate(date)+' ('+open.start+' h'+(open.employee?', '+open.employee:'')+'). Log the end of day first.';
+    // The meter only goes up: a start below the truck's last reading is a misread.
+    var last=pwLastReading(truck,date),lastV=last?parseFloat(last.type==='End'?last.end:last.start):NaN;
+    if(isFinite(lastV)&&hours<lastV)return 'Starting hours ('+hours+') are lower than '+truck+'\u2019s last reading ('+lastV+' h on '+saShortDate(last.date)+'). Check the engine hour meter.';
+    return '';
+  }
+  var lastStart=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&p.truck===truck&&p.date===date;}).sort(function(a,b){return b.ts-a.ts;})[0];
+  if(lastStart&&hours<parseFloat(lastStart.start))return 'Ending hours ('+hours+') are lower than this truck\u2019s starting hours today ('+lastStart.start+'). Check the reading.';
+  return '';
+}
+// Writes one reading through HubDB (the offline outbox queues it with no signal). Answers the saved entry.
+function pwPut(kind,truck,emp,hours,date,notes){
+  var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
+  var who=fieldPerson(emp);
+  var entry={id:entryId,type:kind,truck:truck,employee:who.employee,start:kind==='Start'?hours:null,end:kind==='End'?hours:null,notes:notes,date:date,ts:Date.now()};
+  if(who.staff_id)entry.staff_id=who.staff_id;
+  return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
+    if(pwEntriesCache)pwEntriesCache=[entry].concat(pwEntriesCache.filter(function(p){return p.id!==entryId;}));
+    pwChanged();return entry;
+  });
+}
+function pwChanged(){try{document.dispatchEvent(new CustomEvent('hq:pwlog-changed'));}catch(e){}}
 function pwSaveStart(){
   var truck=document.getElementById('pw-truck-start').value;
   var emp=document.getElementById('pw-emp-start').value.trim();
   var start=parseFloat(document.getElementById('pw-start-hours').value);
   var date=document.getElementById('pw-start-date').value||assetToday();
   var notes=document.getElementById('pw-start-notes').value.trim();
-  if(!truck||!emp||isNaN(start)){hhNotice('Fill in the truck, your name and the starting hours.');return;}
-  if(start<0){hhNotice('Starting hours can\u2019t be negative. Check the engine hour meter.');return;}
-  // One start per truck per shift: a second start the same day needs an end logged after the first.
-  var T=truck.trim().toUpperCase(),same=function(p){return String(p.truck||'').trim().toUpperCase()===T&&p.date===date;};
-  var open=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&same(p);}).sort(function(a,b){return (b.ts||0)-(a.ts||0);})[0];
-  if(open&&!(pwEntriesCache||[]).some(function(p){return p.type==='End'&&same(p)&&(p.ts||0)>(open.ts||0);})){
-    hhNotice(truck+' already has starting hours for '+saShortDate(date)+' ('+open.start+' h'+(open.employee?', '+open.employee:'')+'). Log the end of day first.');return;
-  }
-  // The meter only goes up: a start below the truck's last reading is a misread.
-  var last=pwLastReading(truck,date),lastV=last?parseFloat(last.type==='End'?last.end:last.start):NaN;
-  if(isFinite(lastV)&&start<lastV){hhNotice('Starting hours ('+start+') are lower than '+truck+'\u2019s last reading ('+lastV+' h on '+saShortDate(last.date)+'). Check the engine hour meter.');return;}
+  var bad=pwCheck('Start',truck,emp,start,date);if(bad){hhNotice(bad);return;}
   var btn=document.getElementById('pw-start-btn');
   btn.textContent='Saving…';btn.disabled=true;
-  var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
-  var who=fieldPerson(emp);
-  var entry={id:entryId,type:'Start',truck:truck,employee:who.employee,start:start,end:null,notes:notes,date:date,ts:Date.now()};
-  if(who.staff_id)entry.staff_id=who.staff_id;
-  return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
+  return pwPut('Start',truck,emp,start,date,notes).then(function(){
     ['pw-truck-start','pw-start-hours','pw-start-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Starting hours logged','green');pwTab('log');
   }).catch(function(e){pwSaveError('starting',e);})
@@ -292,17 +311,10 @@ function pwSaveEnd(){
   var end=parseFloat(document.getElementById('pw-end-hours').value);
   var date=document.getElementById('pw-end-date').value||assetToday();
   var notes=document.getElementById('pw-end-notes').value.trim();
-  if(!truck||!emp||isNaN(end)){hhNotice('Fill in the truck, your name and the ending hours.');return;}
-  if(end<0){hhNotice('Ending hours can\u2019t be negative. Check the engine hour meter.');return;}
-  var lastStart=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&p.truck===truck&&p.date===date;}).sort(function(a,b){return b.ts-a.ts;})[0];
-  if(lastStart&&end<parseFloat(lastStart.start)){hhNotice('Ending hours ('+end+') are lower than this truck\u2019s starting hours today ('+lastStart.start+'). Check the reading.');return;}
+  var bad=pwCheck('End',truck,emp,end,date);if(bad){hhNotice(bad);return;}
   var btn=document.getElementById('pw-end-btn');
   btn.textContent='Saving…';btn.disabled=true;
-  var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
-  var who=fieldPerson(emp);
-  var entry={id:entryId,type:'End',truck:truck,employee:who.employee,start:null,end:end,notes:notes,date:date,ts:Date.now()};
-  if(who.staff_id)entry.staff_id=who.staff_id;
-  return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
+  return pwPut('End',truck,emp,end,date,notes).then(function(){
     ['pw-truck-end','pw-end-hours','pw-end-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Ending hours logged','green');pwTab('log');
   }).catch(function(e){pwSaveError('ending',e);})
@@ -311,6 +323,8 @@ function pwSaveEnd(){
 
 var pwEntriesCache=null, pwFilter='';
 async function pwRender(){
+  // The React page (src/pwlog) draws this screen while html.hq-rpwlog is set; it reads the entries itself.
+  if(pwReactOn()){pwChanged();return;}
   var el=document.getElementById('pw-entries'); if(!el)return;
   saFillIcons(document.getElementById('pwlog'));
   if(!pwEntriesCache){if(window.hhSkeleton)hhSkeleton(el,6);else el.innerHTML='<div class="m-empty">Loading…</div>';}
@@ -401,11 +415,45 @@ function pwPhoneHero(all,used,wk){
   if(Math.abs(pwHeroPrev-tot)>.05)hqHero.count(n,tot,function(v){return v.toFixed(1);},pwHeroPrev);else n.textContent=tot.toFixed(1);
   pwHeroPrev=tot;
 }
+// A reading the database refused on purpose, as the sentence to show; anything else as the old notice's text.
+function pwErrText(which,e){
+  var c=e&&(e.cause||e),m=String(c&&c.message||e&&e.message||'').trim();
+  if(c&&c.code==='P0001'&&m&&m.length<160)return m;
+  return 'Couldn\u2019t log the '+which+' hours: '+(e&&e.message||'');
+}
+function pwReactOn(){return document.documentElement.classList.contains('hq-rpwlog');}
+// Data only, for the React page (src/pwlog): the entries (HubDB.getMap, so a reading still waiting in the offline
+// outbox shows), the fleet, who the reading is filed under, and the save with the same rules as the legacy dialog.
+// It fires hq:pwlog-changed after a save and whenever the legacy code would have redrawn.
+window.hqPw={
+  load:function(){return HubDB.getMap('hub_pw_logs').then(function(v){pwEntriesCache=Object.values(v||{}).filter(Boolean).sort(function(a,b){return (b.ts||0)-(a.ts||0);});return pwEntriesCache.slice();});},
+  entries:function(){return pwEntriesCache?pwEntriesCache.slice():null;},
+  usedMap:pwUsedMap,
+  lastReading:pwLastReading,
+  trucks:function(){var F=window.HQField,list=[];try{list=F?F.trucks([]):[];}catch(e){}
+    if(!list.length)list=(window.TRUCK_DEFAULTS||['Truck 1','Truck 2','Truck 3','Truck 4','Truck 5']).map(function(n){return {name:n};});
+    return list.map(function(t){return {name:t.name,active:t.active!==false};});},
+  loadFleet:function(){var F=window.HQField;return F&&F.loadFleet?Promise.resolve(F.loadFleet()).catch(function(){}):Promise.resolve();},
+  canPick:function(){return !!assetCanManageAssignments();},
+  me:function(){return fieldMe().username||'';},
+  staff:function(){return fieldStaffList().then(function(r){return (r||[]).map(function(s){return s.display_name;});});},
+  today:function(){return assetToday();},
+  check:function(kind,f){f=f||{};return pwCheck(kind,String(f.truck||''),String(f.employee||'').trim(),parseFloat(f.hours),f.date||assetToday());},
+  // Answers the saved entry, or fails with an Error whose message is the sentence to show.
+  save:function(kind,f){
+    f=f||{};var truck=String(f.truck||''),emp=String(f.employee||'').trim(),h=parseFloat(f.hours),date=f.date||assetToday(),notes=String(f.notes||'').trim();
+    var go=function(){var bad=pwCheck(kind,truck,emp,h,date);if(bad)return Promise.reject(new Error(bad));
+      return pwPut(kind,truck,emp,h,date,notes).catch(function(e){throw new Error(pwErrText(kind==='Start'?'starting':'ending',e));});};
+    return pwEntriesCache?go():window.hqPw.load().then(go,go);
+  }
+};
 // Phones: the tiles, search and table sit behind "See all entries" under the latest readings.
 function pwToggleAll(btn){var scr=document.getElementById('pwlog');if(!scr)return;var on=scr.classList.toggle('pw-all');btn.setAttribute('aria-expanded',on);btn.querySelector('span').textContent=on?'Hide entries':'See all entries';if(on){var c=scr.querySelector('.tool-body > .sa-card');if(c&&c.scrollIntoView)c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}}
 (function pwFab(n){if(window.hhFab)window.hhFab('pwlog',{label:'Log hours',icon:'plus',run:function(){pwTab('end');}});else if(n<40)setTimeout(function(){pwFab(n+1);},100);})(0);
 
 function pwShowToast(msg,color){
+  // With the React chrome on (src/chrome), this old toast is the same snackbar as every other message.
+  if(window.hqChromeReact&&typeof window.hhSnack==='function'&&window.hhSnack.react)return void window.hhSnack(msg,{kind:color==='red'?'error':'ok'});
   var t=document.getElementById('pw-toast');
   if(!t){t=document.createElement('div');t.id='pw-toast';t.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;z-index:999;transition:opacity 0.3s';document.body.appendChild(t);}
   t.textContent=msg;t.className='m-snack '+(color==='green'?'is-success':'is-error');t.style.opacity='1';
@@ -443,6 +491,10 @@ const PLAN_META = {
 let selectedSize = null;
 let selectedPlan = null;
 let calcPlan = 'bronze';
+// The React page (src/heroclub, html.hq-rheroclub) draws Hero Club; this code keeps the plans, the picks, the custom
+// quote's sums and the saves (window.hqHeroClub below) and says hq:heroclub-changed whenever there is something new.
+function hcReactOn() { return document.documentElement.classList.contains('hq-rheroclub'); }
+function hcSay() { try { document.dispatchEvent(new CustomEvent('hq:heroclub-changed')); } catch (e) { /* no listeners yet */ } }
 
 function selectSize(size) {
   selectedSize = size;
@@ -465,7 +517,7 @@ function selectSize(size) {
     renderPlans(size);
   }
   hcHero();
-  if (!hcQuiet) document.getElementById('step2').scrollIntoView({behavior:'smooth', block:'start'});
+  if (!hcQuiet && !hcReactOn()) document.getElementById('step2').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 function renderPlans(size) {
@@ -514,6 +566,30 @@ function selectPlan(tier) {
   showSummary(tier);
 }
 
+// The talking points for one plan (a home size's plan from PLANS).
+function hcPitch(p, tier) {
+  return {
+    bronze: [
+      `$${p.monthly}/month after the $${p.deposit} down payment covers gutters, windows and a house wash for the year.`,
+      `Gutters done twice a year, no reminders needed. We handle the scheduling.`,
+      `First-in-line scheduling when the calendar fills up.`,
+      `${p.addonDiscount} off any extras they add during the year.`
+    ],
+    silver: [
+      `Most popular plan: $${p.monthly}/month covers ${p.visits} full service visits.`,
+      `Free gutter inspection and screen detailing are included.`,
+      `Interior and exterior windows covered, plus a $100 gift certificate to give a friend or family member.`,
+      `${p.addonDiscount} off any extras, and first-in-line scheduling.`
+    ],
+    gold: [
+      `Full coverage, four times a year. Their home always looks its best.`,
+      `Two interior cleanings, two house washings, four gutter cleanings. Nothing gets missed.`,
+      `A $100 gift certificate to give, first-in-line scheduling and ${p.addonDiscount} off extras.`,
+      `At $${p.monthly}/month that's about $${Math.round(p.monthly * 12 / 52)} a week for a fully maintained home.`
+    ]
+  }[tier];
+}
+
 function showSummary(tier) {
   const p = PLANS[selectedSize][tier];
   const m = PLAN_META[tier];
@@ -535,32 +611,13 @@ function showSummary(tier) {
       <span>${s}</span>
     </div>`).join('');
 
-  const pitchMap = {
-    bronze: [
-      `$${p.monthly}/month after the $${p.deposit} down payment covers gutters, windows and a house wash for the year.`,
-      `Gutters done twice a year, no reminders needed. We handle the scheduling.`,
-      `First-in-line scheduling when the calendar fills up.`,
-      `${p.addonDiscount} off any extras they add during the year.`
-    ],
-    silver: [
-      `Most popular plan: $${p.monthly}/month covers ${p.visits} full service visits.`,
-      `Free gutter inspection and screen detailing are included.`,
-      `Interior and exterior windows covered, plus a $100 gift certificate to give a friend or family member.`,
-      `${p.addonDiscount} off any extras, and first-in-line scheduling.`
-    ],
-    gold: [
-      `Full coverage, four times a year. Their home always looks its best.`,
-      `Two interior cleanings, two house washings, four gutter cleanings. Nothing gets missed.`,
-      `A $100 gift certificate to give, first-in-line scheduling and ${p.addonDiscount} off extras.`,
-      `At $${p.monthly}/month that's about $${Math.round(p.monthly * 12 / 52)} a week for a fully maintained home.`
-    ]
-  };
+  const pitchMap = { [tier]: hcPitch(p, tier) };
 
   document.getElementById('pitchPoints').innerHTML = pitchMap[tier].map(pt => `<li>${pt}</li>`).join('');
 
   document.getElementById('step3').classList.add('visible');
   hcHero();
-  if (!hcQuiet) document.getElementById('step3').scrollIntoView({behavior:'smooth', block:'start'});
+  if (!hcQuiet && !hcReactOn()) document.getElementById('step3').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 const TIER_DETAILS = {
@@ -596,7 +653,9 @@ function setCalcPlan(plan) {
   calcCustom();
 }
 
-function calcCustom() {
+// The custom quote's sums for one tier, from the per-visit prices in the custom quote's fields (#cc-*). Both the
+// previous page and the React page show these numbers.
+function hcCustomQuote(tier) {
   const gutters = parseFloat(document.getElementById('cc-gutters').value) || 0;
   const ext = parseFloat(document.getElementById('cc-ext').value) || 0;
   const interior = parseFloat(document.getElementById('cc-int').value) || 0;
@@ -604,13 +663,18 @@ function calcCustom() {
 
   const multipliers = { bronze: { g:2, e:1, i:0, h:1 }, silver: { g:3, e:2, i:1, h:1 }, gold: { g:4, e:4, i:2, h:2 } };
   const discounts = { bronze:0, silver:0, gold:0 }; // no plan discount: the 5/10/15% is for add-ons only
-  const m = multipliers[calcPlan];
+  const m = multipliers[tier];
   const annual = m.g * gutters + m.e * ext + m.i * interior + m.h * hw;
-  const disc = discounts[calcPlan];
+  const disc = discounts[tier];
   const cost = Math.round(annual * (1 - disc));
   // 10% down, the rest over 12 months; the down payment takes the rounding so down + 12 x monthly = the year exactly
   const monthly = Math.round((cost - Math.round(cost * 0.10)) / 12);
   const deposit = cost - 12 * monthly;
+  return { annual, cost, deposit, monthly };
+}
+
+function calcCustom() {
+  const { annual, cost, deposit, monthly } = hcCustomQuote(calcPlan);
 
   updateTierDetail(calcPlan);
   document.getElementById('cr-annual').textContent = annual > 0 ? '$' + annual.toLocaleString() : '—';
@@ -697,6 +761,7 @@ function hcHero() {
   if (!selectedSize && !hcQuiet) {
     hcQuiet = true; try { selectSize('small'); selectPlan('bronze'); } finally { hcQuiet = false; } return;
   }
+  if (hcReactOn()) { hcSay(); return; }
   const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
   // tiles: each tier's monthly price (null = not priced yet) and whether it's a "from" price (no home size yet)
   let sub, pct, tier, items, prices = {}, from = false;
@@ -768,6 +833,25 @@ function hcHero() {
     n.childNodes.forEach(c => { if (c.nodeType === 3) c.textContent = c.textContent.replace(/[\u{1F947}-\u{1F949}]\uFE0F?\s*/gu, ''); });
   });
 }
+// Data only, for the React page (src/heroclub). The plan prices are PLANS; the custom quote's sums are hcCustomQuote;
+// the per-visit prices live in the custom quote's fields (#cc-*), so the personal page maker (js/hc-quotes.js) reads
+// the same numbers whichever page is drawn.
+window.hqHeroClub = {
+  PLANS, PLAN_META, TIER_DETAILS,
+  state() {
+    const v = id => { const n = document.getElementById(id); return n ? n.value : ''; };
+    return { size: selectedSize, plan: selectedPlan, calcPlan, custom: { gutters: v('cc-gutters'), ext: v('cc-ext'), int: v('cc-int'), hw: v('cc-hw') } };
+  },
+  setSize(size) { if (size === selectedSize) return; const keep = selectedSize === 'large' ? calcPlan : (selectedPlan || calcPlan); hcQuiet = true; try { selectSize(size); if (size === 'large') { if (calcPlan !== keep) setCalcPlan(keep); } else selectPlan(keep); } finally { hcQuiet = false; } hcSay(); },
+  setPlan(tier) { hcQuiet = true; try { if (selectedSize === 'large') setCalcPlan(tier); else if (selectedSize) selectPlan(tier); } finally { hcQuiet = false; } hcSay(); },
+  setCustom(k, val) { const n = document.getElementById({ gutters: 'cc-gutters', ext: 'cc-ext', int: 'cc-int', hw: 'cc-hw' }[k]); if (!n) return; n.value = val; calcCustom(); hcSay(); },
+  customQuote: tier => hcCustomQuote(tier),
+  largeMonthly: tier => hcLargeMonthly(tier),
+  pitch(tier) { const p = selectedSize && PLANS[selectedSize] && PLANS[selectedSize][tier]; return p ? hcPitch(p, tier) : []; },
+  startOver() { startOver(); hcQuiet = true; try { selectSize('small'); selectPlan('bronze'); } finally { hcQuiet = false; } hcSay(); },
+  // The legacy drawing, for the per-device fallback when the React page cannot load.
+  drawLegacy() { hcHero(); }
+};
 function hcOpenMore(on) {
   hcMore = on; const sc = document.getElementById('heroclub'); if (sc) sc.classList.toggle('pgm-open', on);
   const b = document.querySelector('#hc-pgm [data-hc-pmore]'); if (b) b.setAttribute('aria-expanded', String(on));
@@ -1583,31 +1667,46 @@ function hhAdminStartAssetLive(){
   });
 }
 try{window.hhAdminStopAssetLive=hhAdminStopAssetLive;}catch(e){}
+// The Admin Panel's numbers and lists as data (the React Admin page, src/admin, draws them while html.hq-radmin is
+// set; adminDashboardLoad below draws the legacy panel otherwise). Counts are numbers, or null when not known.
+async function adminDashboardData(){
+  if(!assetLatestData){await assetRender();}
+  var inventory=Object.values(assetBuildInventory());
+  var checked=inventory.filter(function(i){return i.status==='Checked Out';});
+  var repair=inventory.filter(function(i){return i.status==='Needs Repair';});
+  var unread=0;
+  try{
+    if(typeof window.hhAnnUnread==='function'&&window.annItems&&window.annItems.length)unread=+window.hhAnnUnread()||0;
+    else{
+    var ann=await hh51FetchJsonCached('ann','hub_announcements',30000);
+    var last=parseInt(localStorage.getItem('wh-ann-last')||'0');
+    unread=Object.values(ann||{}).filter(function(a){return (a.ts||0)>last&&!(a.expiresTs&&a.expiresTs<Date.now());}).length;
+    }
+  }catch(e){unread=null;}
+  var pending=null;
+  try{ if(typeof window.whTimeOffStats==='function'){pending=+window.whTimeOffStats().pending;} }catch(e){}
+  var activity=[];
+  try{activity=assetEntriesNewest().filter(function(e){return e.type!=='Debug';}).slice(0,7);}catch(e){}
+  return {checked:checked,repair:repair,unread:unread,pending:isNaN(pending)?null:pending,activity:activity,at:Date.now()};
+}
+window.adminDashboardData=adminDashboardData;
 async function adminDashboardLoad(){
+  if(document.documentElement.classList.contains('hq-radmin')){
+    if(hhAdminScreenOpen())hhAdminStartAssetLive();
+    try{window.hqAdminDash=await adminDashboardData();window.hqAdminDash.error=false;}
+    catch(e){console.error('Admin dashboard failed',e);window.hqAdminDash=Object.assign({},window.hqAdminDash||{},{error:true});}
+    try{document.dispatchEvent(new CustomEvent('hq:admin-changed'));}catch(e){}
+    return;
+  }
   if(!document.getElementById('admin-dashboard-section'))return;
   if(hhAdminScreenOpen())hhAdminStartAssetLive();
   try{
-    if(!assetLatestData){await assetRender();}
-    var inventory=Object.values(assetBuildInventory());
-    var checked=inventory.filter(function(i){return i.status==='Checked Out';});
-    var repair=inventory.filter(function(i){return i.status==='Needs Repair';});
+    var d=await adminDashboardData();
+    var checked=d.checked, repair=d.repair;
     adminDashSet('ad-assets-out',checked.length);
     adminDashSet('ad-assets-repair',repair.length);
-
-    var unread='0';
-    try{
-      if(typeof window.hhAnnUnread==='function'&&window.annItems&&window.annItems.length)unread=window.hhAnnUnread();
-      else{
-      var ann=await hh51FetchJsonCached('ann','hub_announcements',30000);
-      var last=parseInt(localStorage.getItem('wh-ann-last')||'0');
-      unread=Object.values(ann||{}).filter(function(a){return (a.ts||0)>last&&!(a.expiresTs&&a.expiresTs<Date.now());}).length;
-      }
-    }catch(e){unread='—';}
-    adminDashSet('ad-announcements',unread);
-
-    var pending='—';
-    try{ if(typeof window.whTimeOffStats==='function'){pending=window.whTimeOffStats().pending;} }catch(e){}
-    adminDashSet('ad-timeoff',pending);
+    adminDashSet('ad-announcements',d.unread==null?'—':d.unread);
+    adminDashSet('ad-timeoff',d.pending==null?'—':d.pending);
 
     var checkedEl=document.getElementById('ad-checked-list');
     if(checkedEl){
@@ -1619,7 +1718,7 @@ async function adminDashboardLoad(){
     }
     var activityEl=document.getElementById('ad-activity-list');
     if(activityEl){
-      var recent=assetEntriesNewest().filter(function(e){return e.type!=='Debug';}).slice(0,7);
+      var recent=d.activity;
       activityEl.innerHTML=recent.length?recent.map(function(e){return adminDashMiniRow((e.type||'Update')+', '+(e.tag||'No tag'), (e.employee||e.createdBy||'Unknown')+(e.date?', '+e.date:''), {text:e.status||'',cls:assetStatusClass(e.status||'Available')});}).join(''):adminDashEmpty('No asset activity yet.');
     }
   }catch(e){console.error('Admin dashboard failed',e);adminDashSet('ad-assets-out','—');adminDashSet('ad-assets-repair','—');}
@@ -1699,7 +1798,7 @@ function hubUpdateChatBadge(){
   // The menu paints the count (js/layout.js hhNavCount).
   if(window.hhNavCount)window.hhNavCount('teamchat',total);
   var mb=document.getElementById('m-menu-btn');
-  if(mb)mb.classList.toggle('has-unread',total>0);
+  if(mb&&!window.hqChromeReact)mb.classList.toggle('has-unread',total>0);   // the React top bar reads the count itself
   var legacy=document.getElementById('home-chat-badge');
   if(legacy){legacy.textContent=label;legacy.style.display=total?'flex':'none';}
 }
@@ -3814,14 +3913,19 @@ document.addEventListener('DOMContentLoaded',function(){
   // that only managers and the employee themselves can read.
   function isAdmin(){try{var u=(typeof hh50GetUser==='function'?hh50GetUser():null)||window.authUser;var r=String((u&&u.role)||'').toLowerCase();return r==='admin'||r==='manager';}catch(e){return false;}}
   var PRIVATE_FIELDS=['emergencyName','emergencyPhone','emergencyRel','emergencyEmail'];
-  function setSync(txt,cls){var l=document.getElementById('emp-profile-sync-label'),d=document.getElementById('emp-profile-sync-dot');if(l)l.textContent=txt;if(d){d.className='sync-dot '+(cls||'loading');}}
+  // The React Team Directory (src/profiles) is on while html.hq-rprofiles is set: then empProfileRender draws nothing
+  // and fires 'hq:profiles-changed', and the page reads window.hqProfiles.
+  function reactOn(){return document.documentElement.classList.contains('hq-rprofiles');}
+  function changed(){try{document.dispatchEvent(new CustomEvent('hq:profiles-changed'));}catch(e){}}
+  var sync={text:'Loading employee profiles...',kind:'loading'};
+  function setSync(txt,cls){sync={text:txt,kind:cls||'loading'};var l=document.getElementById('emp-profile-sync-label'),d=document.getElementById('emp-profile-sync-dot');if(l)l.textContent=txt;if(d){d.className='sync-dot '+(cls||'loading');}if(reactOn())changed();}
   function initials(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase()||'?';}
   function saveLocal(rows){try{localStorage.setItem('wh-employee-profiles',JSON.stringify(rows||[]));}catch(e){}}
   function loadLocal(){try{return JSON.parse(localStorage.getItem('wh-employee-profiles')||'[]')||[];}catch(e){return [];}}
   window.empProfileLoad=async function(){
     var local=loadLocal(); window.empProfileData=local.length?local:seed.slice();
     var grid=document.getElementById('emp-profile-grid');
-    if(!local.length&&window.authUser&&grid&&window.hhSkeleton)hhSkeleton(grid,6);else empProfileRender();
+    if(!local.length&&window.authUser&&grid&&window.hhSkeleton&&!reactOn())hhSkeleton(grid,6);else empProfileRender();
     if(!window.authUser)return;
     try{setSync('Syncing employee profiles...','loading');var data=await HubDB.getMap('hub_profiles');var priv={};try{priv=await HubDB.getMap('hub_profile_private');}catch(e){}var rows=Object.keys(data).map(function(k){var x=data[k]||{};x.id=x.id||k;var p=priv[x.id]||{};PRIVATE_FIELDS.forEach(function(f){if(p[f])x[f]=p[f];});return x;});
       // Everyone with a login shows up, even before anyone fills in their profile; Edit turns it into a full profile.
@@ -3833,6 +3937,7 @@ document.addEventListener('DOMContentLoaded',function(){
     catch(e){setSync('Offline profile cache loaded','error');empProfileRender();}
   };
   window.empProfileRender=function(){
+    if(reactOn()){changed();return;}
     var grid=document.getElementById('emp-profile-grid'); if(!grid)return;
     var q=(document.getElementById('emp-profile-search')||{}).value||''; q=q.toLowerCase().trim();
     var loc=(document.getElementById('emp-profile-location')||{}).value||'';
@@ -3859,7 +3964,14 @@ document.addEventListener('DOMContentLoaded',function(){
   window.empProfileOpenEditor=function(){var m=empProfilePromoteModal();if(m)m.style.display='flex';document.body.classList.add('emp-profile-modal-open');var e=document.getElementById('emp-profile-editor');if(e)e.style.display='block';if(window.hhFillTruckList)hhFillTruckList();['id','name','truck','hire','birthday','phone','email','emergency-name','emergency-phone','emergency-rel','emergency-email','photo','shirt','jacket','notes'].forEach(function(k){var el=document.getElementById('emp-profile-'+k);if(el)el.value='';});var rl=document.getElementById('emp-profile-role');if(rl)rl.value='Field Tech';if(window.empProfilePhotoPreview)empProfilePhotoPreview('','');document.querySelectorAll('#emp-profile-skills input').forEach(function(c){c.checked=false;});if(window.empProfileSelfMode)empProfileSelfMode(false);var loc=document.getElementById('emp-profile-loc');if(loc)loc.value='';var hv=document.getElementById('emp-profile-home-visibility');if(hv)hv.value='show';setTimeout(function(){var n=document.getElementById('emp-profile-name');if(n)n.focus();},50);};
   window.empProfileCloseEditor=function(){var e=document.getElementById('emp-profile-editor');if(e)e.style.display='none';var m=document.getElementById('emp-profile-editor-modal');if(m)m.style.display='none';document.body.classList.remove('emp-profile-modal-open');};
   window.empProfileEdit=function(id){var x=(window.empProfileData||[]).filter(function(r){return r.id===id;})[0];if(!x)return;empProfileOpenEditor();function v(k,val){var el=document.getElementById('emp-profile-'+k);if(el)el.value=val||'';}v('id',x.id);v('name',x.name);(function(){var sel=document.getElementById('emp-profile-role'),r=String(x.role||'').trim()||'Team Member';if(sel&&r&&![].some.call(sel.options,function(o){return o.value.toLowerCase()===r.toLowerCase();})){var o=document.createElement('option');o.value=r;o.textContent=r;sel.appendChild(o);}if(sel){var hit=[].filter.call(sel.options,function(o){return o.value.toLowerCase()===r.toLowerCase();})[0];sel.value=hit?hit.value:r;}})();v('truck',x.truck);if(window.hhFillTruckList)hhFillTruckList();v('hire',x.hireDate);v('birthday',x.birthday);v('phone',x.phone);v('email',x.email);v('emergency-name',x.emergencyName);v('emergency-phone',x.emergencyPhone);v('emergency-rel',x.emergencyRel);v('emergency-email',x.emergencyEmail);v('photo',x.photo);v('shirt',x.shirtSize);v('jacket',x.jacketSize);var sk=Array.isArray(x.skills)?x.skills:[];document.querySelectorAll('#emp-profile-skills input').forEach(function(c){c.checked=sk.indexOf(c.value)>=0;});if(window.empProfilePhotoPreview)empProfilePhotoPreview(x.photo,x.name);v('notes',x.notes);var loc=document.getElementById('emp-profile-loc');if(loc)loc.value=x.location||'';var hv=document.getElementById('emp-profile-home-visibility');if(hv)hv.value=x.homeVisibility||'show';};
-  window.empProfileSave=async function(){if(!isAdmin()&&!(window.empProfileIsMine&&empProfileIsMine((document.getElementById('emp-profile-id')||{}).value))){alert('You can only edit your own profile.');return;}var name=(document.getElementById('emp-profile-name')||{}).value||'';name=name.trim();if(!name){alert('Name is required.');return;}var id=(document.getElementById('emp-profile-id')||{}).value||'';id=id||name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Date.now();var rec={id:id,name:name,role:(document.getElementById('emp-profile-role')||{}).value||'Team Member',location:(document.getElementById('emp-profile-loc')||{}).value||'',truck:((document.getElementById('emp-profile-truck')||{}).value||'').trim(),staffId:(id.indexOf('login-')===0?id.slice(6):(((window.empProfileData||[]).filter(function(r){return r.id===id;})[0]||{}).staffId||'')),hireDate:(document.getElementById('emp-profile-hire')||{}).value||'',birthday:(document.getElementById('emp-profile-birthday')||{}).value||'',homeVisibility:(document.getElementById('emp-profile-home-visibility')||{}).value||'show',phone:(document.getElementById('emp-profile-phone')||{}).value||'',email:(document.getElementById('emp-profile-email')||{}).value||'',emergencyName:(document.getElementById('emp-profile-emergency-name')||{}).value||'',emergencyPhone:(document.getElementById('emp-profile-emergency-phone')||{}).value||'',emergencyRel:(document.getElementById('emp-profile-emergency-rel')||{}).value||'',emergencyEmail:((document.getElementById('emp-profile-emergency-email')||{}).value||'').trim(),photo:(document.getElementById('emp-profile-photo')||{}).value||'',skills:[].map.call(document.querySelectorAll('#emp-profile-skills input:checked'),function(c){return c.value;}),shirtSize:(document.getElementById('emp-profile-shirt')||{}).value||'',jacketSize:(document.getElementById('emp-profile-jacket')||{}).value||'',notes:(document.getElementById('emp-profile-notes')||{}).value||'',updatedAt:Date.now()};try{setSync('Saving profile...','loading');var pub=Object.assign({},rec);var pr={id:id};PRIVATE_FIELDS.forEach(function(f){pr[f]=pub[f]||'';delete pub[f];});await HubDB.put('hub_profiles',id,pub);await HubDB.put('hub_profile_private',id,pr);var rows=(window.empProfileData||[]).filter(function(x){return x.id!==id;});rows.push(rec);rows.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});window.empProfileData=rows;saveLocal(rows);setSync('Profile saved','ok');empProfileCloseEditor();empProfileRender();}catch(e){alert('Could not save profile: '+e.message);setSync('Profile save failed','error');}};
+  window.empProfileSave=async function(){if(!isAdmin()&&!(window.empProfileIsMine&&empProfileIsMine((document.getElementById('emp-profile-id')||{}).value))){alert('You can only edit your own profile.');return;}var name=(document.getElementById('emp-profile-name')||{}).value||'';name=name.trim();if(!name){alert('Name is required.');return;}var id=(document.getElementById('emp-profile-id')||{}).value||'';id=id||name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Date.now();var rec={id:id,name:name,role:(document.getElementById('emp-profile-role')||{}).value||'Team Member',location:(document.getElementById('emp-profile-loc')||{}).value||'',truck:((document.getElementById('emp-profile-truck')||{}).value||'').trim(),staffId:(id.indexOf('login-')===0?id.slice(6):(((window.empProfileData||[]).filter(function(r){return r.id===id;})[0]||{}).staffId||'')),hireDate:(document.getElementById('emp-profile-hire')||{}).value||'',birthday:(document.getElementById('emp-profile-birthday')||{}).value||'',homeVisibility:(document.getElementById('emp-profile-home-visibility')||{}).value||'show',phone:(document.getElementById('emp-profile-phone')||{}).value||'',email:(document.getElementById('emp-profile-email')||{}).value||'',emergencyName:(document.getElementById('emp-profile-emergency-name')||{}).value||'',emergencyPhone:(document.getElementById('emp-profile-emergency-phone')||{}).value||'',emergencyRel:(document.getElementById('emp-profile-emergency-rel')||{}).value||'',emergencyEmail:((document.getElementById('emp-profile-emergency-email')||{}).value||'').trim(),photo:(document.getElementById('emp-profile-photo')||{}).value||'',skills:[].map.call(document.querySelectorAll('#emp-profile-skills input:checked'),function(c){return c.value;}),shirtSize:(document.getElementById('emp-profile-shirt')||{}).value||'',jacketSize:(document.getElementById('emp-profile-jacket')||{}).value||'',notes:(document.getElementById('emp-profile-notes')||{}).value||'',updatedAt:Date.now()};try{await saveRec(rec);empProfileCloseEditor();empProfileRender();}catch(e){alert('Could not save profile: '+e.message);}};
+  // Saves one profile (public part to hub_profiles, emergency contact to hub_profile_private) and puts it in the list.
+  // Throws when it couldn't. Used by the legacy editor above and the React one.
+  async function saveRec(rec){
+    var id=rec.id;
+    try{setSync('Saving profile...','loading');var pub=Object.assign({},rec);var pr={id:id};PRIVATE_FIELDS.forEach(function(f){pr[f]=pub[f]||'';delete pub[f];});await HubDB.put('hub_profiles',id,pub);await HubDB.put('hub_profile_private',id,pr);var rows=(window.empProfileData||[]).filter(function(x){return x.id!==id;});rows.push(rec);rows.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});window.empProfileData=rows;saveLocal(rows);setSync('Profile saved','ok');if(reactOn())changed();return rec;}
+    catch(e){setSync('Profile save failed','error');throw e;}
+  }
   // Trash on a Team Directory row. Someone with a login: admins remove the person completely (login, profile, private
   // details, direct messages, group and project memberships; work records and uniform orders keep their name), via
   // the hub_delete_staff database function (admins only; not yourself, not the last admin). A profile with no login:
@@ -3887,18 +3999,43 @@ document.addEventListener('DOMContentLoaded',function(){
     bar.insertBefore(b,bar.firstChild);
   }
   (function(){var ed=window.empProfileEdit;if(typeof ed!=='function'||ed.__del)return;window.empProfileEdit=function(id){var r=ed.apply(this,arguments);try{empEditorDelete((window.empProfileData||[]).filter(function(q){return q.id===id;})[0]);}catch(e){}return r;};window.empProfileEdit.__del=true;})();
-  window.empStaffRemove=async function(uid,name){
-    if(!empIsRealAdmin()){alert('Only an admin can remove someone.');return;}
-    if(!await hqConfirm('Remove '+(name||'this person')+' from Hero HQ?\n\nTheir login, profile, contact and emergency details, and direct messages are deleted, and they can\u2019t sign in. Their past time off, inspections, quotes, upsells and uniform orders stay, under their name.\n\nThis can\u2019t be undone.'))return;
+  var REMOVE_TEXT=function(name){return 'Remove '+(name||'this person')+' from Hero HQ?\n\nTheir login, profile, contact and emergency details, and direct messages are deleted, and they can\u2019t sign in. Their past time off, inspections, quotes, upsells and uniform orders stay, under their name.\n\nThis can\u2019t be undone.';};
+  // Data only (no confirm, no alert): removes someone with a login completely. Throws when it couldn't.
+  async function removeStaff(uid,name){
     try{setSync('Removing '+(name||'person')+'...','loading');
       var res=await HubDB.client.rpc('hub_delete_staff',{p_user:uid});
       if(res.error)throw new Error(res.error.message||'Could not remove them.');
       window.empProfileData=(window.empProfileData||[]).filter(function(x){return empStaffIdOf(x)!==uid;});saveLocal(window.empProfileData);
       try{await HubDB.staff();}catch(e){}   // refresh the cached staff list so they don't reappear from it
       setSync((name||'Person')+' removed','ok');empProfileRender();
-    }catch(e){alert('Could not remove '+(name||'them')+': '+e.message);setSync('Remove failed','error');}
+    }catch(e){setSync('Remove failed','error');throw e;}
+  }
+  // Data only: deletes a profile that has no login. Throws when it couldn't.
+  async function removeProfile(id){
+    try{setSync('Deleting profile...','loading');await HubDB.remove('hub_profile_private',id);await HubDB.remove('hub_profiles',id);window.empProfileData=(window.empProfileData||[]).filter(function(x){return x.id!==id;});saveLocal(window.empProfileData);setSync('Profile deleted','ok');empProfileRender();}
+    catch(e){setSync('Profile delete failed','error');throw e;}
+  }
+  window.empStaffRemove=async function(uid,name){
+    if(!empIsRealAdmin()){alert('Only an admin can remove someone.');return;}
+    if(!await hqConfirm(REMOVE_TEXT(name)))return;
+    try{await removeStaff(uid,name);}catch(e){alert('Could not remove '+(name||'them')+': '+e.message);}
   };
-  window.empProfileDelete=async function(id){if(!isAdmin()){alert('Only admins and managers can delete profiles.');return;}if(!await hqConfirm('Delete this profile? Their contact and emergency details go too. This can\u2019t be undone.'))return;try{setSync('Deleting profile...','loading');await HubDB.remove('hub_profile_private',id);await HubDB.remove('hub_profiles',id);window.empProfileData=(window.empProfileData||[]).filter(function(x){return x.id!==id;});saveLocal(window.empProfileData);setSync('Profile deleted','ok');empProfileRender();}catch(e){alert('Could not delete profile: '+e.message);setSync('Profile delete failed','error');}};
+  window.empProfileDelete=async function(id){if(!isAdmin()){alert('Only admins and managers can delete profiles.');return;}if(!await hqConfirm('Delete this profile? Their contact and emergency details go too. This can\u2019t be undone.'))return;try{await removeProfile(id);}catch(e){alert('Could not delete profile: '+e.message);}};
+  // For the React Team Directory (src/profiles): the list, the sync line and the saves, read again on 'hq:profiles-changed'.
+  window.hqProfiles={
+    rows:function(){return window.empProfileData||[];},
+    sync:function(){return sync;},
+    load:function(){return window.empProfileLoad();},
+    save:saveRec,
+    removeStaff:removeStaff,
+    removeProfile:removeProfile,
+    removeText:REMOVE_TEXT,
+    staffIdOf:empStaffIdOf,
+    // What the delete button in the editor does for this row: 'staff' (remove the login too), 'profile', or ''.
+    deleteKind:function(x){if(!x)return '';var sid=empStaffIdOf(x);if(sid)return empIsRealAdmin()&&sid!==empMyUid()?'staff':'';return x.fromLogin?'':(isAdmin()?'profile':'');},
+    isMgr:isAdmin,
+    privateFields:PRIVATE_FIELDS.slice()
+  };
   document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(document.getElementById('profiles'))empProfileLoad();},900);});
 document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key==='Escape'){var m=document.getElementById('emp-profile-editor-modal');if(m&&m.style.display!=='none'&&typeof empProfileCloseEditor==='function')empProfileCloseEditor();}});
   var hook=setInterval(function(){if(typeof window.goTo==='function'&&!window.goTo.__hh570Profiles){var prior=window.goTo;window.goTo=function(id){var res=prior.apply(this,arguments);if(id==='profiles')setTimeout(function(){empProfileLoad();empProfileRender();},80);return res;};window.goTo.__hh570Profiles=true;clearInterval(hook);}},100);

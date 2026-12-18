@@ -27,7 +27,8 @@ function rowsFx() {
   ];
 }
 async function setup(browser, { role = 'admin', viewport = VP.desktop, theme = null, rows = null, fail = null } = {}) {
-  const s = await signedInPage(browser, { role, viewport, theme, fixtures: { staff: STAFF, tables: {}, rpc: {} } });
+  // This file tests the previous page (js/bids.js); tests/bids/rbids-test.js tests the React one.
+  const s = await signedInPage(browser, { role, viewport, theme, init: () => { try { localStorage.setItem('hq-bids', 'old'); } catch (e) {} }, fixtures: { staff: STAFF, tables: {}, rpc: {} } });
   await s.page.evaluate(({ rows, role, fail }) => {
     window.__bqRows = rows; window.__bqCalls = []; window.__bqReadFail = fail;
     const orig = HubDB.client.from;

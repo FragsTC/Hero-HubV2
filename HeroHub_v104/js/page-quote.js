@@ -92,6 +92,11 @@
     return { monthly: monthly, lo: lo, hi: hi };
   }
 
+  // The React page (src/quote, html.hq-rquote) draws this page; this file keeps the quote, the prices, the saved list
+  // and the saves (window.hqQuote below) and says hq:quote-changed whenever there is something new to draw.
+  function reactOn(){ return document.documentElement.classList.contains('hq-rquote'); }
+  function say(){ try{ document.dispatchEvent(new CustomEvent('hq:quote-changed')); }catch(e){} }
+
   // ---------- state ----------
   function blank(){ return { id: null, name: '', address: '', phone: '', email: '', date: todayLocal(), notes: '', items: {}, on: {}, savedAt: 0, dirty: false }; }
   var Q = blank(), step = 1, group = 'win', saved = [], savedLoaded = false, savedQuery = '';
@@ -128,6 +133,7 @@
   // ---------- steps ----------
   var STEPS = [[1, 'Customer', 'Customer'], [2, 'Services', 'Services'], [3, 'Review & send', 'Review']];
   function paintSteps(){
+    if(reactOn()){ say(); return; }
     paintHero();
     var nav = $('rq-steps'); if(!nav) return;
     nav.innerHTML = STEPS.map(function(s){
@@ -148,6 +154,7 @@
     }).join('');
   }
   function paintHero(){
+    if(reactOn()) return;
     var body = $('pricing-body'); if(!body) return;
     var w = $('rq-hero-wrap');
     if(!ph()){ if(w) w.innerHTML = ''; return; }
@@ -176,6 +183,7 @@
   }
 
   function render(dir){
+    if(reactOn()){ say(); return; }
     var stage = $('rq-stage'); if(!stage) return;
     var html = ph() ? (step === 1 ? pCustomer() : step === 2 ? pServices() : pReview()) + pSaved() : step === 1 ? viewCustomer() : step === 2 ? viewServices() : viewReview();
     stage.innerHTML = '<div class="rq-view rq-view-' + step + (dir && !reduced() ? ' rq-enter-' + dir : '') + '">' + html + '</div>';
@@ -297,6 +305,7 @@
     paintSaved();
   }
   function paintSaved(){
+    if(reactOn()){ say(); return; }
     var ul = $('rq-saved'); if(!ul || !savedLoaded) return;
     var q = savedQuery.trim().toLowerCase();
     var rows = saved.filter(function(s){ return !q || ((s.name || '') + ' ' + (s.address || '')).toLowerCase().indexOf(q) >= 0; });
@@ -385,6 +394,7 @@
   }
   var lastLines = {};
   function paintReceipt(initial){
+    if(reactOn()){ say(); return; }
     var ul = $('rq-r-lines'), ls = lines(), now = {};
     if(!ul){
       if(!ph()) return;
@@ -404,6 +414,7 @@
     GROUPS.forEach(function(g){ var b = document.querySelector('#pricing [data-badge="' + g[0] + '"]'); if(!b) return; var n = groupCount(g[0]); var was = b.textContent; b.textContent = n || ''; b.hidden = !n; if(n && String(n) !== was) replay(b, 'rq-bump'); });
   }
   function paintBar(){
+    if(reactOn()){ var b0 = $('rq-bar'); if(b0) b0.hidden = true; say(); return; }
     paintHero();
     var bar = $('rq-bar'); if(!bar) return;
     if(step !== 2){ bar.hidden = true; return; }
@@ -446,6 +457,7 @@
     if(g === group) return;
     var order = GROUPS.map(function(x){ return x[0]; }), dir = order.indexOf(g) > order.indexOf(group) ? 'r' : 'l';
     group = g;
+    if(reactOn()){ say(); return; }
     document.querySelectorAll('#pricing .rq-tab').forEach(function(t){ var on = t.dataset.group === g; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', on); });
     var old = $('rq-grid'); if(!old) return;
     var tmp = document.createElement('div'); tmp.innerHTML = ph() ? '<div class="rq-grid rqp-grid" id="rq-grid">' + SVCS.filter(function(s){ return s.g === group; }).map(pSvc).join('') + '</div>' : grid(); var nu = tmp.firstChild;
@@ -510,6 +522,7 @@
     }finally{ saving = false; markSaving(false); }
   }
   function markSaving(on){
+    if(reactOn()){ say(); return; }
     document.querySelectorAll('#pricing [data-act="save"]').forEach(function(b){
       b.disabled = on;
       var span = b.querySelector('span');
@@ -547,6 +560,7 @@
 
   // ---------- events ----------
   document.addEventListener('click', function(e){
+    if(reactOn()) return;
     var root = $('pricing'); if(!root || !root.contains(e.target)) return;
     var t = e.target.closest('button, [data-open]'); if(!t) return;
     if(t.dataset.go){ go(Number(t.dataset.go)); return; }
@@ -576,26 +590,56 @@
   });
   // Tapping the body of a service that isn't added yet adds it.
   document.addEventListener('click', function(e){
+    if(reactOn()) return;
     var c = e.target.closest && e.target.closest('#rq-grid .rq-svc:not(.is-on)'); if(!c || e.target.closest('button')) return;
     addSvc(c.dataset.k);
   });
   document.addEventListener('input', function(e){
+    if(reactOn()) return;
     var t = e.target; if(!t || !t.closest || !t.closest('#pricing')) return;
     if(t.dataset.qty){ setQty(t.dataset.qty, t.value, 'typing'); return; }
     if(t.id === 'rq-saved-q'){ savedQuery = t.value; paintSaved(); return; }
     if(t.dataset.k && t.closest('.rq-cust-card')){ Q[t.dataset.k] = t.value; touch(); }
   });
-  document.addEventListener('focusout', function(e){ var t = e.target; if(t && t.id === 'rq-phone' && t.value.trim()){ var f = phoneFmt(t.value); if(f !== t.value){ t.value = f; Q.phone = f; keep(); } } });
-  document.addEventListener('focusin', function(e){ var t = e.target; if(t && t.dataset && t.dataset.qty) try{ t.select(); }catch(x){} });
+  document.addEventListener('focusout', function(e){ if(reactOn()) return; var t = e.target; if(t && t.id === 'rq-phone' && t.value.trim()){ var f = phoneFmt(t.value); if(f !== t.value){ t.value = f; Q.phone = f; keep(); } } });
+  document.addEventListener('focusin', function(e){ if(reactOn()) return; var t = e.target; if(t && t.dataset && t.dataset.qty) try{ t.select(); }catch(x){} });
   document.addEventListener('keydown', function(e){
+    if(reactOn()) return;
     var t = e.target; if(!t || !t.closest || !t.closest('#pricing')) return;
     if(e.key === 'Enter' && t.tagName === 'INPUT' && t.closest('.rq-cust-card')){ e.preventDefault(); go(2); }
     if(e.key === 'Enter' && t.dataset && t.dataset.qty){ e.preventDefault(); t.blur(); }
   });
   // Nothing on this screen should leave the total bar showing on other screens.
-  function syncBar(){ var scr = $('pricing'), bar = $('rq-bar'); if(!bar) return; var vis = scr && scr.classList.contains('active') && step === 2; bar.hidden = !vis; }
+  function syncBar(){ var scr = $('pricing'), bar = $('rq-bar'); if(!bar) return; var vis = scr && scr.classList.contains('active') && step === 2 && !reactOn(); bar.hidden = !vis; }
   setInterval(syncBar, 600);
 
+  // Data only, for the React page (src/quote). The prices and every sum are this file's: lines(), total() and
+  // lineAmount(); the page only draws them.
+  window.hqQuote = {
+    SVCS: SVCS, GROUPS: GROUPS, SQFT_CHIPS: SQFT_CHIPS, STEPS: STEPS,
+    state: function(){ return { Q: Q, step: step, group: group, saved: saved, savedLoaded: savedLoaded, savedQuery: savedQuery, saving: saving,
+      lines: lines(), total: total(), club: club(), me: me() }; },
+    lineAmount: function(k){ var s = BY[k]; return s ? cents(Math.max(0, Number(Q.items[k]) || 0) * s.rate) : 0; },
+    groupCount: groupCount,
+    go: function(n){ go(n, { noScroll: true }); },
+    setGroup: switchGroup,
+    setField: function(k, v){ if(!/^(name|address|phone|email|date|notes)$/.test(k)) return; Q[k] = String(v == null ? '' : v); touch(); say(); },
+    formatPhone: function(){ var f = phoneFmt(Q.phone); if(Q.phone.trim() && f !== Q.phone){ Q.phone = f; keep(); say(); } },
+    // Quantities: set one, type one, or step it the way − and + do (100 sq ft or 1 at a time; − at nothing removes it).
+    setQty: function(k, v, typing){ setQty(k, v, typing ? 'typing' : 'step'); },
+    add: function(k){ addSvc(k); },
+    remove: function(k){ removeSvc(k); },
+    bump: function(k, dir){ var s = BY[k]; if(!s) return; var cur = Number(Q.items[k]) || 0, d = dir * (s.sqft ? 100 : 1); if(d < 0 && cur <= 0) removeSvc(k); else setQty(k, cur + d, 'step'); },
+    plus: function(k, n){ setQty(k, (Number(Q.items[k]) || 0) + Number(n), 'step'); },
+    save: function(){ return save(false); },
+    text: textCustomer, print: printQuote, newQuote: newQuote, open: openSaved, remove_saved: deleteSaved,
+    loadSaved: function(){ savedLoaded = false; return loadSaved(); },
+    setQuery: function(q){ savedQuery = String(q || ''); say(); },
+    // Wording the previous page used, so both pages read the same.
+    rateText: rateText, qtyText: qtyText, money: money, moneyW: moneyW, num: num, niceDate: niceDate, phoneFmt: phoneFmt, initials: initials,
+    // The legacy drawing, for the per-device fallback when the React page cannot load.
+    drawLegacy: function(){ paintSteps(); render(''); }
+  };
   function init(){ paintSteps(); render(''); }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   // Fresh saved list each time the page is opened.

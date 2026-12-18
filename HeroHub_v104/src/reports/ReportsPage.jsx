@@ -3,6 +3,7 @@
 // rows, square buttons, no bar graphs. Every dialog is a sheet (./sheets.jsx). Motion only on something that just
 // happened: a row arriving or leaving, the tab highlight sliding, a checkbox ticking.
 import React, { useEffect, useState } from 'react';
+import { HeroFrom } from '../chrome/PageHero.jsx';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { Button, Icon, SOFT } from '../home/ui/index.jsx';
@@ -17,8 +18,7 @@ function Tag({ tone, children }) {
   return <span className={'rrp-st' + (tone ? ' is-' + tone : '')}><i aria-hidden="true" />{children}</span>;
 }
 function Hero({ o }) {
-  if (typeof window.hqHero !== 'function') return null;
-  return <div className="rrp-hero" dangerouslySetInnerHTML={{ __html: window.hqHero(o) }} />;
+  return <HeroFrom o={o} className="rrp-hero" />;
 }
 function Files({ paths, label }) {
   if (!Array.isArray(paths) || !paths.length) return null;

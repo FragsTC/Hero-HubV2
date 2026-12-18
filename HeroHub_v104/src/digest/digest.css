@@ -1,0 +1,7 @@
+/* Weekly summary in React (src/digest). It draws straight into #digest-root with the previous page's class names, so
+   css/page-digest.css and css/pgx-money.css style it. These few rules cover what React adds: the hero's wrapper and
+   the counting figure (a span here). The legacy CSS entrance animations stay off (no .dg-anim); motion does them. */
+#digest-root.rdg .rdg-hero { display: block; }
+#digest-root.rdg .dg-big { display: block; font-variant-numeric: tabular-nums; }
+#digest-root.rdg .rdg-empty { display: contents; }
+#digest-root.rdg .dg-bar { transform-origin: left center; }

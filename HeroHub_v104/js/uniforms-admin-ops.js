@@ -15,6 +15,11 @@
   var fmt = function(n){ return window.hqUniforms ? window.hqUniforms.fmt(n) : '$' + (Number(n) || 0).toFixed(2); };
   function uid(){ return window.authUser && window.authUser.uid || ''; }
   function isAdmin(){ return !!(window.authUser && window.authUser.role === 'admin'); }
+  // The React page (src/uniforms, html.hq-runiforms) draws these tabs and dialogs; this file keeps the data and the
+  // saves (window.hqUniformOps below) and says hq:uniforms-changed when there is something new to draw.
+  function reactOn(){ return document.documentElement.classList.contains('hq-runiforms'); }
+  var sayT = null;
+  function say(){ if(sayT) return; sayT = setTimeout(function(){ sayT = null; try{ document.dispatchEvent(new CustomEvent('hq:uniforms-changed')); }catch(e){} }, 0); }
   function nyYear(){ try{ return Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric' }).format(new Date())); }catch(e){ return new Date().getFullYear(); } }
   function fmtDate(iso){ try{ return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) : ''; }catch(e){ return ''; } }
   async function safe(p){ try{ return await p; }catch(e){ return { data: null, error: { message: e && e.message || 'Could not reach the server.' } }; } }
@@ -81,7 +86,7 @@
         ord.open = (r[1].data || []).map(normOrder).filter(function(o){ return o.overage > 0 && !o.deducted_at; }).sort(byNewest);
       }
       ord.err = err; ord.loaded = true;
-      paintOrders(); paintDeductions();
+      paintOrders(); paintDeductions(); say();
     })().finally(function(){ ord.loading = null; if(ord.again){ ord.again = false; loadOrders(); } });
     return ord.loading;
   }
@@ -275,11 +280,12 @@
         await loadBalances(al.staff.map(function(s){ return s.user_id; }));
       } else { al.err = err; al.loaded = true; }
       if(!err) al.err = '';
-      paintAllotments();
+      paintAllotments(); say();
     })().finally(function(){ al.loading = null; if(al.again){ al.again = false; loadAllotments(); } });
     return al.loading;
   }
   async function loadBalances(ids){
+    say();
     await Promise.all(ids.map(function(id){
       return fetchBalance(id).then(function(b){ al.bal[id] = b; delete al.balErr[id]; profCache[id] = { bal: b, at: Date.now() }; }, function(e){ al.balErr[id] = e.message; });
     }));
@@ -430,7 +436,7 @@
       HubDB.subscribe('hub_uniform_orders', function(){
         profCache = {};
         clearTimeout(liveTimer);
-        liveTimer = setTimeout(function(){ if(mountFor('orders') || mountFor('deductions')) loadOrders(); }, 250);
+        liveTimer = setTimeout(function(){ if(mountFor('orders') || mountFor('deductions') || (reactOn() && ord.loaded)) loadOrders(); }, 250);
       });
     }catch(e){ console.warn('Hero HQ: uniform admin live updates unavailable', e); }
   }
@@ -457,6 +463,11 @@
   // Opens Uniforms → Allotments with that person's row focused (the Edit link on a profile).
   window.hqUniformEditAllotment = function(staffId){
     if(!isAdmin() || !staffId) return;
+    if(reactOn() && window.hqUniformsUI){
+      if(typeof window.goTo === 'function') window.goTo('uniforms');
+      window.hqUniformsUI.editAllotment(String(staffId));
+      return;
+    }
     pendingFocus = String(staffId);
     if(typeof window.goTo === 'function') window.goTo('uniforms');
     setTimeout(function(){
@@ -506,4 +517,54 @@
     return '<div class="uni-prof-line" data-uni-prof="' + esc(id) + '"><strong>Uniforms:</strong> <span class="uni-prof-wait">Loading…</span></div>';
   };
   if(window.hqUniforms && typeof hqUniforms.onChange === 'function') hqUniforms.onChange(function(){ delete profCache[uid()]; });
+
+  // ---------- data and saves for the React page (src/uniforms); no drawing ----------
+  // Saves one person's Yearly and This year only amounts. Resolves { error } or {}.
+  async function saveAllotment(id, yearlyRaw, yearRaw){
+    var yv = parseAmount(yearlyRaw), tv = parseAmount(yearRaw);
+    if(yv.error || tv.error) return { error: yv.error || tv.error };
+    var rec = { staff_id: id, yearly: yv.value, year_amount: tv.value, year_amount_year: tv.value == null ? null : nyYear() };
+    var res = await safe(HubDB.client.from('hub_uniform_allotments').upsert(rec, { onConflict: 'staff_id' }));
+    var err = errText(res); if(err) return { error: err };
+    delete drafts[id];
+    al.rows[id] = Object.assign({}, al.rows[id] || {}, rec);
+    delete profCache[id];
+    say();
+    loadBalances([id]).then(say);
+    if(id === uid() && window.hqUniforms) hqUniforms.load().catch(function(){});
+    return {};
+  }
+  async function saveDefaultData(raw){
+    var v = parseAmount(raw);
+    if(v.error || v.value == null) return { error: v.error || 'Enter the default yearly amount, e.g. 250.' };
+    var res = await safe(HubDB.client.from('hub_uniform_settings').update({ default_allotment: v.value }).eq('id', true));
+    var err = errText(res); if(err) return { error: err };
+    defDraft = null; al.def = v.value; profCache = {};
+    toast('Default allotment saved');
+    say();
+    loadBalances(al.staff.map(function(s){ return s.user_id; })).then(say);
+    if(window.hqUniforms) hqUniforms.load().catch(function(){});
+    return {};
+  }
+  async function markDeducted(id, note){
+    var res = await safe(HubDB.client.rpc('hub_uniform_mark_deducted', { p_order: id, p_note: note || null }));
+    var err = errText(res); if(err) throw new Error(err);
+    delete rowErr[id];
+    await loadOrders();
+    profCache = {};
+  }
+  window.hqUniformOps = {
+    reactOn: reactOn,
+    orders: function(){ return { list: ord.list, open: ord.open, loaded: ord.loaded, err: ord.err, rowErr: Object.assign({}, rowErr) }; },
+    loadOrders: function(){ subscribe(); return loadOrders(); },
+    setStatus: function(id, status, note){ return setStatus(id, status, note || null).catch(function(e){ rowErr[id] = e.message; say(); throw e; }); },
+    markDeducted: markDeducted,
+    actionsFor: actionsFor, summary: summary,
+    allotments: function(){ return { staff: al.staff, rows: al.rows, def: al.def, bal: al.bal, balErr: al.balErr, loaded: al.loaded, err: al.err }; },
+    loadAllotments: loadAllotments,
+    saveAllotment: saveAllotment, saveDefault: saveDefaultData,
+    parseAmount: parseAmount, amountText: amountText, num: num, year: nyYear,
+    ROLE: ROLE, NOTE_MAX: NOTE_MAX
+  };
+  say();
 })();

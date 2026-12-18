@@ -9,6 +9,7 @@
 // One light card surface, hairlines, no idle or looping animation and no blur (Home's rules). Motion only marks
 // something that happened: a row arriving or leaving, the drawer coming in.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { HeroFrom } from '../chrome/PageHero.jsx';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useAuth } from '../shell/AuthContext.jsx';
@@ -303,7 +304,6 @@ function Empty({ mgr, period }) {
 
 // Phones: the blue page header every phone page opens on (js/page-hero.js), with what is still out.
 function PhoneHero({ outs, late, mgr, all, loading, failed, t }) {
-  if (typeof window.hqHero !== 'function') return null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let o;
   if (failed) o = { icon: 'cheque', title: 'Checks', sub: 'Not loaded', cls: 'pgx-ck', body: '<div class="pgx-say">Couldn’t load checks</div>' };
@@ -320,5 +320,5 @@ function PhoneHero({ outs, late, mgr, all, loading, failed, t }) {
       body: '<div class="pgh-big pgx-calm">' + (mgr ? 'Every check is in' : 'You’re not holding any checks') + '</div><p class="pgh-sub">' +
         (last ? 'Last one turned in ' + esc(fmtShort(key(new Date(last.received_at)))) + (mgr && last.created_by_name ? ' by ' + esc(first(last.created_by_name)) : '') + '.' : mgr ? 'Nothing is waiting to come in.' : 'Got a check at a job? Tap Log a check.') + '</p>' };
   }
-  return <div className="rc-hero" dangerouslySetInnerHTML={{ __html: window.hqHero(o) }} />;
+  return <HeroFrom o={o} className="rc-hero" />;
 }

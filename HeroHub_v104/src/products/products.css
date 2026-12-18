@@ -1,0 +1,15 @@
+/* Products in React (src/products). It draws straight into #products-root with the previous page's class names, so
+   css/products.css styles it. These rules cover what React adds: the tab switch (HaloToggleGroup), the figures that
+   settle in when they change, the sheets (src/checks/Sheet.jsx) holding the legacy form markup. */
+#products-root.rpr .rpr-page { max-width: none; margin: 0; }
+#products-root.rpr .pr-head .rh-halo { margin-right: auto; }
+#products-root.rpr .pr-head .rh-pill { min-height: 36px; padding: 0 14px; font-size: 14px; }
+#products-root.rpr .r-hero { display: block; }
+#products-root.rpr .rpr-tab { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+#products-root.rpr .pr-tot b, #products-root.rpr .pr-cnt b, #products-root.rpr .pr-on b { display: inline-grid; }
+#products-root.rpr .pr-tot b, #products-root.rpr .pr-on b { display: block; }
+.rpr-layer .pr-form { display: flex; flex-direction: column; gap: 6px; }
+.rpr-layer .pr-form .rc-err { margin-top: 12px; }
+.rpr-layer .pr-lab { margin-top: 14px; }
+.rpr-layer .m3-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rpr-layer .pr-diff { margin: 6px 0 0; font-size: 13px; color: var(--m-text-2); }

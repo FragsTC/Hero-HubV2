@@ -15,6 +15,11 @@
 
   var S = { staff: {}, signins: {}, loaded: false, filter: 'all' };
   window.hqTeam = S;
+  // React pages (src/profiles: html.hq-rprofiles, src/admin: html.hq-radmin) draw these screens themselves; then this
+  // file only keeps the data and the saves (window.hqTeamData) and draws nothing.
+  function rProfiles(){ return document.documentElement.classList.contains('hq-rprofiles'); }
+  function rAdmin(){ return document.documentElement.classList.contains('hq-radmin'); }
+  function profilesChanged(){ try{ document.dispatchEvent(new CustomEvent('hq:profiles-changed')); }catch(e){} }
 
   async function loadAdmin(){
     if(!isAdmin() || !window.HubDB) return;
@@ -27,6 +32,7 @@
       if(!r.error){ var g = {}; (r.data || []).forEach(function(x){ g[x.user_id] = x; }); S.signins = g; }
     }catch(e){}
     S.loaded = true;
+    if(rProfiles()) profilesChanged();
   }
 
   function uidOf(x){ return x ? (x.staffId || (String(x.id || '').indexOf('login-') === 0 ? String(x.id).slice(6) : '')) : ''; }
@@ -226,7 +232,7 @@
     var off = crew.filter(function(x){ return wk.today[keyOf(x)]; }).length;
     return { total: crew.length, working: crew.length - off, off: off };
   }
-  document.addEventListener('hq:today', function(){ var s = document.getElementById('profiles'); if(s && s.classList.contains('active')) try{ phoneTeam(); }catch(e){} });
+  document.addEventListener('hq:today', function(){ if(rProfiles()){ profilesChanged(); return; } var s = document.getElementById('profiles'); if(s && s.classList.contains('active')) try{ phoneTeam(); }catch(e){} });
   function phoneTeam(){
     var scr = document.getElementById('profiles'), body = scr && scr.querySelector('.tool-body'); if(!body) return;
     var host = document.getElementById('pgx-team-hero');
@@ -312,7 +318,7 @@
     TO.live = true; var tm = 0;
     try{ HubDB.subscribe('hub_time_off_requests', function(){ clearTimeout(tm); tm = setTimeout(function(){ TO.rows = null; repaint(); }, 700); }); }catch(e){}
   }
-  function repaint(){ var s = document.getElementById('profiles'); if(s && s.classList.contains('active')) try{ phoneTeam(); }catch(e){ console.warn('team hero', e); } }
+  function repaint(){ if(rProfiles()){ profilesChanged(); return; } var s = document.getElementById('profiles'); if(s && s.classList.contains('active')) try{ phoneTeam(); }catch(e){ console.warn('team hero', e); } }
   // { today: { key: true } (approved off today), list: [{ name, ds, approved, today }] sorted today first, then by date }
   function offWeek(all){
     var w = weekKeys(), inW = {}, mgr = isMgr(), byUid = {}, byName = {};
@@ -357,7 +363,7 @@
     if(typeof window.hubSwitchTab === 'function') try{ window.hubSwitchTab('operations'); }catch(err){}
     setTimeout(function(){ if(typeof window.goTo === 'function') window.goTo('timeoff'); }, 120);
   });
-  if(window.matchMedia){ var mq = window.matchMedia('(max-width: 1023px)'), again = function(){ var s = document.getElementById('profiles'); if(s && s.classList.contains('active') && window.empProfileRender) window.empProfileRender(); };
+  if(window.matchMedia){ var mq = window.matchMedia('(max-width: 1023px)'), again = function(){ if(rProfiles()) return; var s = document.getElementById('profiles'); if(s && s.classList.contains('active') && window.empProfileRender) window.empProfileRender(); };
     if(mq.addEventListener) mq.addEventListener('change', again); else if(mq.addListener) mq.addListener(again); }
   // Phones: Add person is the floating button (admins only), as on the other pages.
   if(typeof window.hhFab === 'function') window.hhFab('profiles', { label: 'Add person', icon: 'plus', show: isAdmin, run: function(){ window.hqTeamAdd(); } });
@@ -394,6 +400,7 @@
   var render0 = window.empProfileRender;
   if(typeof render0 === 'function'){
     window.empProfileRender = function(){
+      if(rProfiles()) return render0.apply(this, arguments);
       var admin = isAdmin(), all = window.empProfileData;
       var role = phoneOn() && S.filter === 'all' ? P.role : '';
       if(Array.isArray(all) && ((admin && S.filter !== 'all') || role)) window.empProfileData = all.filter(function(x){ return (!admin || passes(x)) && (!role || tagOf(x)[0] === role); });
@@ -519,6 +526,50 @@
 
   document.addEventListener('DOMContentLoaded', function(){ var i = document.querySelector('.hq-people-moved [data-hq-icon]'); if(i) i.innerHTML = ic('users', 24); });
 
+  // ---- Data for the React Team Directory (src/profiles) ----
+  // Access save: the login's name, job title, access level and Can sign in. Resolves { saved: [...fields], msg } or
+  // throws. Never your own access, never the last admin's.
+  async function saveAccess(uid, want){
+    var st = uid && S.staff[uid]; if(!st || !isAdmin()) return { saved: [] };
+    var f = {}, note = '';
+    if(want.name && want.name.slice(0, 60) !== st.display_name) f.display_name = want.name.slice(0, 60);
+    if(want.title && want.title !== st.title) f.title = want.title;
+    if(uid !== myUid()){
+      if(want.role && want.role !== st.role){
+        if(lastAdmin(uid) && want.role !== 'admin') note = 'They’re the last admin, so their access stays Admin.';
+        else f.role = want.role;
+      }
+      if(want.active != null && !!want.active !== !!st.active) f.active = !!want.active;
+    }
+    if(!Object.keys(f).length) return { saved: [], note: note };
+    await HubDB.updateStaff(uid, f);
+    Object.keys(f).forEach(function(k){ st[k] = f[k]; });
+    var x = (window.empProfileData || []).filter(function(row){ return uidOf(row) === uid; })[0];
+    if(x){ if(f.active === false && x.fromLogin) x.inactive = true; if(f.active === true) delete x.inactive; }
+    try{ await HubDB.staff(); }catch(e){}
+    profilesChanged();
+    var who = want.name || 'They';
+    return { saved: Object.keys(f), note: note, msg: f.active === false ? who + ' can’t sign in now' : f.active === true ? who + ' can sign in again' : 'Access saved' };
+  }
+  function lastAdmin(uid){
+    var st = S.staff[uid]; if(!st || st.role !== 'admin') return false;
+    return Object.keys(S.staff).filter(function(k){ return S.staff[k].role === 'admin' && S.staff[k].active; }).length <= 1;
+  }
+  window.hqTeamData = {
+    loadAdmin: loadAdmin, statusOf: statusOf,
+    staffOf: function(uid){ return (uid && S.staff[uid]) || null; }, signinOf: function(uid){ return (uid && S.signins[uid]) || null; }, uidOf: uidOf, tagOf: tagOf, keyOf: keyOf, isAdmin: isAdmin, isMgr: isMgr, myUid: myUid,
+    // Admin filter: 'all' | 'field' | 'mgr' | 'admin' | 'never' | 'off'.
+    passes: function(x, f){ var keep = S.filter; S.filter = f || 'all'; try{ return passes(x); } finally { S.filter = keep; } },
+    offWeek: function(all){ return offWeek(all); },
+    crewToday: crewToday, whenOf: whenOf, ini: ini,
+    saveAccess: saveAccess, lastAdmin: lastAdmin,
+    sendReset: function(email){ return HubDB.sendPasswordReset(email); },
+    online: function(){ var o = {}; try{ (window.tcOnlineList ? window.tcOnlineList() : []).forEach(function(p){ if(p && p.uid) o[p.uid] = 1; }); }catch(e){} return o; },
+    ROLES: ROLES, ROLE_NAME: ROLE_NAME, ORDER: ORDER,
+    // After Add person: read the staff list and the directory again.
+    afterAdd: async function(){ try{ await loadAdmin(); if(typeof window.empProfileLoad === 'function') await window.empProfileLoad(); }catch(e){} }
+  };
+
   // ---- Add person (the Add User dialog, now opened from Team Directory) ----
   window.hqTeamAdd = function(){
     if(!isAdmin()){ alert('Only an admin can add people.'); return; }
@@ -560,7 +611,27 @@
   async function loadTrucksOut(){
     try{ if(typeof hh51FetchJsonCached === 'function' && typeof truckOutOfService === 'function') trucksOut = truckOutOfService(Object.values(await hh51FetchJsonCached('inspections', 'hub_truck_inspections', 30000) || {})); }catch(e){}
   }
+  // Needs attention as data, for the React Admin page: repairs, time off waiting, trucks out of service, recent log.
+  window.hqAdminAttention = async function(){
+    await loadTrucksOut();
+    var inv = [], log = [], reqs = [];
+    try{ if(typeof assetBuildInventory === 'function') inv = Object.values(assetBuildInventory()); }catch(e){}
+    try{ if(typeof assetEntriesNewest === 'function') log = assetEntriesNewest().filter(function(e){ return e.type !== 'Debug'; }).slice(0, 6); }catch(e){}
+    try{ reqs = (window.whTimeOffRequests ? window.whTimeOffRequests() : []).filter(function(r){ return r.status === 'pending' && !r.teamOnly; }); }catch(e){}
+    var repair = inv.filter(function(i){ return i.status === 'Needs Repair'; });
+    return {
+      repair: repair.map(function(i){ var h = (i.history || [])[(i.history || []).length - 1] || {}, by = h.employee || h.createdBy, d = i.lastDate || h.date;
+        return { tag: i.tag, title: (i.asset || i.tag) + ' needs repair', sub: [by ? 'Reported by ' + short(by) : (i.notes || 'Needs a look'), d ? dayShort(d) : ''].filter(Boolean).join(', ') }; }),
+      timeoff: reqs.map(function(r){ var w = r.submittedTs ? Math.floor((Date.now() - r.submittedTs) / 864e5) : -1;
+        return { id: r.id, title: short(r.employee || 'Someone') + ' asked for ' + dates(r) + ' off', sub: [r.hours ? r.hours + ' hrs' : 'Time off', w < 0 ? '' : w < 1 ? 'sent today' : 'waiting ' + w + (w === 1 ? ' day' : ' days')].filter(Boolean).join(', ') }; }),
+      trucks: trucksOut.map(function(x){ return { truck: x.truck, title: x.truck + ' is out of service', sub: String(x.notes || '').trim() || (x.groundingFailed || x.failedItems || []).join(', ') || 'Failed inspection' }; }),
+      log: log.map(function(e){ var who = short(e.employee || e.createdBy || 'Someone'), v = verb(e), thing = String(e.asset || e.tag || 'equipment'),
+        what = v ? v + (e.type === 'Assign Truck' ? ' ' + thing + (e.truck ? ' on ' + e.truck : '') : ' the ' + thing.charAt(0).toLowerCase() + thing.slice(1)) : String(e.type || 'Updated').toLowerCase() + ', ' + thing;
+        return { who: who, what: what.charAt(0).toUpperCase() + what.slice(1), when: e.date ? day(e.date) : e.ts ? day(e.ts) : '', status: e.status || '' }; })
+    };
+  };
   function phoneAdmin(){
+    if(rAdmin()) return;
     var scr = document.getElementById('admin'), anchor = document.getElementById('admin-dashboard-section'); if(!scr || !anchor || !window.hqHero) return;
     var host = document.getElementById('pgx-admin');
     if(!host){ host = document.createElement('div'); host.id = 'pgx-admin'; host.className = 'pgx-admin'; anchor.parentNode.insertBefore(host, anchor); }

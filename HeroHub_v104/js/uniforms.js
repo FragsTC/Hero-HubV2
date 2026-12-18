@@ -15,6 +15,12 @@
   var esc = function(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v); };
   var icon = function(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 20) : ''; };
   var toast = function(m, k){ if(typeof window.hhToast === 'function') window.hhToast(m, k); };
+  // The React page (src/uniforms, html.hq-runiforms) draws this page and its dialogs; this file keeps the data, the cart
+  // and the saves (window.hqUniforms) and says hq:uniforms-changed whenever there is something new to draw.
+  // ?uniforms=old turns the React page off on this device and this file draws again.
+  function reactOn(){ return document.documentElement.classList.contains('hq-runiforms'); }
+  var sayT = null;
+  function say(){ if(sayT) return; sayT = setTimeout(function(){ sayT = null; try{ document.dispatchEvent(new CustomEvent('hq:uniforms-changed')); }catch(e){} }, 0); }
   // Motion (GSAP + Flip, js/vendor). Every helper is a no-op without GSAP or with Reduce Motion on: the page then
   // changes at once, exactly as before.
   function mo(){ var G = window.gsap; if(!G) return null; try{ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return null; }catch(e){} if(window.Flip && !mo.reg){ G.registerPlugin(window.Flip); mo.reg = true; } return G; }
@@ -218,7 +224,7 @@
     state.items.forEach(function(it){
       [it.image_path, it.back_image_path].forEach(function(path){
         if(!path || cachedUrl(path)) return;
-        signed(path).then(function(url){ if(url && facePath(it) === path) showFace(it); });
+        signed(path).then(function(url){ if(!url) return; if(reactOn()) say(); else if(facePath(it) === path) showFace(it); });
       });
     });
   }
@@ -231,6 +237,7 @@
   }
   // Updates the photo and the Front/Back buttons in place (focus stays on the button that was pressed).
   function showFace(it, anim){
+    if(reactOn()){ say(); return; }
     var face = faceOf(it);
     document.querySelectorAll('[data-uni-item="' + cssId(it.id) + '"]').forEach(function(card){
       var m = card.querySelector('.uni-item-media'); if(!m) return;
@@ -294,7 +301,7 @@
       return res.data;
     })();
     inflight.then(clear, clear);
-    function clear(){ inflight = null; }
+    function clear(){ inflight = null; say(); }
     return inflight;
   }
   // Programmatic order with the balance as last loaded. The page itself orders through the confirmation dialog.
@@ -341,6 +348,7 @@
     return p;
   }
   function applyProfileSizes(){
+    if(reactOn()){ say(); return; }
     var r = root(); if(!r || !state.loaded) return;
     state.items.forEach(function(it){
       var card = r.querySelector('[data-uni-item="' + cssId(it.id) + '"]'), sel = card && card.querySelector('select[data-uni-size]'); if(!sel) return;
@@ -573,6 +581,7 @@
   }
   var lineIds = null;   // the order's lines as last drawn (null: draw without motion)
   function renderCart(){
+    if(reactOn()){ say(); return; }
     var el = document.getElementById('uni-cart'); if(!el) return;
     var empty = !lines0().length;
     el.className = 'm-card uni-cart' + (empty ? ' is-empty' : '') + (state.sheetOpen ? ' is-open' : '');
@@ -604,6 +613,7 @@
     var f = bump && phone() && document.querySelector('.m3-fab'); if(f){ f.classList.remove('gx-bump'); void f.offsetWidth; f.classList.add('gx-bump'); }
   }
   function render(){
+    if(reactOn()){ say(); return; }
     var r = root(); if(!r) return;
     bind(r);
     if(!state.loaded){ r.innerHTML = '<div class="m-card uni-loading" aria-busy="true">Loading uniforms…</div>'; return; }
@@ -647,24 +657,37 @@
   function closeConfirm(){
     var d = document.getElementById('uni-confirm'); if(d) d.hidden = true; confirmSnap = null;
     if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open');
+    say();
   }
   function syncConfirmButton(){
     var d = dialog(), btn = d.querySelector('#uni-confirm-place'), box = d.querySelector('#uni-auth');
     if(btn) btn.disabled = !!inflight || !confirmSnap || (confirmSnap.split.overage > 0 && !(box && box.checked));
   }
-  async function openConfirm(){
-    var lines = cart.lines(); if(!lines.length) return;
-    var btn = document.getElementById('uni-place'); if(btn) btn.disabled = true;
-    // The split must use the balance as it is now. If that check fails, nothing is shown to agree to.
+  // The order as it will be reviewed: the split uses the balance fetched now. If that check fails, nothing is shown to
+  // agree to (state.cartErr says why). Resolves the snapshot (also window.hqUniforms.review()) or null.
+  var reviewing = false;
+  async function startReview(){
+    var lines = cart.lines(); if(!lines.length || reviewing) return null;
+    reviewing = true; say();
     var bal = await fetchBalance();
-    if(btn) btn.disabled = false;
+    reviewing = false;
     lines = cart.lines();
-    if(!bal){ state.cartErr = 'Couldn’t check your balance. Try again.'; state.sheetOpen = true; renderCart(); return; }
-    if(!lines.length) return;
+    if(!bal){ state.cartErr = 'Couldn’t check your balance. Try again.'; state.sheetOpen = true; renderCart(); return null; }
+    if(!lines.length){ say(); return null; }
     var total = cart.total(), sp = split(total, bal.remaining);
-    confirmSnap = { lines: lines, total: total, split: sp, remaining: bal.remaining, key: orderKey() };
     // Same wording, and the same amount format ("$1234.56", no thousands comma), as the server saves in auth_text.
-    var auth = 'I authorize Window Hero to deduct $' + (cents(sp.overage) / 100).toFixed(2) + ' from my paycheck for this uniform order.';
+    confirmSnap = { lines: lines, total: total, split: sp, remaining: bal.remaining, key: orderKey(),
+      auth: 'I authorize Window Hero to deduct $' + (cents(sp.overage) / 100).toFixed(2) + ' from my paycheck for this uniform order.' };
+    say();
+    return confirmSnap;
+  }
+  async function openConfirm(){
+    if(!cart.lines().length) return;
+    var btn = document.getElementById('uni-place'); if(btn) btn.disabled = true;
+    var snap = await startReview();
+    if(btn) btn.disabled = false;
+    if(!snap) return;
+    var lines = snap.lines, total = snap.total, sp = snap.split, bal = { remaining: snap.remaining }, auth = snap.auth;
     var d = dialog();
     d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="uni-confirm-title">'
       + '<div class="sa-dialog-head"><h5 id="uni-confirm-title">Review your order</h5><button type="button" class="m-icon-btn" aria-label="Close" data-uni-close>' + icon('x', 22) + '</button></div>'
@@ -689,6 +712,23 @@
   function placedOk(){
     closeConfirm(); state.sheetOpen = false; state.notice = '';
     toast('Order placed. You’ll get a notification when it’s ordered.');
+    say();
+  }
+  // The React page's "Place order" in the review sheet. Resolves 'placed', or 'review' when what was reviewed is out
+  // of date (the review closes, the cart stays and state.cartErr says why). Rejects with the server's message for
+  // anything else; placing again sends the same key, so it never makes a second order.
+  function submitReview(authorize){
+    if(!confirmSnap) return Promise.reject(new Error('Review your order again.'));
+    var snap = confirmSnap;
+    if(snap.split.overage > 0 && !authorize) return Promise.reject(new Error('Tick the box to authorize the payroll deduction.'));
+    var p = doPlace(snap.lines, snap.total, snap.split.overage, snap.split.overage > 0, snap.key);
+    say();
+    return p.then(function(){ placedOk(); return 'placed'; }, function(err){
+      var msg = err && err.message || 'Something went wrong';
+      if(REVIEW_ERRORS.test(msg)){ closeConfirm(); state.cartErr = msg; state.sheetOpen = true; renderCart(); reload(); return 'review'; }
+      say();
+      throw new Error(msg);
+    });
   }
   // The order request failed (e.g. the connection dropped) but the server made the order: the reloaded orders hold
   // one with a key sent for this cart. Treat it as placed so the same cart can't be ordered twice.
@@ -853,6 +893,21 @@
   window.hqUniforms = {
     load: load, render: render, priceFor: priceFor, split: split, cart: cart, place: place, cancel: cancel, fmt: fmt,
     onChange: function(fn){ if(typeof fn === 'function') listeners.push(fn); return function(){ var i = listeners.indexOf(fn); if(i >= 0) listeners.splice(i, 1); }; },
-    state: state
+    state: state,
+    // For the React page (src/uniforms): data and saves only, no drawing.
+    reactOn: reactOn,
+    reload: reload,
+    fmtW: fmtW, cents: cents, sizesOf: sizesOf, preferredSize: preferredSize, catTabs: catTabs,
+    MAX_QTY: MAX_QTY,
+    imageUrl: cachedUrl,
+    signImage: function(path){ return path ? signed(path).then(function(u){ if(u) say(); return u; }) : Promise.resolve(''); },
+    review: function(){ return confirmSnap; },
+    reviewing: function(){ return reviewing; },
+    busy: function(){ return !!inflight; },
+    startReview: startReview, submitReview: submitReview, closeReview: function(){ if(!inflight) closeConfirm(); },
+    setSheet: function(open){ state.sheetOpen = !!open; say(); },
+    clearCartErr: function(){ state.cartErr = ''; say(); },
+    setCartErr: function(m){ state.cartErr = m || ''; say(); }
   };
+  say();
 })();

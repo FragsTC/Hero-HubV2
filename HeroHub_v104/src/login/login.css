@@ -1,0 +1,67 @@
+/* The React sign-in screen (src/login). Part of the main stylesheet, so the legacy form is hidden from the first
+   paint. html.hq-login-old (the ?login=old switch, or a screen that failed to draw) shows the legacy form instead.
+   Inputs pick up the app's input styling (css/materialm.css); colours are the app's tokens, so dark mode and the
+   seasonal themes carry over. */
+html:not(.hq-login-old) #login > :not(#hq-login-root) { display: none !important; }
+html.hq-login-old #hq-login-root { display: none !important; }
+/* The two halves sit straight in #login's grid (brand panel left on wide screens, form right), as before. */
+#hq-login-root, #hq-login-root .lg { display: contents; }
+
+#hq-login-root .lg-main { display: flex; }
+#hq-login-root .lg-card { width: 100%; }
+#hq-login-root .lg-brand { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 24px; }
+#hq-login-root .lg-icon { width: 64px; height: 64px; border-radius: 18px; overflow: hidden; margin: 0 0 16px; box-shadow: var(--m-shadow); }
+#hq-login-root .lg-icon img { width: 100%; height: 100%; display: block; object-fit: cover; }
+#hq-login-root .lg-h { margin: 12px 0; font-size: 24px; font-weight: 700; line-height: 1.2; color: var(--m-text); }
+#hq-login-root .lg-tag { margin: 0; font-size: 14px; color: var(--m-text-2); }
+
+#hq-login-root .lg-form { display: flex; flex-direction: column; }
+#hq-login-root .lg-field { margin-bottom: 24px; }
+#hq-login-root .lg-field label { display: block; font-size: 14px; font-weight: 600; color: var(--m-text); padding-bottom: 8px; }
+#hq-login-root .lg-input { width: 100%; min-height: 44px; padding: 12px 15px; box-sizing: border-box; margin: 0; }
+#hq-login-root .lg-pass { position: relative; }
+#hq-login-root .lg-pass .lg-input { padding-right: 68px; }
+#hq-login-root .lg-show { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 36px; padding: 6px 8px; border: 0; background: none;
+  font: 600 12px var(--m-font); letter-spacing: .04em; color: var(--m-primary-text); cursor: pointer; border-radius: var(--m-radius-sm); }
+#hq-login-root .lg-show:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
+
+#hq-login-root .lg-note { min-height: 20px; margin: -8px 0 10px; font-size: 13px; line-height: 1.45; text-align: center; color: var(--m-on-tint-error); }
+#hq-login-root .lg-note > span { display: inline-block; }
+#hq-login-root .lg-note.is-ok { color: var(--m-on-tint-success); text-align: left; }
+
+#hq-login-root .lg-btn { width: 100%; min-height: 48px; margin: 0 0 14px; border: 0; border-radius: var(--m-radius-md); background: var(--m-primary); color: #fff;
+  font: 600 15px var(--m-font); cursor: pointer; }
+#hq-login-root .lg-btn:hover:not(:disabled) { background: var(--m-primary-dark); }
+#hq-login-root .lg-btn:disabled { opacity: .7; cursor: default; }
+#hq-login-root .lg-back { width: 100%; min-height: 44px; border-radius: var(--m-pill); border: 1px solid var(--m-primary); background: transparent;
+  color: var(--m-primary-text); font: 500 14px var(--m-font); cursor: pointer; }
+#hq-login-root :is(.lg-btn, .lg-back, .lg-links button, .lg-pk-go, .lg-pk-alt, .lg-pk-back):focus-visible { outline: 3px solid var(--m-primary); outline-offset: 2px; }
+
+#hq-login-root .lg-links { display: flex; justify-content: center; gap: 4px 20px; flex-wrap: wrap; }
+#hq-login-root .lg-links button { border: 0; background: none; padding: 8px 4px; min-height: 40px; font: 500 14px var(--m-font); color: var(--m-primary-text); cursor: pointer; }
+
+#hq-login-root .lg-panel-ic { display: flex; justify-content: center; margin-bottom: 10px; color: var(--m-primary-text); }
+#hq-login-root .lg-panel-ic svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#hq-login-root .lg-title { margin: 0 0 6px; font-size: 20px; font-weight: 600; color: var(--m-text); }
+#hq-login-root .lg-sub { margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: var(--m-text-2); }
+#hq-login-root .is-center { text-align: center; }
+
+/* Sign in with Face ID / Touch ID */
+#hq-login-root .lg-pk { display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: center; padding: 8px 0 4px; }
+#hq-login-root .lg-hi { margin: 6px 0 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.01em; color: var(--m-text); text-wrap: balance; }
+#hq-login-root .lg-pk-msg { margin: 0; min-height: 1.4em; font-size: .95rem; line-height: 1.45; color: var(--m-text-2); }
+#hq-login-root .lg-pk-msg.is-err { color: var(--m-on-tint-error); font-weight: 600; }
+#hq-login-root :is(.lg-pk-go, .lg-pk-alt, .lg-pk-back) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px;
+  border: 0; border-radius: var(--m-pill); font: 700 1rem var(--m-font); cursor: pointer; }
+#hq-login-root .lg-pk-go { margin-top: 14px; background: var(--m-primary); color: #fff; }
+#hq-login-root .lg-pk-go:hover:not(:disabled) { background: var(--m-primary-dark); }
+#hq-login-root .lg-pk-go:disabled { opacity: .7; cursor: default; }
+#hq-login-root .lg-pk-alt { background: var(--m-primary-light); color: var(--m-primary-text); }
+#hq-login-root .lg-pk-back { min-height: 44px; margin: -4px 0 10px; background: transparent; color: var(--m-primary-text); }
+#hq-login-root .pk-ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+#hq-login-root .lg-scan { position: relative; width: 96px; height: 96px; margin: 0 auto; color: var(--m-primary); }
+#hq-login-root .lg-scan.is-ok { color: var(--m-success); }
+#hq-login-root .lg-scan.is-bad { color: var(--m-error); }
+#hq-login-root .lg-scan svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+#hq-login-root .lg-sweep { position: absolute; left: 20%; right: 20%; top: 18%; height: 2px; border-radius: 2px; background: currentColor; opacity: 0; }

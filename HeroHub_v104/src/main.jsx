@@ -24,6 +24,20 @@ import { startTouchups } from './touchups/start.js';
 import { startReports } from './reports/start.js';
 import { startAssets } from './assets/start.js';
 import { startBoards } from './boards/start.js';
+import { startLogin } from './login/start.js';
+import { startPwLog } from './pwlog/start.js';
+import { startUniforms } from './uniforms/start.js';
+import { startBids } from './bids/start.js';
+import { startQuote } from './quote/start.js';
+import { startHeroClub } from './heroclub/start.js';
+import { startCalc } from './calc/start.js';
+import { startDigest } from './digest/start.js';
+import { startProducts } from './products/start.js';
+import { startForms } from './forms/start.js';
+import { startSettings } from './settings/start.js';
+import { startProfiles } from './profiles/start.js';
+import { startAdmin } from './admin/start.js';
+import { startChrome } from './chrome/start.js';
 
 const shell = window.hqShell = {
   ready: false,
@@ -104,6 +118,7 @@ function start() {
     createRoot(el).render(<Shell />);
     startConfirm();
     shell.ready = true;
+    startChrome(shell);
     startHome();
     startFlow();
     startChecks(shell);
@@ -122,6 +137,19 @@ function start() {
     startReports(shell);
     startAssets(shell);
     startBoards(shell);
+    startLogin(shell);
+    startPwLog(shell);
+    startUniforms(shell);
+    startBids(shell);
+    startQuote(shell);
+    startHeroClub(shell);
+    startCalc(shell);
+    startDigest(shell);
+    startProducts(shell);
+    startForms(shell);
+    startSettings(shell);
+    startProfiles(shell);
+    startAdmin(shell);
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);
