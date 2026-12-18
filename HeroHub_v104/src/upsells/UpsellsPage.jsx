@@ -127,7 +127,7 @@ function Goal({ month, goal, mgr, onEdit }) {
     : money(Math.max(target - sold, 0)) + ' to go' + (now && dl ? ', ' + plural(dl, 'day') + ' left' : now ? '' : ', ended');
   return (
     <div className={'ru-goal' + (hit ? ' is-hit' : '')} data-ru-goal>
-      <ShareRing percent={sold / target} size={60} stroke={5} tone={hit ? 'ok' : 'sky'} label={money(Math.round(sold)) + ' of a ' + money(target) + ' goal'}>
+      <ShareRing percent={sold / target} size={104} stroke={8} tone={hit ? 'ok' : 'sky'} label={money(Math.round(sold)) + ' of a ' + money(target) + ' goal'}>
         <b>{pct}%</b>
       </ShareRing>
       <div className="ru-goal-t">

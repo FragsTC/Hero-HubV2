@@ -27,7 +27,7 @@ html:not([data-theme="dark"]) .ru {
 body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-up-root [data-ru-page]) #m-crumb-actions .up-log-top { display: none !important; }
 
 .ru h1, .ru h2 { margin: 0; color: var(--ru-text); }
-.ru-lbl { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 500; color: var(--ru-mute); }
+.ru-lbl { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; color: var(--ru-mute); }
 .ru-note { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; color: var(--ru-dim); }
 .ru-link { padding: 0; border: 0; background: none; color: var(--ru-sky); font: 600 12.5px var(--m-font); cursor: pointer; }
 .ru-link:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -89,21 +89,23 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 .ru-badge.is-btn .rh-ic { display: inline-flex; opacity: .8; }
 .ru-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--ru-line); }
 .ru-ledger > div { display: flex; flex-direction: column; gap: 2px; }
-.ru-ledger dt { font-size: 11.5px; font-weight: 500; color: var(--ru-dim); }
-.ru-ledger dd { margin: 0; font-size: 18px; font-weight: 700; color: var(--ru-text); }
+.ru-ledger dt { font-size: 13px; font-weight: 500; color: var(--ru-mute); }
+.ru-ledger dd { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--ru-text); }
 .ru-ledger > .is-ok dd { color: var(--ru-ok); }
 .ru-ledger > .is-wait dd { color: var(--ru-amber-t); }
 
 /* team goal: a ring and three lines, under the metrics */
-.ru-goal { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ru-line); }
+.ru-goal { display: flex; align-items: center; gap: 20px; margin-top: 18px; padding-top: 20px; border-top: 1px solid var(--ru-line); }
 .ru-goal.is-wait { min-height: 76px; }
 .ru-goal.is-none { justify-content: space-between; font-size: 13px; color: var(--ru-mute); }
 .ru-goal-note { margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--ru-line); font-size: 13px; color: var(--ru-mute); }
-.ru-goal-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ru-goal-t { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ru-goal-t .ru-lbl { font-size: 13.5px; }
+.ru-goal-t .ru-link { font-size: 13.5px; }
 .ru-goal-n { display: flex; align-items: baseline; gap: 6px; }
-.ru-goal-sold { font-size: 18px; font-weight: 800; letter-spacing: -.02em; color: var(--ru-text); }
-.ru-goal-n span { font-size: 13px; color: var(--ru-mute); }
-.ru-goal-st { font-size: 12.5px; font-weight: 600; color: var(--ru-text-2); }
+.ru-goal-sold { font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -.03em; color: var(--ru-text); }
+.ru-goal-n > span:not(.ru-goal-sold) { font-size: 16px; font-weight: 600; color: var(--ru-mute); }
+.ru-goal-st { font-size: 15px; font-weight: 600; color: var(--ru-amber-t); }
 .ru-goal.is-hit .ru-goal-st { color: var(--ru-ok); }
 
 /* rings (goal and payroll shares) */
@@ -114,6 +116,7 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 .ru-ring.is-amber .ru-ring-fill { stroke: var(--ru-amber); }
 .ru-ring.is-ok .ru-ring-fill { stroke: var(--ru-ok); }
 .ru-ring-mid { position: relative; font-size: 12.5px; font-weight: 800; color: var(--ru-text); }
+.ru-goal .ru-ring-mid { font-size: 20px; letter-spacing: -.02em; }
 
 /* ---------- telemetry band: what's selling (bubbles) ---------- */
 .ru-sell { display: flex; flex-direction: column; gap: 16px; padding: 22px 24px; }
@@ -264,6 +267,14 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
   .ru-sum, .ru-sell, .ru-pay { padding: 18px 16px; }
   .ru-head.is-band, .ru-item, .ru-elsewhere { padding-left: 16px; padding-right: 16px; }
   .ru-big { font-size: 34px; }
+  .ru-goal { gap: 14px; }
+  .ru-goal .ru-ring { width: 84px !important; height: 84px !important; }
+  .ru-goal .ru-ring svg { width: 84px; height: 84px; }
+  .ru-goal .ru-ring-mid { font-size: 17px; }
+  .ru-goal-n { flex-wrap: wrap; column-gap: 6px; }
+  .ru-goal-sold { font-size: 24px; }
+  .ru-goal-n > span:not(.ru-goal-sold) { font-size: 14px; white-space: nowrap; }
+  .ru-goal-st { font-size: 14px; }
   .ru-mlabel { min-width: 0; }
   .ru-logbtn { min-height: 40px; }
   .ru-bubbles { justify-content: center; }
