@@ -61,6 +61,8 @@ export const who = x => x.employee || x.byName || 'Someone';
 export const monthOf = x => String(x.date || x.at || '').slice(0, 7);
 export const anyProducts = list => (list || []).some(x => lines(x).length > 0);
 export const sum = (list, f) => list.reduce((t, x) => t + f(x), 0);
+// Service names show with every word capitalised ("Gutter Guard Brush-Off"); the stored value stays as written.
+export const svcTitle = t => String(t || '').replace(/(^|[\s\-\/(])([a-z])/g, (m, p, c) => p + c.toUpperCase());
 export const placeName = pl => (pl === 'shop' ? 'the shop' : String(pl || ''));
 
 // "What's selling" by type: dollars by service, product lines under "Products" (a mixed sale counts in both).

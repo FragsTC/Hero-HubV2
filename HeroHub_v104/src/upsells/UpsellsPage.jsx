@@ -27,7 +27,7 @@ import { CopySheet } from './CopySheet.jsx';
 import {
   CHANGED, RATE, amt, anyProducts, byTech, byType, daysLeft, earned, earnsOf, fmtDay, goalFor, kMoney, label, lineText, lines,
   longMonth, money, money2, monthKey, monthName, monthOf, placeName, plural, prodTotal, removeUpsell, serverSays,
-  setStatus, shiftMonth, shortMonth, status, sum, svcAmt, upsellRows, who
+  setStatus, shiftMonth, shortMonth, status, sum, svcAmt, svcTitle, upsellRows, who
 } from './data.js';
 
 const VIEW_KEY = 'hq-up-view';   // shared with the legacy page, so the choice carries over either way
@@ -184,10 +184,10 @@ function ByType({ appr, month, mgr, picked, onPick }) {
               className={'ru-bub' + (i === 0 ? ' is-lead' : '') + (on ? ' is-on' : '') + (picked && !on ? ' is-dim' : '') + (d < 96 ? ' is-sm' : '')}
               style={{ width: d, height: d }} onClick={() => onPick(on ? null : t.name)} aria-pressed={on}
               whileHover={reduce ? undefined : { scale: 1.05, y: -2 }} whileTap={reduce ? undefined : { scale: 0.96 }}
-              aria-label={t.name + ', ' + money(t.amt) + ', ' + share + '% of approved, ' + plural(t.n, 'upsell') + (on ? '. Showing only these; tap to clear.' : '. Tap to filter the list.')}
-              title={t.name + ', ' + plural(t.n, 'upsell') + ', ' + money(t.amt)} data-ru-bub={t.name}>
+              aria-label={svcTitle(t.name) + ', ' + money(t.amt) + ', ' + share + '% of approved, ' + plural(t.n, 'upsell') + (on ? '. Showing only these; tap to clear.' : '. Tap to filter the list.')}
+              title={svcTitle(t.name) + ', ' + plural(t.n, 'upsell') + ', ' + money(t.amt)} data-ru-bub={t.name}>
               <b>{share}%</b>
-              <span>{t.name}</span>
+              <span>{svcTitle(t.name)}</span>
               <em>{kMoney(t.amt)}</em>
               <span className="ru-tip" role="presentation" aria-hidden="true">{on ? 'Click to show every upsell' : 'Click to see these ' + plural(t.n, 'upsell')}</span>
             </m.button>
@@ -253,8 +253,8 @@ function Selling({ view, setView, appr, vis, month, goals, mgr, setMonth, picked
           <AnimatePresence initial={false}>
             {picked && view === 'type' && (
               <m.button key="pick" type="button" className="ru-badge is-sky is-btn" onClick={() => onPick(null)} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
-                transition={SPRING} aria-label={'Clear the ' + picked + ' filter'} data-ru-clear>
-                {picked}<Icon name="x" size={13} />
+                transition={SPRING} aria-label={'Clear the ' + svcTitle(picked) + ' filter'} data-ru-clear>
+                {svcTitle(picked)}<Icon name="x" size={13} />
               </m.button>
             )}
           </AnimatePresence>
@@ -336,7 +336,7 @@ function Item({ x, mgr, uid, open, onToggle, onDecide, onDelete, busy }) {
   const [note, setNote] = useState('');
   const ls = lines(x);
   const from = [...new Set(ls.map(p => p.place).filter(Boolean))];
-  const title = x.service || (ls.length ? 'Products' : 'Upsell');
+  const title = x.service ? svcTitle(x.service) : (ls.length ? 'Products' : 'Upsell');
   const meta = [fmtDay(x.date), (mgr || !own) ? who(x) : '', x.customer].filter(Boolean).join(' · ');
   const show = open || declining;
   return (
@@ -377,7 +377,7 @@ function Item({ x, mgr, uid, open, onToggle, onDecide, onDelete, busy }) {
               </dl>
               {ls.length > 0 && (
                 <ul className="ru-plines" aria-label="Products sold">
-                  {x.service && <li><span>{x.service}</span><b>{money(svcAmt(x))}</b></li>}
+                  {x.service && <li><span>{svcTitle(x.service)}</span><b>{money(svcAmt(x))}</b></li>}
                   {ls.map((p, i) => <li key={i}><span>{lineText(p)}</span><b>{money((Number(p.qty) || 0) * (Number(p.price) || 0))}</b></li>)}
                 </ul>
               )}
@@ -456,7 +456,7 @@ function List({ mgr, uid, scope, rows, month, setMonth, filter, setFilter, picke
       <header className="ru-head is-band">
         <div className="ru-head-t">
           <h2>{mgr ? 'All upsells' : 'Your upsells'}</h2>
-          {picked && <button type="button" className="ru-badge is-sky is-btn" onClick={() => onPick(null)} aria-label={'Clear the ' + picked + ' filter'}>{picked}<Icon name="x" size={13} /></button>}
+          {picked && <button type="button" className="ru-badge is-sky is-btn" onClick={() => onPick(null)} aria-label={'Clear the ' + svcTitle(picked) + ' filter'}>{svcTitle(picked)}<Icon name="x" size={13} /></button>}
         </div>
         <Pills id="ru-filter" label="Filter by status" options={opts} value={filter} onChange={f => { setFilter(f); setOpen(null); }} />
       </header>
@@ -478,7 +478,7 @@ function List({ mgr, uid, scope, rows, month, setMonth, filter, setFilter, picke
       {list.length > shown && <button type="button" className="ru-btn ru-show" onClick={() => setShown(shown + PAGE)} data-ru-show>Show {Math.min(PAGE, list.length - shown)} more of {list.length - shown}</button>}
       {!list.length && (
         <div className="ru-pad">
-          <Empty title={inPick.length ? 'Nothing with this status' : picked ? 'No ' + picked + ' upsells in ' + monthName(month) : 'No upsells in ' + monthName(month) + ' yet'}
+          <Empty title={inPick.length ? 'Nothing with this status' : picked ? 'No ' + svcTitle(picked) + ' upsells in ' + monthName(month) : 'No upsells in ' + monthName(month) + ' yet'}
             text={inPick.length ? 'Pick another filter to see the rest.' : picked ? 'Clear the service filter to see the rest.' : mgr ? 'When a tech logs an upsell, it shows up here for you to approve.' : 'Sold a customer something extra on a job? Log it and earn ' + Math.round(RATE * 100) + '% once a manager approves it.'}
             action={inPick.length ? null : picked ? { label: 'Show every service', run: () => onPick(null) } : { label: 'Log an upsell', run: logUpsell }} />
         </div>

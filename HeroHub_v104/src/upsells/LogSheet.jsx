@@ -8,7 +8,7 @@ import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { Button, Icon, SPRING } from '../home/ui/index.jsx';
 import { Sheet } from '../checks/Sheet.jsx';
-import { money, money2 } from './data.js';
+import { money, money2, svcTitle } from './data.js';
 
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const api = () => window.hqUpsellData || null;
@@ -138,7 +138,7 @@ export function LogSheet({ open, onClose, user, mgr }) {
             <select id="ru-log-svc" data-rc-autofocus={mgr ? undefined : true} value={v.svc} onChange={e => { const x = e.target.value; setErr(null); setV(o => Object.assign({}, o, { svc: x, amt: x === '__none' ? '' : o.amt })); }}>
               <option value="" disabled>Choose a service</option>
               {hasP && <option value="__none">None, products only</option>}
-              {D.SERVICES.map(s => <option key={s} value={s}>{s}</option>)}
+              {D.SERVICES.map(s => <option key={s} value={s}>{svcTitle(s)}</option>)}
             </select>
             {v.svc === 'Other' && <input id="ru-log-other" type="text" maxLength={80} placeholder="What was it?" value={v.other} onChange={set('other')} autoFocus />}
           </Field>

@@ -276,7 +276,7 @@ const CASES = {
     await bub.click(); await d.page.waitForTimeout(700);
     const all2 = await count(d.page, 'all');
     await d.close();
-    check(name && r.titles.length > 0 && r.titles.every(t => t === name), name + ': ' + r.titles.join(', '));
+    check(name && r.titles.length > 0 && r.titles.every(t => t.toLowerCase() === name.toLowerCase()), name + ': ' + r.titles.join(', '));
     check(r.pressed === 'true' && r.chip, JSON.stringify(r));
     check(all1 > 0 && all1 < all0 && all2 === all0, 'all ' + all0 + ' -> ' + all1 + ' -> ' + all2);
     check(!d.errors.length, d.errors.join(' | '));
