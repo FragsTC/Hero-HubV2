@@ -91,7 +91,7 @@ const CASES = {
     await p.evaluate(id => window.empProfileEdit(id), x.id); await p.waitForTimeout(600);
     const a = await p.evaluate(() => ({ legacy: getComputedStyle(document.getElementById('emp-profile-editor-modal')).display, name: (document.getElementById('rpf-name') || {}).value, acc: !!document.getElementById('rpf-acc') }));
     await p.fill('#rpf-phone', '(919) 555-0199');
-    await sheet(p).getByRole('button', { name: 'Save Profile' }).click(); await p.waitForTimeout(900);
+    await sheet(p).getByRole('button', { name: 'Save profile' }).click(); await p.waitForTimeout(900);
     const b = await p.evaluate(id => ({ phone: (window.hqProfiles.rows().find(r => r.id === id) || {}).phone, open: !!document.querySelector('.rpf-layer .rc-sheet') }), x.id);
     await d.close();
     check(a.legacy === 'none' && a.name === x.name, 'editor: ' + JSON.stringify(a));
@@ -103,7 +103,7 @@ const CASES = {
     const d = await open(browser, base + '?demo'), p = d.page;
     const id = await p.evaluate(() => { const me = window.authUser.uid; const r = window.hqProfiles.rows().find(x => window.hqProfiles.deleteKind(x) === 'staff' && window.hqTeamData.uidOf(x) !== me); return r && r.id; });
     await p.evaluate(i => window.empProfileEdit(i), id); await p.waitForTimeout(600);
-    await p.fill('#rpf-name', ''); await sheet(p).getByRole('button', { name: 'Save Profile' }).click(); await p.waitForTimeout(300);
+    await p.fill('#rpf-name', ''); await sheet(p).getByRole('button', { name: 'Save profile' }).click(); await p.waitForTimeout(300);
     const err = await p.evaluate(() => (document.querySelector('.rpf-layer .rc-err') || {}).textContent || '');
     await sheet(p).getByRole('button', { name: 'Remove from Hero HQ' }).click(); await p.waitForTimeout(500);
     const dlg = await p.evaluate(() => !!document.querySelector('.hq-dlg'));
@@ -150,7 +150,7 @@ const CASES = {
     await p.evaluate(() => { window.authUser = Object.assign({}, window.authUser, { role: 'field' }); window.hqShell.syncAuth && window.hqShell.syncAuth(); window.goTo('profiles'); });
     await p.waitForTimeout(1200);
     const s = await p.evaluate(() => ({ f: document.querySelectorAll('#hq-profiles-root [data-rh-toggle="rpf-f"]').length, sign: document.querySelectorAll('#hq-profiles-root .rpf-row .rpf-sign').length,
-      edits: [...document.querySelectorAll('#hq-profiles-root .rpf-ib')].filter(b => /^Edit/.test(b.getAttribute('aria-label'))).length, add: [...document.querySelectorAll('#hq-profiles-root button')].some(b => /Add Person/.test(b.textContent)) }));
+      edits: [...document.querySelectorAll('#hq-profiles-root .rpf-ib')].filter(b => /^Edit/.test(b.getAttribute('aria-label'))).length, add: [...document.querySelectorAll('#hq-profiles-root button')].some(b => /Add person/.test(b.textContent)) }));
     await d.close();
     check(!s.f && !s.sign && !s.add, 'staff sees admin bits: ' + JSON.stringify(s));
     check(s.edits <= 1, 'staff can edit others: ' + s.edits);

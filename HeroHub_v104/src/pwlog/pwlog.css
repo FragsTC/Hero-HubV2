@@ -20,7 +20,7 @@ html:not(.hq-rpwlog) #hq-pwlog-root { display: none; }
 .rpw-sum-c.is-ok, .rpw-sum-c.is-ok b { color: var(--m-on-tint-success, var(--rh-ok)); }
 .rpw-sum-c.is-warn, .rpw-sum-c.is-warn b { color: var(--m-on-tint-warning, var(--rh-warn)); }
 .rpw-h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--m-text); display: inline-flex; align-items: center; gap: 8px; }
-.rpw-n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700;
+.rpw-n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; display: inline-grid; place-items: center; font-size: 13px; font-weight: 700;
   background: var(--rh-warn-soft); color: var(--m-on-tint-warning, var(--rh-warn)); }
 .rpw-road { margin: 8px 0 18px; }
 .rpw-road .rpw-h2 { margin-bottom: 6px; }
@@ -50,7 +50,7 @@ html:not(.hq-rpwlog) #hq-pwlog-root { display: none; }
 .rpw-end { flex: none; }
 
 /* tags: a small square dot plus text */
-.rpw-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap;
+.rpw-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 13px; font-weight: 500; white-space: nowrap;
   background: color-mix(in srgb, var(--m-text) 5%, var(--m-surface)); color: var(--m-text-2); }
 .rpw-st i { width: 6px; height: 6px; border-radius: 2px; background: currentColor; flex: none; }
 .rpw-st.is-ok { background: var(--m-success-light); color: var(--m-on-tint-success, var(--rh-ok)); }
@@ -67,7 +67,7 @@ html:not(.hq-rpwlog) #hq-pwlog-root { display: none; }
 .rpw-field select:focus { outline: 2px solid var(--m-primary); outline-offset: -1px; border-color: transparent; }
 .rpw-field input[type="date"] { font: 15px var(--m-font, inherit); color: var(--m-text); background: var(--m-surface); }
 .rpw-field input.is-locked { background: color-mix(in srgb, var(--m-text) 4%, var(--m-surface)); color: var(--m-text-2); }
-.rpw-hint { font-size: 12.5px; color: var(--m-text-3); font-variant-numeric: tabular-nums; }
+.rpw-hint { font-size: 13px; color: var(--m-text-3); font-variant-numeric: tabular-nums; }
 @media (max-width: 1023px) {
   .rpw-top { padding-top: 2px; }
   .rpw-acts { margin-left: 0; width: 100%; }

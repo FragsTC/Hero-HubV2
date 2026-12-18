@@ -1,6 +1,6 @@
 // Personal Hero Club quote pages.
 //
-// On the Hero Club page, once a home size is picked, the "Send as a Personal Page" card turns the prices on screen
+// On the Hero Club page, once a home size is picked, the "Send as a personal page" card turns the prices on screen
 // into a private link: heroclub-membership.netlify.app/q/<code>. The quote is saved in public.hub_hc_quotes by
 // hero_club_quote_create (managers only); the customer's page loads it with hero_club_quote_get and sends the usual
 // Hero Club request, which lands in New leads on Tim's board. Prices are saved with the quote, so a link never changes
@@ -147,7 +147,7 @@
       else if (r.opened_at) chip = '<span class="hcq-chip opened">Opened' + (r.open_count > 1 ? ' ' + r.open_count + ' times' : '') + '</span>';
       else chip = '<span class="hcq-chip">Not opened yet</span>';
       return '<li><span class="who">' + esc(r.name) + '</span><span class="when">' + esc(when(r.created_at)) + '</span>' + chip +
-        '<button type="button" data-hcq-copy="' + esc(r.code) + '">Copy Link</button>' +
+        '<button type="button" data-hcq-copy="' + esc(r.code) + '">Copy link</button>' +
         '<button type="button" class="' + (r.active ? 'off' : '') + '" data-hcq-toggle="' + esc(r.id) + '" data-on="' + (r.active ? '0' : '1') + '">' + (r.active ? 'Turn Off' : 'Turn On') + '</button></li>';
     }).join('');
   }

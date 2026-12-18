@@ -98,7 +98,7 @@ const CASES = {
     check(s.on && s.react, 'not the React page: ' + JSON.stringify(s));
     check(s.names === 'Faucet cover,Downspout filter,Gutter stick(off)' && s.totals === '12,22,0', 'rows: ' + JSON.stringify(s));
     check(s.chips >= 6 && s.shopLow && s.t1Low && !s.t3Low, 'chips: ' + JSON.stringify(s));
-    check(s.tabs === 'Stock|Service Minder 2|History' && s.acts === 'Top Up a Truck|Add Product', 'head: ' + JSON.stringify(s));
+    check(s.tabs === 'Stock|ServiceMinder 2|History' && s.acts === 'Top up a truck|Add product', 'head: ' + JSON.stringify(s));
     check(s.sub === '$25 each, tech earns $5, carry 2', 'sub: ' + s.sub);
     check(!c.blur.length && !c.looping.length && !c.css.length, 'calm: ' + JSON.stringify(c));
     check(!d.errors.length, d.errors.join(' | '));
@@ -108,16 +108,16 @@ const CASES = {
     const d = await page(browser, base), p = d.page;
     await p.click(ROOT + ' .pr-prod[data-pr-prod="p1"] .pr-cnt.is-shop'); await p.waitForTimeout(400);
     const s0 = await p.evaluate(() => ({ title: document.querySelector('.rpr-layer h2').innerText, val: document.getElementById('pr-adj-n').value, focus: document.activeElement && document.activeElement.id }));
-    await p.click('.rpr-layer button:has-text("Save Count")'); await p.waitForTimeout(250);
+    await p.click('.rpr-layer button:has-text("Save count")'); await p.waitForTimeout(250);
     const e1 = await p.innerText('.rpr-layer .rc-err');
     await p.click('.rpr-layer [aria-label="One more"]'); await p.click('.rpr-layer [aria-label="One more"]');
     const diff = await p.innerText('.rpr-layer .pr-diff');
     await p.click('.rpr-layer [role="radio"][data-v="Other"]'); await p.waitForTimeout(200);
-    await p.click('.rpr-layer button:has-text("Save Count")'); await p.waitForTimeout(250);
+    await p.click('.rpr-layer button:has-text("Save count")'); await p.waitForTimeout(250);
     const e2 = await p.innerText('.rpr-layer .rc-err');
     await p.click('.rpr-layer [role="radio"][data-v="Delivery came in"]'); await p.waitForTimeout(500);
     const note = await p.evaluate(() => !!document.getElementById('pr-adj-note'));
-    await p.click('.rpr-layer button:has-text("Save Count")'); await p.waitForTimeout(900);
+    await p.click('.rpr-layer button:has-text("Save count")'); await p.waitForTimeout(900);
     const saves = await rpcs(p, 'hub_stock_adjust');
     const after = await p.evaluate(() => ({ chip: document.querySelector('#products-root .pr-prod[data-pr-prod="p1"] .pr-cnt.is-shop').innerText.replace(/\s+/g, ' '), low: document.querySelector('#products-root .pr-prod[data-pr-prod="p1"] .pr-cnt.is-shop').classList.contains('is-low') }));
     const open = await sheetOpen(p);
@@ -131,15 +131,15 @@ const CASES = {
   // Add a product: missing fields show in the sheet, then hub_product_save gets the numbers and the next position.
   async editor(browser, base) {
     const d = await page(browser, base), p = d.page;
-    await p.click(ROOT + ' .pr-acts button:has-text("Add Product")'); await p.waitForTimeout(400);
+    await p.click(ROOT + ' .pr-acts button:has-text("Add product")'); await p.waitForTimeout(400);
     const title = await p.innerText('.rpr-layer h2');
-    await p.click('.rpr-layer .rc-sheet-foot button:has-text("Add Product")'); await p.waitForTimeout(200);
+    await p.click('.rpr-layer .rc-sheet-foot button:has-text("Add product")'); await p.waitForTimeout(200);
     const e1 = await p.innerText('.rpr-layer .rc-err');
     await p.fill('#pr-ed-name', 'Window squeegee'); await p.fill('#pr-ed-price', '15'); await p.fill('#pr-ed-carry', '1.5');
-    await p.click('.rpr-layer .rc-sheet-foot button:has-text("Add Product")'); await p.waitForTimeout(200);
+    await p.click('.rpr-layer .rc-sheet-foot button:has-text("Add product")'); await p.waitForTimeout(200);
     const e2 = await p.innerText('.rpr-layer .rc-err');
     await p.fill('#pr-ed-earn', '4'); await p.fill('#pr-ed-carry', '2');
-    await p.click('.rpr-layer .rc-sheet-foot button:has-text("Add Product")'); await p.waitForTimeout(900);
+    await p.click('.rpr-layer .rc-sheet-foot button:has-text("Add product")'); await p.waitForTimeout(900);
     const saves = await rpcs(p, 'hub_product_save');
     const rows = await p.evaluate(() => [...document.querySelectorAll('#products-root .pr-prod .pr-nm b')].map(b => b.innerText).join(','));
     // Editing an existing product fills the form and keeps its id.
@@ -148,7 +148,7 @@ const CASES = {
     await p.click('.rpr-layer button:has-text("Cancel")'); await p.waitForTimeout(400);
     const open = await sheetOpen(p);
     await d.close();
-    check(title === 'Add Product' && /name/.test(e1) && /tech earns/.test(e2), 'checks: ' + [title, e1, e2].join(' / '));
+    check(title === 'Add product' && /name/.test(e1) && /tech earns/.test(e2), 'checks: ' + [title, e1, e2].join(' / '));
     check(saves.length === 1 && saves[0].p_id === null && saves[0].p.name === 'Window squeegee' && saves[0].p.price === 15 && saves[0].p.earn === 4 && saves[0].p.carry === 2 && saves[0].p.pos === 4 && saves[0].p.active === true, 'save: ' + JSON.stringify(saves));
     check(/Window squeegee/.test(rows), 'new row: ' + rows);
     check(ed.title === 'Edit Downspout filter' && ed.name === 'Downspout filter' && ed.price === '25' && ed.on && ed.img, 'edit: ' + JSON.stringify(ed));
@@ -158,14 +158,14 @@ const CASES = {
   // Top up a truck: picks the first truck that needs something, lists it, and calls hub_stock_topup.
   async topup(browser, base) {
     const d = await page(browser, base), p = d.page;
-    await p.click(ROOT + ' .pr-acts button:has-text("Top Up a Truck")'); await p.waitForTimeout(400);
+    await p.click(ROOT + ' .pr-acts button:has-text("Top up a truck")'); await p.waitForTimeout(400);
     const s = await p.evaluate(() => ({ pick: (document.querySelector('.rpr-layer [role="radio"][aria-checked="true"]') || {}).dataset.v,
       list: [...document.querySelectorAll('.rpr-layer .pr-top-l li')].map(l => l.innerText.replace(/\s+/g, ' ')).join('|'),
       chip: (document.querySelector('.rpr-layer [role="radio"][data-v="Truck 1"]') || {}).innerText }));
     await p.click('.rpr-layer [role="radio"][data-v="Truck 2"]'); await p.waitForTimeout(300);
     const l2 = await p.evaluate(() => [...document.querySelectorAll('.rpr-layer .pr-top-l li')].map(l => l.innerText.replace(/\s+/g, ' ')).join('|'));
     await p.click('.rpr-layer [role="radio"][data-v="Truck 1"]'); await p.waitForTimeout(200);
-    await p.click('.rpr-layer button:has-text("Load Truck")'); await p.waitForTimeout(900);
+    await p.click('.rpr-layer button:has-text("Load truck")'); await p.waitForTimeout(900);
     const calls = await rpcs(p, 'hub_stock_topup');
     const after = await p.evaluate(() => document.querySelector('#products-root .pr-prod[data-pr-prod="p1"] .pr-cnt[data-place="Truck 1"]').innerText.replace(/\s+/g, ' '));
     const open = await sheetOpen(p);
@@ -175,7 +175,7 @@ const CASES = {
     check(calls.length === 1 && calls[0].p_truck === 'Truck 1' && !open && after === 'Truck 1 4', 'load: ' + JSON.stringify([calls, open, after]));
     check(!d.errors.length, d.errors.join(' | '));
   },
-  // Service Minder: sales with products only, oldest day first; a tick calls hub_upsell_sm_tick and the row moves to Entered.
+  // ServiceMinder: sales with products only, oldest day first; a tick calls hub_upsell_sm_tick and the row moves to Entered.
   async service_minder(browser, base) {
     const d = await page(browser, base), p = d.page;
     await tab(p, 'sm'); await p.waitForTimeout(600);
@@ -231,33 +231,33 @@ const CASES = {
     check(calls.length === 1 && calls[0].p_truck === 'Truck 2' && !after.top && after.n === '4', 'loaded: ' + JSON.stringify([calls, after]));
     check(!d.errors.length, d.errors.join(' | '));
   },
-  // Phones: the blue header leads with the job (reorder), and its Enter Sales button switches tabs.
+  // Phones: the blue header leads with the job (reorder), and its Enter sales button switches tabs.
   async phone(browser, base) {
     const d = await page(browser, base, { viewport: { width: 390, height: 844 }, mobile: true }), p = d.page;
     await p.waitForTimeout(400);
     const s = await p.evaluate(() => ({ hero: !!document.querySelector('#products-root .pgh.pgx-pr'), big: (document.querySelector('#products-root .pgh-big') || {}).innerText,
       sub: (document.querySelector('#products-root .pgh-sub') || {}).innerText, acts: [...document.querySelectorAll('#products-root .pgh-acts button')].map(b => b.innerText).join('|') }));
     await shot(p, 'phone');
-    await p.click(ROOT + ' .pgh-acts button:has-text("Enter Sales")'); await p.waitForTimeout(600);
+    await p.click(ROOT + ' .pgh-acts button:has-text("Enter sales")'); await p.waitForTimeout(600);
     const t = await p.evaluate(() => document.querySelector('#products-root .rpr-page').dataset.rprTab);
     await d.close();
-    check(s.hero && /^1\s*product to reorder/.test(s.big) && /34 units in stock, 2 to enter/.test(s.sub) && s.acts === 'Reorder|Enter Sales', 'hero: ' + JSON.stringify(s));
+    check(s.hero && /^1\s*product to reorder/.test(s.big) && /34 units in stock, 2 to enter/.test(s.sub) && s.acts === 'Reorder|Enter sales', 'hero: ' + JSON.stringify(s));
     check(t === 'sm', 'tab: ' + t);
     check(!d.errors.length, d.errors.join(' | '));
   },
-  // A failed load shows Try Again (which loads again); a database without the tables shows the setup note.
+  // A failed load shows Try again (which loads again); a database without the tables shows the setup note.
   async errors(browser, base) {
     const d = await page(browser, base, { fresh: true, fx: { tables: { hub_products: () => { throw new Error('Database down'); }, hub_stock: [] } } }), p = d.page;
     const e1 = await p.evaluate(() => (document.querySelector('#products-root .pr-card') || {}).innerText || '');
     await p.evaluate(() => { window.__fx.tables.hub_products = (c, f) => f.products; window.__fx.tables.hub_stock = (c, f) => f.stock; window.__fx.tables.hub_stock_moves = []; window.__fx.tables.hub_upsells = []; });
-    await p.click(ROOT + ' button:has-text("Try Again")'); await p.waitForTimeout(800);
+    await p.click(ROOT + ' button:has-text("Try again")'); await p.waitForTimeout(800);
     const rows = await p.evaluate(() => document.querySelectorAll('#products-root .pr-prod').length);
     await d.close();
     const m = await page(browser, base, { fx: { tables: {} } }), q = m.page;
     const e2 = await q.evaluate(() => (document.querySelector('#products-root .pr-card') || {}).innerText || '');
     await m.close();
-    check(/Couldn’t load products/.test(e1) && /Try Again/.test(e1), 'error: ' + e1);
-    check(rows === 3, 'after Try Again: ' + rows);
+    check(/Couldn’t load products/.test(e1) && /Try again/.test(e1), 'error: ' + e1);
+    check(rows === 3, 'after Try again: ' + rows);
     check(/Products aren’t set up yet/.test(e2), 'missing: ' + e2);
     check(!d.errors.length && !m.errors.length, d.errors.concat(m.errors).join(' | '));
   },

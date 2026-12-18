@@ -226,7 +226,7 @@ export function RevenueWidget({
                 <div className="rev-total-value tabular-nums" data-rev-total>{formatCurrency(data.totalBooked)}</div>
               </div>
               <m.button type="button" onClick={onOpenJobs} whileTap={reduce ? undefined : { scale: 0.97 }} transition={tap} className="rev-open-jobs-btn">
-                <span>Open Jobs</span><span className="rev-arrow" aria-hidden="true">{'\u2192'}</span>
+                <span>Open jobs</span><span className="rev-arrow" aria-hidden="true">{'\u2192'}</span>
               </m.button>
             </div>
           </aside>
@@ -235,7 +235,7 @@ export function RevenueWidget({
             <span className="rev-compact-stat tabular-nums">
               <span>Done {formatCurrency(data.doneSoFar)}</span><span aria-hidden="true">{'\u00b7'}</span><span>{data.jobsBooked} jobs</span>
             </span>
-            <button type="button" onClick={onOpenJobs} className="rev-compact-link">Open Jobs <span className="rev-arrow" aria-hidden="true">{'\u2192'}</span></button>
+            <button type="button" onClick={onOpenJobs} className="rev-compact-link">Open jobs <span className="rev-arrow" aria-hidden="true">{'\u2192'}</span></button>
           </footer>
         )}
       </div>

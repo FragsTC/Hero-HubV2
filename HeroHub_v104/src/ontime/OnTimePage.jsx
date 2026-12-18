@@ -6,6 +6,7 @@
 //   Settings    every On-Time setting; admins save, managers read
 //   Test mode   (admins) a fake date, time and place for this device; test first job; the No Check-In check
 // Every form and dialog is a sheet in this page (src/checks/Sheet.jsx). The calls stay in js/ontime.js.
+import { PageHero } from '../chrome/PageHero.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
@@ -39,6 +40,8 @@ export function OnTimePage() {
   const s = settings.data, b = board.data, c = counts(b);
   return (
     <div className="rh ro" data-no-tc data-ro-page>
+      <PageHero icon="clock-hour-4" title="On-Time" sub={b ? dayName(b.day, true) : board.error ? 'Not loaded' : 'Loading…'} className="ro-hero"
+        body={b && c.all > 0 ? '<p class="pgh-sub">' + (c.all - c.idle) + ' of ' + c.all + ' checked in</p>' : ''} />
       <header className="ro-top">
         <div className="ro-top-t">
           <h1 className="ro-h">On-Time</h1>

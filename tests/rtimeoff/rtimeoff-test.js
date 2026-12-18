@@ -146,7 +146,7 @@ const CASES = {
     await p.click('[data-rt-sheet="rt-req"] [data-dk="' + dk + '"]'); await sleep(p, 200);
     const warn = await p.textContent('.rt-warn');
     check(/approved as soon as you add it/.test(warn), 'admin note ' + warn);
-    check(/Add Time Off/.test(await p.textContent('[data-rt-submit]')), 'submit label');
+    check(/Add time off/.test(await p.textContent('[data-rt-submit]')), 'submit label');
     await p.click('[data-rt-submit]'); await sleep(p, 1500);
     const row = await p.evaluate(dk => HQDemo.store.hub_time_off_requests.find(r => (r.data.dates || []).includes(dk) && r.data.staff_id === authUser.uid), dk);
     check(row && row.status === 'approved', 'row ' + JSON.stringify(row));

@@ -11,7 +11,7 @@
 var r=dm?'':sessionStorage.getItem('hq-screen')||'';if(r&&r!=='home'&&r!=='login'&&!/^#./.test(location.hash||'')){d.classList.add('hq-restoring');d.setAttribute('data-hq-restore',r);setTimeout(function(){d.classList.remove('hq-restoring');},4500);}}}catch(e){}})();
 </script>
 <style>html.hq-restoring .screen:not(#login){visibility:hidden!important}</style>
-  <!-- HERO HUB BUILD VERSION: 8.90.1-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.91.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -22,7 +22,7 @@ var r=dm?'':sessionStorage.getItem('hq-screen')||'';if(r&&r!=='home'&&r!=='login
    dark->light flash. App defaults to light. */
 (function(){try{if(/[?&]demo(?:[=&]|$)/.test(location.search)){document.documentElement.setAttribute('data-theme','light');document.documentElement.style.colorScheme='light';return;}var t=localStorage.getItem('hh-theme');if(localStorage.getItem('hh-theme-mode')==='system'&&window.matchMedia)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';t=(t==='dark')?'dark':'light';var sk=localStorage.getItem('hh-theme-mode')==='shop';if(sk)t='dark';document.documentElement.setAttribute('data-theme',t);if(sk)document.documentElement.setAttribute('data-skin','shop');document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();
 </script>
-<script src="js/hq-xmas.js?v=8.90.1-materialm"></script>
+<script src="js/hq-xmas.js?v=8.91.0-materialm"></script>
 <link rel="manifest" href="/manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -54,119 +54,119 @@ var r=dm?'':sessionStorage.getItem('hq-screen')||'';if(r&&r!=='home'&&r!=='login
 <!-- Scripts are deferred so the sign-in screen paints without waiting for them. They still run in this order, before
      the deferred scripts further down and before DOMContentLoaded; nothing inline needs them earlier. -->
 <!-- First, so it catches problems in every script after it (js/error-report.js). -->
-<script src="js/error-report.js?v=8.90.1-materialm" defer></script>
-<script src="js/vendor/supabase.min.js?v=8.90.1-materialm" defer></script>
+<script src="js/error-report.js?v=8.91.0-materialm" defer></script>
+<script src="js/vendor/supabase.min.js?v=8.91.0-materialm" defer></script>
 <!-- Demo mode (?demo): every js/demo file returns at once unless the address asks for the demo. -->
-<script src="js/demo/demo-boot.js?v=8.90.1-materialm" defer></script>
-<script src="js/demo/demo-client.js?v=8.90.1-materialm" defer></script>
-<script src="js/demo/demo-seed.js?v=8.90.1-materialm" defer></script>
-<script src="js/demo/seed-people.js?v=8.90.1-materialm" defer></script>
-<script src="js/demo/seed-boards.js?v=8.90.1-materialm" defer></script>
-<script src="js/demo/seed-money.js?v=8.90.1-materialm" defer></script>
-<script src="js/demo/seed-ops.js?v=8.90.1-materialm" defer></script>
-<script src="js/demo/seed-uniforms.js?v=8.90.1-materialm" defer></script>
-<script src="js/demo/seed-chat.js?v=8.90.1-materialm" defer></script>
-<script src="js/demo/seed-ontime.js?v=8.90.1-materialm" defer></script>
-<script src="js/vendor/gsap.min.js?v=8.90.1-materialm" defer></script>
-<script src="js/vendor/Flip.min.js?v=8.90.1-materialm" defer></script>
-<script src="js/config.js?v=8.90.1-materialm" defer></script>
-<script src="js/hub-db.js?v=8.90.1-materialm" defer></script>
-<script src="js/outbox.js?v=8.90.1-materialm" defer></script>
-<script src="js/icons.js?v=8.90.1-materialm" defer></script>
-<script src="js/title-case.js?v=8.90.1-materialm" defer></script>
-<script src="js/notice.js?v=8.90.1-materialm" defer></script>
-<script src="js/preload.js?v=8.90.1-materialm" defer></script>
+<script src="js/demo/demo-boot.js?v=8.91.0-materialm" defer></script>
+<script src="js/demo/demo-client.js?v=8.91.0-materialm" defer></script>
+<script src="js/demo/demo-seed.js?v=8.91.0-materialm" defer></script>
+<script src="js/demo/seed-people.js?v=8.91.0-materialm" defer></script>
+<script src="js/demo/seed-boards.js?v=8.91.0-materialm" defer></script>
+<script src="js/demo/seed-money.js?v=8.91.0-materialm" defer></script>
+<script src="js/demo/seed-ops.js?v=8.91.0-materialm" defer></script>
+<script src="js/demo/seed-uniforms.js?v=8.91.0-materialm" defer></script>
+<script src="js/demo/seed-chat.js?v=8.91.0-materialm" defer></script>
+<script src="js/demo/seed-ontime.js?v=8.91.0-materialm" defer></script>
+<script src="js/vendor/gsap.min.js?v=8.91.0-materialm" defer></script>
+<script src="js/vendor/Flip.min.js?v=8.91.0-materialm" defer></script>
+<script src="js/config.js?v=8.91.0-materialm" defer></script>
+<script src="js/hub-db.js?v=8.91.0-materialm" defer></script>
+<script src="js/outbox.js?v=8.91.0-materialm" defer></script>
+<script src="js/icons.js?v=8.91.0-materialm" defer></script>
+<script src="js/title-case.js?v=8.91.0-materialm" defer></script>
+<script src="js/notice.js?v=8.91.0-materialm" defer></script>
+<script src="js/preload.js?v=8.91.0-materialm" defer></script>
 <!-- Loads the scripts of pages few people open the first time they are opened (js/lazy.js). -->
-<script src="js/lazy.js?v=8.90.1-materialm" defer></script>
+<script src="js/lazy.js?v=8.91.0-materialm" defer></script>
 <link rel="preload" href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/materialm.css?v=8.90.1-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.91.0-materialm">
 <!-- The dashboard shows the shout-out, upsell and calendar cards, so those sheets load before the first paint. -->
-<link rel="stylesheet" href="css/page-leaderboard.css?v=8.90.1-materialm">
+<link rel="stylesheet" href="css/page-leaderboard.css?v=8.91.0-materialm">
 <!-- Sheets only other pages use load without holding up the first paint (they keep their place in the cascade). -->
-<link rel="stylesheet" href="css/page-announcements.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-timeoff.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-truck.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-field.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-quote.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-chat.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/upsells.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/products.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/smjobs.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/company-calendar.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/polish.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/page-settings.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/passkey.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/page-hero.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pgx-money.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pgx-time.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pgx-team.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pgx-gear.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pgx-work.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/m3.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/hq-meniscus.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/equip-requests.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/checks.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/ontime.css?v=8.90.1-materialm" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="css/ontime.css?v=8.90.1-materialm"></noscript>
-<link rel="stylesheet" href="css/bids.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/touchups.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/desk.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/dock.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/team.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/uniforms.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/boards.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/boards-item.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/workspace.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-digest.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-forms.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/hq-ui.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pgx-polish.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pp-header-tabs.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pp-fab.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pp-lists.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pp-rows.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pp-cards.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pp-cards-admin.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pp-cards-kit.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pp-cards-field.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pp-cards-score.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pp-cards-time.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pp-forms.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pp-desk.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/hq-calm.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/hq-audit.css?v=8.90.1-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/shop.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/hq-xmas.css?v=8.90.1-materialm">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-timeoff.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-truck.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-field.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-quote.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-chat.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/upsells.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/products.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/smjobs.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/company-calendar.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/polish.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/page-settings.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/passkey.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/page-hero.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pgx-money.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pgx-time.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pgx-team.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pgx-gear.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pgx-work.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/m3.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/hq-meniscus.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/equip-requests.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/checks.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/ontime.css?v=8.91.0-materialm" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="css/ontime.css?v=8.91.0-materialm"></noscript>
+<link rel="stylesheet" href="css/bids.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/touchups.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/desk.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/dock.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/team.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/uniforms.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/boards.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/boards-item.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/workspace.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-digest.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-forms.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/hq-ui.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pgx-polish.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pp-header-tabs.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pp-fab.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pp-lists.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pp-rows.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pp-cards.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pp-cards-admin.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pp-cards-kit.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pp-cards-field.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pp-cards-score.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pp-cards-time.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pp-forms.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pp-desk.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/hq-calm.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/hq-audit.css?v=8.91.0-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/shop.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/hq-xmas.css?v=8.91.0-materialm">
 <noscript>
-<link rel="stylesheet" href="css/page-announcements.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/page-timeoff.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/page-truck.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/page-field.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/page-quote.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/page-chat.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/uniforms.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/boards.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/boards-item.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/workspace.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/bids.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/touchups.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/page-digest.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/page-forms.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/hq-ui.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pgx-polish.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pp-header-tabs.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pp-fab.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pp-lists.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pp-rows.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pp-cards.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pp-cards-admin.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pp-cards-kit.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pp-cards-field.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pp-cards-score.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pp-cards-time.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pp-forms.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/pp-desk.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/hq-calm.css?v=8.90.1-materialm">
-<link rel="stylesheet" href="css/hq-audit.css?v=8.90.1-materialm">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/page-timeoff.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/page-truck.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/page-field.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/page-quote.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/page-chat.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/uniforms.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/boards.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/boards-item.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/workspace.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/bids.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/touchups.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/page-digest.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/page-forms.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/hq-ui.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pgx-polish.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pp-header-tabs.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pp-fab.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pp-lists.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pp-rows.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pp-cards.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pp-cards-admin.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pp-cards-kit.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pp-cards-field.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pp-cards-score.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pp-cards-time.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pp-forms.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/pp-desk.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/hq-calm.css?v=8.91.0-materialm">
+<link rel="stylesheet" href="css/hq-audit.css?v=8.91.0-materialm">
 </noscript>
 </head>
 <body>
@@ -495,7 +495,7 @@ document.addEventListener("click",function(e){
 <div id="pwlog" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name">Pressure Washer Hours</span>
+    <span class="tool-topbar-name">Pressure washer hours</span>
   </div>
   <div class="tool-body">
     <!-- The template's Invoice list: summary items, search + action, then the table -->
@@ -670,7 +670,7 @@ document.addEventListener("click",function(e){
     <!-- Custom home banner (3500+) -->
     <div id="customBanner" class="custom-banner" style="display:none">
       <div class="custom-banner-text">
-        <div class="cbt-title">Custom Quote Required</div>
+        <div class="cbt-title">Custom quote required</div>
         <div class="cbt-sub">Homes over 3,500 sq ft are priced individually — use the calculator below to build their plan.</div>
       </div>
       <div class="custom-tag">Custom Pricing</div>
@@ -678,7 +678,7 @@ document.addEventListener("click",function(e){
 
     <!-- Custom Calculator -->
     <div id="customCalc" class="custom-calc" style="display:none">
-      <div class="calc-title">Custom Plan Calculator</div>
+      <div class="calc-title">Custom plan calculator</div>
       <div class="calc-grid">
         <div class="calc-field">
           <label>Gutter Cleaning (per visit price)</label>
@@ -735,7 +735,7 @@ document.addEventListener("click",function(e){
 
   <!-- Personal quote page: a private link with these prices (js/hc-quotes.js) -->
   <div id="hcq" class="custom-calc hcq" hidden>
-    <div class="calc-title">Send as a Personal Page</div>
+    <div class="calc-title">Send as a personal page</div>
     <p class="hcq-sub" id="hcq-sub">Make a private link with these prices. The customer picks a plan and it lands in New leads on your board.</p>
     <div class="hcq-prices" id="hcq-prices"></div>
     <div class="calc-grid">
@@ -751,13 +751,13 @@ document.addEventListener("click",function(e){
     </div>
     <div class="calc-field"><label for="hcq-note">Note to the customer (optional)</label><textarea id="hcq-note" maxlength="500" rows="2" placeholder="Shown at the top of their page"></textarea></div>
     <p class="hcq-hint">Anyone with the link can see what you fill in here. Links stop working after 30 days.</p>
-    <div class="hcq-actions"><button type="button" class="btn-primary" id="hcq-make">Create Link</button><span class="hcq-msg" id="hcq-msg" role="status"></span></div>
+    <div class="hcq-actions"><button type="button" class="btn-primary" id="hcq-make">Create link</button><span class="hcq-msg" id="hcq-msg" role="status"></span></div>
     <div class="hcq-made" id="hcq-made" hidden>
       <div class="hcq-link" id="hcq-link"></div>
-      <div class="hcq-made-btns"><button type="button" class="btn-primary" id="hcq-copy">Copy Link</button><a class="btn-secondary" id="hcq-text">Text It</a><a class="btn-secondary" id="hcq-open" target="_blank" rel="noopener">Open</a></div>
+      <div class="hcq-made-btns"><button type="button" class="btn-primary" id="hcq-copy">Copy link</button><a class="btn-secondary" id="hcq-text">Text it</a><a class="btn-secondary" id="hcq-open" target="_blank" rel="noopener">Open</a></div>
     </div>
     <div class="hcq-list-wrap">
-      <div class="hcq-list-title">Sent Pages</div>
+      <div class="hcq-list-title">Sent pages</div>
       <ul class="hcq-list" id="hcq-list"><li class="hcq-empty">Nothing sent yet</li></ul>
     </div>
   </div>
@@ -811,7 +811,7 @@ document.addEventListener("click",function(e){
     </div>
 
     <div class="action-row">
-      <button class="btn-primary" onclick="window.print()">Print / Save Summary</button>
+      <button class="btn-primary" onclick="window.print()">Print or save summary</button>
       <button class="btn-secondary" onclick="startOver()">Start over</button>
     </div>
 
@@ -862,7 +862,7 @@ document.addEventListener("click",function(e){
           <h5 class="sa-card-title">Equipment check-out</h5>
           <div class="row2">
             <div class="field-row">
-              <label class="field-label" for="a-emp-out">Employee Name <span class="sa-req">*</span></label>
+              <label class="field-label" for="a-emp-out">Employee name <span class="sa-req">*</span></label>
               <input class="field-input" type="text" placeholder="First Last" id="a-emp-out">
             </div>
             <div class="field-row">
@@ -871,7 +871,7 @@ document.addEventListener("click",function(e){
             </div>
           </div>
           <div class="field-row">
-            <label class="field-label" for="a-equip-out">Equipment Name <span class="sa-req">*</span></label>
+            <label class="field-label" for="a-equip-out">Equipment name <span class="sa-req">*</span></label>
             <input class="field-input" type="text" placeholder='e.g. Honda Pressure Washer, 32ft Ladder' id="a-equip-out">
             <p class="sa-help">Pick a tag from the list and the name fills in for you.</p>
           </div>
@@ -991,7 +991,7 @@ document.addEventListener("click",function(e){
           </div>
           <p class="sa-help hq-tag-help">The next free tag number fills in for you. A QR label is ready to print when you register.</p>
           <div class="field-row">
-            <label class="field-label" for="a-new-name">Equipment Name / Description <span class="sa-req">*</span></label>
+            <label class="field-label" for="a-new-name">Equipment name or description <span class="sa-req">*</span></label>
             <input class="field-input" type="text" placeholder='e.g. Honda GX Pressure Washer' id="a-new-name">
           </div>
           <div class="field-row">
@@ -1105,8 +1105,8 @@ document.addEventListener("click",function(e){
             <option value="">All events</option>
             <option value="Check Out">Check Out</option>
             <option value="Check In">Check In</option>
-            <option value="New Asset">New Asset</option>
-            <option value="Edit Asset">Edit Asset</option>
+            <option value="New Asset">New asset</option>
+            <option value="Edit Asset">Edit asset</option>
             <option value="Maintenance">Maintenance</option>
             <option value="Consumable">Consumable</option>
           </select>
@@ -1145,7 +1145,7 @@ document.addEventListener("click",function(e){
           <div class="field-row"><label class="field-label">Service date</label><input class="field-input" id="a-maint-date" type="date"></div>
         </div>
         <div class="row2">
-          <div class="field-row"><label class="field-label">Hours / Miles</label><input class="field-input" id="a-maint-hours" type="text" placeholder="e.g. 152 hours"></div>
+          <div class="field-row"><label class="field-label">Hours or miles</label><input class="field-input" id="a-maint-hours" type="text" placeholder="e.g. 152 hours"></div>
           <div class="field-row"><label class="field-label">Next service due</label><input class="field-input" id="a-maint-next" type="date"></div>
         </div>
         <div class="field-row"><label class="field-label">Service performed</label><input class="field-input" id="a-maint-work" type="text" placeholder="Oil change, pump inspection, hose replacement..."></div>
@@ -1415,34 +1415,34 @@ document.addEventListener("click",function(e){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/asset-labels.js?v=8.90.1-materialm" defer></script>
-<script src="js/asset-scan.js?v=8.90.1-materialm" defer></script>
-<script src="js/shoutout.js?v=8.90.1-materialm" defer></script>
-<script src="js/weather-nws.js?v=8.90.1-materialm" defer></script>
-<script src="js/app.js?v=8.90.1-materialm" defer></script>
-<script src="js/hc-quotes.js?v=8.90.1-materialm" defer></script>
-<script src="js/asset-simple.js?v=8.90.1-materialm" defer></script>
-<script src="js/equip-requests.js?v=8.90.1-materialm" defer></script>
-<script src="js/checks.js?v=8.90.1-materialm" defer></script>
-<script src="js/touchups.js?v=8.90.1-materialm" defer></script>
-<script src="js/asset-trucks.js?v=8.90.1-materialm" defer></script>
-<script src="js/field-tools.js?v=8.90.1-materialm" defer></script>
-<script src="js/supplies.js?v=8.90.1-materialm" defer></script>
-<script src="js/content.js?v=8.90.1-materialm" defer></script>
-<script src="js/calc.js?v=8.90.1-materialm" defer></script>
-<script src="js/weather-days.js?v=8.90.1-materialm" defer></script>
-<script src="js/cal-model.js?v=8.90.1-materialm" defer></script>
-<script src="js/company-calendar.js?v=8.90.1-materialm" defer></script>
-<script src="js/upsells.js?v=8.90.1-materialm" defer></script>
-<script src="js/products.js?v=8.90.1-materialm" defer></script>
-<script src="js/smjobs.js?v=8.90.1-materialm" defer></script>
-<script src="js/smjobs-setup.js?v=8.90.1-materialm" defer></script>
-<script src="js/tech-month.js?v=8.90.1-materialm" defer></script>
-<script src="js/page-announcements.js?v=8.90.1-materialm" defer></script>
-<script src="js/page-truck.js?v=8.90.1-materialm" defer></script>
-<script src="js/field-data.js?v=8.90.1-materialm" defer></script>
-<script src="js/page-profiles.js?v=8.90.1-materialm" defer></script>
-<script src="js/page-points.js?v=8.90.1-materialm" defer></script>
+<script src="js/asset-labels.js?v=8.91.0-materialm" defer></script>
+<script src="js/asset-scan.js?v=8.91.0-materialm" defer></script>
+<script src="js/shoutout.js?v=8.91.0-materialm" defer></script>
+<script src="js/weather-nws.js?v=8.91.0-materialm" defer></script>
+<script src="js/app.js?v=8.91.0-materialm" defer></script>
+<script src="js/hc-quotes.js?v=8.91.0-materialm" defer></script>
+<script src="js/asset-simple.js?v=8.91.0-materialm" defer></script>
+<script src="js/equip-requests.js?v=8.91.0-materialm" defer></script>
+<script src="js/checks.js?v=8.91.0-materialm" defer></script>
+<script src="js/touchups.js?v=8.91.0-materialm" defer></script>
+<script src="js/asset-trucks.js?v=8.91.0-materialm" defer></script>
+<script src="js/field-tools.js?v=8.91.0-materialm" defer></script>
+<script src="js/supplies.js?v=8.91.0-materialm" defer></script>
+<script src="js/content.js?v=8.91.0-materialm" defer></script>
+<script src="js/calc.js?v=8.91.0-materialm" defer></script>
+<script src="js/weather-days.js?v=8.91.0-materialm" defer></script>
+<script src="js/cal-model.js?v=8.91.0-materialm" defer></script>
+<script src="js/company-calendar.js?v=8.91.0-materialm" defer></script>
+<script src="js/upsells.js?v=8.91.0-materialm" defer></script>
+<script src="js/products.js?v=8.91.0-materialm" defer></script>
+<script src="js/smjobs.js?v=8.91.0-materialm" defer></script>
+<script src="js/smjobs-setup.js?v=8.91.0-materialm" defer></script>
+<script src="js/tech-month.js?v=8.91.0-materialm" defer></script>
+<script src="js/page-announcements.js?v=8.91.0-materialm" defer></script>
+<script src="js/page-truck.js?v=8.91.0-materialm" defer></script>
+<script src="js/field-data.js?v=8.91.0-materialm" defer></script>
+<script src="js/page-profiles.js?v=8.91.0-materialm" defer></script>
+<script src="js/page-points.js?v=8.91.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1482,15 +1482,15 @@ document.addEventListener("click",function(e){
       </div>
       <div class="admin-dashboard-panels">
         <div class="admin-panel-card">
-          <div class="admin-panel-title">Currently Checked Out</div>
+          <div class="admin-panel-title">Currently checked out</div>
           <div id="ad-checked-list" class="admin-mini-list">Loading…</div>
         </div>
         <div class="admin-panel-card">
-          <div class="admin-panel-title">Needs Attention</div>
+          <div class="admin-panel-title">Needs attention</div>
           <div id="ad-repair-list" class="admin-mini-list">Loading…</div>
         </div>
         <div class="admin-panel-card">
-          <div class="admin-panel-title">Recent Asset Activity</div>
+          <div class="admin-panel-title">Recent asset activity</div>
           <div id="ad-activity-list" class="admin-mini-list">Loading…</div>
         </div>
       </div>
@@ -1512,7 +1512,7 @@ document.addEventListener("click",function(e){
         <div class="sb-dialog-body">
           <div class="row2">
             <div class="field-row">
-              <label class="field-label" for="admin-new-user">Full Name <span>*</span></label>
+              <label class="field-label" for="admin-new-user">Full name <span>*</span></label>
               <input class="field-input" id="admin-new-user" autocomplete="name" placeholder="Employee full name">
             </div>
             <div class="field-row">
@@ -1531,7 +1531,7 @@ document.addEventListener("click",function(e){
               </select>
             </div>
             <div class="field-row">
-              <label class="field-label" for="admin-new-pass">Temp Password <span>*</span></label>
+              <label class="field-label" for="admin-new-pass">Temporary password <span>*</span></label>
               <input class="field-input" id="admin-new-pass" type="text" autocomplete="new-password" placeholder="At least 8 characters">
             </div>
           </div>
@@ -1572,10 +1572,10 @@ document.addEventListener("click",function(e){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.90.1-materialm" defer></script>
-<script src="js/passkey.js?v=8.90.1-materialm" defer></script>
-<script src="js/hq-motion.js?v=8.90.1-materialm" defer></script>
-<script src="js/page-hero.js?v=8.90.1-materialm" defer></script>
+<script src="js/auth.js?v=8.91.0-materialm" defer></script>
+<script src="js/passkey.js?v=8.91.0-materialm" defer></script>
+<script src="js/hq-motion.js?v=8.91.0-materialm" defer></script>
+<script src="js/page-hero.js?v=8.91.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1583,7 +1583,7 @@ document.addEventListener("click",function(e){
 <div id="timeoff" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name">Time Off Requests</span>
+    <span class="tool-topbar-name">Time off requests</span>
   </div>
   <div class="tool-body">
     <div id="timeoff-app">
@@ -1695,7 +1695,7 @@ document.addEventListener("click",function(e){
     <div id="mgr-req-list" class="req-list"></div>
     <div class="hq-sick-bar"><button type="button" class="btn-secondary" onclick="markOutSick()">Mark someone out sick</button><span>Sick days don’t come out of PTO.</span></div>
     <div class="stat-row" id="stat-row" hidden></div>
-    <p class="section-title">Team Calendar</p>
+    <p class="section-title">Team calendar</p>
     <div class="card" style="margin-bottom:1.5rem">
       <div class="cal-nav">
         <button class="cal-arrow" onclick="changeMonth(-1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
@@ -1710,7 +1710,7 @@ document.addEventListener("click",function(e){
       </div>
       <div id="team-day-detail" class="team-day-detail">Tap a calendar day to see who is off, pending, or scheduled.</div>
     </div>
-    <p class="section-title">PTO Balances</p>
+    <p class="section-title">PTO balances</p>
     <div id="manager-pto-balances" class="card pto-manager-card"></div>
     <p class="section-title">Weather days</p>
     <div id="hq-weather-days" class="card hq-wx-card"><p class="sa-help">Loading…</p></div>
@@ -1720,35 +1720,35 @@ document.addEventListener("click",function(e){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.90.1-materialm"></script>
-<script src="js/ontime-checkin.js?v=8.90.1-materialm" defer></script>
-<script src="js/fieldops.js?v=8.90.1-materialm" defer></script>
-<script src="js/ui.js?v=8.90.1-materialm" defer></script>
-<script src="js/layout.js?v=8.90.1-materialm" defer></script>
-<script src="js/hq-meniscus.js?v=8.90.1-materialm" defer></script>
-<script src="js/m3.js?v=8.90.1-materialm" defer></script>
-<script src="js/hq-ui.js?v=8.90.1-materialm" defer></script>
-<script src="js/settings.js?v=8.90.1-materialm" defer></script>
-<script src="js/shop-tv.js?v=8.90.1-materialm" defer></script>
-<script src="js/today.js?v=8.90.1-materialm" defer></script>
-<script src="js/chat-media.js?v=8.90.1-materialm" defer></script>
-<script src="js/truck-checklist.js?v=8.90.1-materialm" defer></script>
-<script src="js/truck-repairs.js?v=8.90.1-materialm" defer></script>
-<script src="js/truck-maint.js?v=8.90.1-materialm" defer></script>
-<script src="js/field-inspect.js?v=8.90.1-materialm" defer></script>
-<script src="js/uniforms.js?v=8.90.1-materialm" defer></script>
-<script src="js/team-admin.js?v=8.90.1-materialm" defer></script>
-<script src="js/weather-card.js?v=8.90.1-materialm" defer></script>
-<script src="js/uniforms-admin.js?v=8.90.1-materialm" defer></script>
-<script src="js/uniforms-admin-ops.js?v=8.90.1-materialm" defer></script>
-<script src="js/topbar-align.js?v=8.90.1-materialm" defer></script>
-<script src="js/notify.js?v=8.90.1-materialm" defer></script>
-<script src="js/polish.js?v=8.90.1-materialm" defer></script>
-<script src="js/hq-touch.js?v=8.90.1-materialm" defer></script>
-<script src="js/hq-datepick.js?v=8.90.1-materialm" defer></script>
-<script src="js/shop.js?v=8.90.1-materialm" defer></script>
-<script src="js/demo/demo-ui.js?v=8.90.1-materialm" defer></script>
-<script src="js/hq-pagefade.js?v=8.90.1-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.91.0-materialm"></script>
+<script src="js/ontime-checkin.js?v=8.91.0-materialm" defer></script>
+<script src="js/fieldops.js?v=8.91.0-materialm" defer></script>
+<script src="js/ui.js?v=8.91.0-materialm" defer></script>
+<script src="js/layout.js?v=8.91.0-materialm" defer></script>
+<script src="js/hq-meniscus.js?v=8.91.0-materialm" defer></script>
+<script src="js/m3.js?v=8.91.0-materialm" defer></script>
+<script src="js/hq-ui.js?v=8.91.0-materialm" defer></script>
+<script src="js/settings.js?v=8.91.0-materialm" defer></script>
+<script src="js/shop-tv.js?v=8.91.0-materialm" defer></script>
+<script src="js/today.js?v=8.91.0-materialm" defer></script>
+<script src="js/chat-media.js?v=8.91.0-materialm" defer></script>
+<script src="js/truck-checklist.js?v=8.91.0-materialm" defer></script>
+<script src="js/truck-repairs.js?v=8.91.0-materialm" defer></script>
+<script src="js/truck-maint.js?v=8.91.0-materialm" defer></script>
+<script src="js/field-inspect.js?v=8.91.0-materialm" defer></script>
+<script src="js/uniforms.js?v=8.91.0-materialm" defer></script>
+<script src="js/team-admin.js?v=8.91.0-materialm" defer></script>
+<script src="js/weather-card.js?v=8.91.0-materialm" defer></script>
+<script src="js/uniforms-admin.js?v=8.91.0-materialm" defer></script>
+<script src="js/uniforms-admin-ops.js?v=8.91.0-materialm" defer></script>
+<script src="js/topbar-align.js?v=8.91.0-materialm" defer></script>
+<script src="js/notify.js?v=8.91.0-materialm" defer></script>
+<script src="js/polish.js?v=8.91.0-materialm" defer></script>
+<script src="js/hq-touch.js?v=8.91.0-materialm" defer></script>
+<script src="js/hq-datepick.js?v=8.91.0-materialm" defer></script>
+<script src="js/shop.js?v=8.91.0-materialm" defer></script>
+<script src="js/demo/demo-ui.js?v=8.91.0-materialm" defer></script>
+<script src="js/hq-pagefade.js?v=8.91.0-materialm" defer></script>
 
     </div>
   </div>
@@ -1820,7 +1820,7 @@ document.addEventListener("click",function(e){
         </div>
         <div class="row2">
           <div class="field-row"><label class="field-label" for="ti-date">Date</label><input class="field-input" type="date" id="ti-date"></div>
-          <div class="field-row"><label class="field-label" for="ti-odo">Odometer / Hours</label><input class="field-input" id="ti-odo" placeholder="optional"></div>
+          <div class="field-row"><label class="field-label" for="ti-odo">Odometer or hours</label><input class="field-input" id="ti-odo" placeholder="optional"></div>
         </div>
       </div>
       <div class="sa-step-pane" data-pane="2" hidden>
@@ -1837,7 +1837,7 @@ document.addEventListener("click",function(e){
       </div>
       <div class="sa-step-pane" data-pane="3" hidden>
         <h5 class="sa-card-title">Notes &amp; submit</h5>
-        <div class="field-row"><label class="field-label" for="ti-notes">Issues / Notes</label><textarea class="field-input" id="ti-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?" oninput="truckStep(0)"></textarea><p class="sa-help">Any note or unchecked item marks the inspection Needs Review.</p></div>
+        <div class="field-row"><label class="field-label" for="ti-notes">Issues or notes</label><textarea class="field-input" id="ti-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?" oninput="truckStep(0)"></textarea><p class="sa-help">Any note or unchecked item marks the inspection Needs Review.</p></div>
         <div id="ti-outcome"></div>
         <div class="sa-review" id="ti-review"></div>
       </div>
@@ -1869,7 +1869,7 @@ document.addEventListener("click",function(e){
 <div id="myday" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name">Start / End Day</span>
+    <span class="tool-topbar-name">Start or end day</span>
   </div>
   <div class="tool-body">
     <div class="form-section sa-card hq-text-intro" data-hq-text="myday.intro"><p>Start your day before your first job: confirm your truck, read the engine hours and grab your gear. At the end of the day, log your hours and check your gear back in.</p></div>
@@ -1957,14 +1957,14 @@ document.addEventListener("click",function(e){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.90.1-materialm';
+window.HERO_HUB_VERSION = '8.91.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.90.1-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.91.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         // A new release waits in the background. Switch to it only while the app is in the background (then reload

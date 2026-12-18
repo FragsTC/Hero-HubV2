@@ -185,8 +185,8 @@ export function ProfilesPage({ open }) {
           )}
         </AnimatePresence>
         <span className="rpf-gap" />
-        <Button kind="ghost" icon="user" onClick={() => window.empProfileEditMine()}>My Profile</Button>
-        {admin && !phone && <Button icon="plus" onClick={() => ui.add()}>Add Person</Button>}
+        <Button kind="ghost" icon="user" onClick={() => window.empProfileEditMine()}>My profile</Button>
+        {admin && !phone && <Button icon="plus" onClick={() => ui.add()}>Add person</Button>}
       </div>
       {fopts && fopts.length > 1 && <div className="rpf-filter"><HaloToggleGroup id="rpf-f" label="Filter people" value={f} onChange={setF} options={fopts} /></div>}
       {ropts && <div className="rpf-filter"><HaloToggleGroup id="rpf-r" label="Filter people" value={role} onChange={setRole} options={ropts} /></div>}
@@ -199,7 +199,7 @@ export function ProfilesPage({ open }) {
       {loading ? <p className="rpf-wait">Loading the team…</p>
         : !everyone.length ? (
           <div className="rpf-empty"><b>No one here yet</b><p>{admin ? 'Add each person with Add person and they show up here.' : 'People show up here once an admin adds them.'}</p>
-            {admin && <Button icon="plus" onClick={() => ui.add()}>Add Person</Button>}</div>
+            {admin && <Button icon="plus" onClick={() => ui.add()}>Add person</Button>}</div>
         ) : !list.length ? (
           <div className="rpf-empty" role="status"><b>No one matches</b><p>Try another name, or clear the search.</p></div>
         ) : (

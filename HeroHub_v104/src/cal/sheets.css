@@ -6,7 +6,7 @@
 .ce-form .rc-field select:focus { outline: 2px solid var(--m-primary); outline-offset: -1px; border-color: transparent; }
 .ce-form .rc-field [aria-invalid="true"] { border-color: var(--rh-bad); }
 .ce-form .ce-opt { font-style: normal; font-weight: 500; color: var(--m-text-3); }
-.ce-help { margin: 0; font-size: 12.5px; color: var(--m-text-3); }
+.ce-help { margin: 0; font-size: 13px; color: var(--m-text-3); }
 .ce-form .rh-reveal-in { padding: 0; gap: 0; }
 
 /* All day: a switch row. The knob moves with transform only. */

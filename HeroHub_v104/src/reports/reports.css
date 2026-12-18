@@ -41,7 +41,7 @@ html:not(.hq-rreports) #hq-reports-root { display: none; }
 .rrp-acts .rh-btn { min-height: 40px; padding: 0 16px; }
 
 /* tags: a small square dot plus text */
-.rrp-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap;
+.rrp-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 13px; font-weight: 500; white-space: nowrap;
   background: color-mix(in srgb, var(--m-text) 5%, var(--m-surface)); color: var(--m-text-2); }
 .rrp-st i { width: 6px; height: 6px; border-radius: 2px; background: currentColor; flex: none; }
 .rrp-st.is-ok { background: var(--m-success-light); color: var(--m-on-tint-success, var(--rh-ok)); }

@@ -22,7 +22,7 @@ html.hq-login-old #hq-login-root { display: none !important; }
 #hq-login-root .lg-pass { position: relative; }
 #hq-login-root .lg-pass .lg-input { padding-right: 68px; }
 #hq-login-root .lg-show { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 36px; padding: 6px 8px; border: 0; background: none;
-  font: 600 12px var(--m-font); letter-spacing: .04em; color: var(--m-primary-text); cursor: pointer; border-radius: var(--m-radius-sm); }
+  font: 600 13px var(--m-font); letter-spacing: .04em; color: var(--m-primary-text); cursor: pointer; border-radius: var(--m-radius-sm); }
 #hq-login-root .lg-show:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
 
 #hq-login-root .lg-note { min-height: 20px; margin: -8px 0 10px; font-size: 13px; line-height: 1.45; text-align: center; color: var(--m-on-tint-error); }

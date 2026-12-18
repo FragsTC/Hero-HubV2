@@ -1,4 +1,4 @@
-// Hero Club "Send as a Personal Page" card, in demo mode (no database).
+// Hero Club "Send as a personal page" card, in demo mode (no database).
 // Serve HeroHub_v104 on :8766 (python3 -m http.server 8766), then: node tests/heroclub/quote-card.js
 const { chromium } = require('playwright');
 const assert = require('assert');

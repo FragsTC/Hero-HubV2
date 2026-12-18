@@ -34,7 +34,7 @@ export function LabelsSheet({ d }) {
   return (
     <InfoSheet open={open} title={title} name="labels" wide={items.length > 1}
       foot={<>
-        <button type="button" className="rh-btn is-ghost" onClick={() => act('share')} disabled={!!busy} data-rx-share><Icon name="send" size={15} /><span>Share / Save</span></button>
+        <button type="button" className="rh-btn is-ghost" onClick={() => act('share')} disabled={!!busy} data-rx-share><Icon name="send" size={15} /><span>Share or save</span></button>
         <button type="button" className="rh-btn is-primary" onClick={() => act('print')} disabled={!!busy} data-rx-print><Icon name="document" size={15} /><span>Print</span></button>
       </>}>
       <div className="rx-labels" aria-busy={imgs.length < Math.min(12, items.length)}>

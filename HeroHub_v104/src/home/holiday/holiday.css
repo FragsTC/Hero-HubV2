@@ -146,7 +146,7 @@
   .hr-list.is-many { max-height: 470px; }
   .hr-tag { border-radius: 12px; padding: 12px 14px; max-width: none; }
   .hr-tag-top { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; }
-  .hr-medal { width: 44px; height: 44px; font-size: 11px; }
+  .hr-medal { width: 44px; height: 44px; font-size: 12px; }
   .hr-give { display: none; }
   .hr-name b { font-size: 17px; }
   .hr-price { font-size: 18px; }

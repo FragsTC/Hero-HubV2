@@ -83,7 +83,7 @@ export function RequestSheet({ S, open, onClose, draft, setDraft }) {
   const hrs = picked.length * M.HOURS_PER_DAY, b = M.balance(S, staffId), left = b.available - hrs, tk = M.todayKey();
   const lines = M.warnings(S, staffId, name, picked, tk, M.hireDate(staffId));
   const people = useMemo(() => { const a = M.activeStaff(S); return a.some(x => x.id === S.me.uid) || !S.me.uid ? a : [{ id: S.me.uid, name: S.me.name }].concat(a); }, [S.staff, S.me.uid]);
-  const verb = admin ? 'Add Time Off' : 'Submit request';
+  const verb = admin ? 'Add time off' : 'Submit request';
   const send = async () => {
     if (busy) return;
     setBusy(true);

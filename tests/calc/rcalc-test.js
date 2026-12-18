@@ -135,7 +135,7 @@ const CASES = {
     await go(p); await p.waitForTimeout(900);
     const a = await look(p), card = await p.evaluate(() => (document.querySelector('[data-rcalc-demo]') || { innerText: '' }).innerText), frame = await p.$('#hq-calc-frame');
     await ctx.close();
-    check(/Isn.t Part of the Demo/.test(card) && !!frame && !a.src && !reqs.length, 'demo: ' + JSON.stringify({ card, src: a.src, reqs }));
+    check(/isn.t part of the demo/.test(card) && !!frame && !a.src && !reqs.length, 'demo: ' + JSON.stringify({ card, src: a.src, reqs }));
     check(!a.acts.length, 'buttons in demo: ' + a.acts);
     check(!errors.length, errors.join(' | '));
   },

@@ -288,7 +288,7 @@
       '<div class="in-ck-top"><h4>Pre-trip checklist</h4><div>' + (isAdmin() && window.hqTruckChecklistEdit ? '<button type="button" class="fx-btn sm ghost" onclick="hqTruckChecklistEdit()">' + ic('edit', 16) + 'Edit checklist</button>' : '') + '<button type="button" class="fx-btn sm" onclick="fiRestPassed()">' + ic('check', 16) + 'Mark the rest passed</button></div></div>' +
       (must.length ? '<div class="ck-group-h"><h4>Must pass</h4><span>A fail takes the truck out of service</span></div><div class="ck-list">' + must.join('') + '</div>' : '') +
       (rig.length ? '<div class="ck-group-h"><h4>Truck &amp; rig</h4><span>Issues go to a manager</span></div><div class="ck-list">' + rig.join('') + '</div>' : '') +
-      '<div class="fx-field" style="margin-top:20px"><label for="fi-notes">Issues / Notes</label><textarea class="fx-input" id="fi-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?" oninput="fiSet(\'notes\',this.value)">' + esc(FI.notes) + '</textarea></div></div>' +
+      '<div class="fx-field" style="margin-top:20px"><label for="fi-notes">Issues or notes</label><textarea class="fx-input" id="fi-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?" oninput="fiSet(\'notes\',this.value)">' + esc(FI.notes) + '</textarea></div></div>' +
       '<div class="in-form-f">' + bannerHtml() + '<button type="button" class="fx-btn primary lg' + (outcome().grounded && TRUCK_CHECKS.some(function(c){ return c.grounding && FI.ck[c.label] === 'issue'; }) ? ' danger' : '') + '" id="fi-submit" onclick="fiSubmit()">Submit inspection</button></div></section>';
   }
   function issuesHtml(){

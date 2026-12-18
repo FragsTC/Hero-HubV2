@@ -1,6 +1,7 @@
 // "How to earn points" (#points) in React: every way to score, one card each, the worked example and the fine print.
 // The shop TV's QR code opens this screen (#points, js/notify.js after sign-in), and the Leaderboard links here.
 // What each way is worth comes from window.hqPointKinds, so it always matches the board.
+import { PageHero } from '../chrome/PageHero.jsx';
 import React from 'react';
 import * as m from 'motion/react-m';
 import { Button, Icon } from '../home/ui/index.jsx';
@@ -27,6 +28,7 @@ export function PointsGuide() {
   const ex = example();
   return (
     <div className="rh rp rp-guide" data-rp-page="points">
+      <PageHero icon="star" title="How to earn points" sub={GUIDE_SUB} className="rp-hero" />
       <header className="rp-top">
         <div className="rp-top-t"><h1 className="is-shown">How to earn points</h1><p className="rp-sub">{GUIDE_SUB}</p></div>
         <div className="rp-top-acts"><Button icon="trophy" onClick={stats}>See my stats</Button></div>

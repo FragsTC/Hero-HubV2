@@ -18,7 +18,7 @@ export function SummarySheet({ open, staff, chosen, onClose, onSaved, snack }) {
     finally { setBusy(false); }
   }
   return (
-    <Sheet open={open} title="Monday Check Summary" onClose={onClose}
+    <Sheet open={open} title="Monday check summary" onClose={onClose}
       footer={<><Button kind="ghost" onClick={onClose}>Cancel</Button><Button busy={busy} onClick={save}>Save</Button></>}>
       <p className="rc-hint">Every Monday at 8 AM they get how many checks haven’t been turned in, the total, and who logged each one. They’re also told whenever a check is logged.</p>
       {!people.length ? <p className="rc-hint">Loading people…</p> : (

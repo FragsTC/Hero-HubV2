@@ -82,7 +82,7 @@ const CASES = {
   async log_check(browser, base) {
     const d = await open(browser, base + '?demo');
     const before = await d.page.locator(ROWS).count();
-    await d.page.locator('#hq-checks-root .rc-top').getByRole('button', { name: /Log a Check/ }).click();
+    await d.page.locator('#hq-checks-root .rc-top').getByRole('button', { name: /Log a check/ }).click();
     await d.page.waitForTimeout(500);
     const sheet = d.page.locator('.rc-sheet');
     await sheet.getByRole('button', { name: /^Save check/ }).click();
@@ -112,14 +112,14 @@ const CASES = {
       const me = window.authUser.uid || window.authUser.id;
       const mine = (window.hqChecks.rows() || []).filter(r => r.created_by === me).map(r => r.id);
       const shown = [...document.querySelectorAll('#hq-checks-root [data-rc-row]')].map(e => e.getAttribute('data-rc-row'));
-      return { shown: shown.length, foreign: shown.filter(id => mine.indexOf(id) < 0).length, summary: !!document.querySelector('#hq-checks-root select[aria-label="Collected by"]') || /Monday Summary/.test(document.querySelector('#hq-checks-root .rc-top').innerText) };
+      return { shown: shown.length, foreign: shown.filter(id => mine.indexOf(id) < 0).length, summary: !!document.querySelector('#hq-checks-root select[aria-label="Collected by"]') || /Monday summary/.test(document.querySelector('#hq-checks-root .rc-top').innerText) };
     });
     let acts = '';
     if (s.shown) { await d.page.locator(ROWS).first().click(); await d.page.waitForTimeout(400); acts = await d.page.locator('#hq-checks-root .rc-drawer').innerHTML(); }
     await shot(d.page, 'tech-desktop');
     await d.close();
     check(s.foreign === 0, s.foreign + ' checks from other people shown to a tech');
-    check(!s.summary, 'tech sees the tech picker or Monday Summary');
+    check(!s.summary, 'tech sees the tech picker or Monday summary');
     check(!/Mark received/.test(acts), 'tech has Mark received');
     check(!d.errors.length, d.errors.join(' | '));
   },

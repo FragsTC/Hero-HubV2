@@ -275,7 +275,7 @@ const CASES = {
       await done(d);
     }
   },
-  // Copy: Fill In (Forms), Add (Uniforms empty cart).
+  // Copy: Fill in (Forms), Add (Uniforms empty cart).
   async copy(browser, base) {
     const d = await openDemo(browser, { base, path: '/?demo=tech', viewport: PHONE, wait: 1500 });
     const p = d.page;

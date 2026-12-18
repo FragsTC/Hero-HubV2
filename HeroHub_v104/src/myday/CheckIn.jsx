@@ -108,7 +108,7 @@ export function CheckIn({ onPass, onLeave, onHero }) {
       {s.already && <p className="ot-rsub ot-muted">You had already checked in today, so this tap didn’t change it.</p>}
     </div>
     <button ref={btn} type="button" className="m3-btn is-filled ot-go" data-ot-continue onClick={() => (s.c.is_test || testing ? onLeave() : onPass(s.c))}>
-      <span>{s.c.is_test || testing ? 'Done, back to Test Mode' : 'Continue to Start My Day'}</span><Icon name="chevron-right" size={20} />
+      <span>{s.c.is_test || testing ? 'Done, back to Test Mode' : 'Continue to Start my day'}</span><Icon name="chevron-right" size={20} />
     </button>
   </>;
   else if (s.k === 'fail') body = <>

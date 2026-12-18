@@ -10,10 +10,10 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
 .rk .rk-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .rk .rh-btn { min-height: 36px; }
 .rk-bad-t { color: var(--rh-bad); font-weight: 600; }
-.rk-none { font-size: 12.5px; color: var(--m-text-3); }
+.rk-none { font-size: 13px; color: var(--m-text-3); }
 
 /* tones: one small square dot plus text, the same everywhere */
-.rk-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+.rk-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
   background: color-mix(in srgb, var(--m-text) 5%, var(--m-surface)); color: var(--m-text-2); }
 .rk-st i { width: 6px; height: 6px; border-radius: 2px; background: currentColor; flex: none; }
 .rk-st.is-ok { background: var(--m-success-light); color: var(--m-on-tint-success, var(--rh-ok)); }
@@ -37,7 +37,7 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
 
 /* ---------- needs a look ---------- */
 .rk-look { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; padding: 0 0 14px; }
-.rk-look-h { align-self: center; font-size: 12.5px; font-weight: 500; color: var(--m-text-3); margin-right: 4px; }
+.rk-look-h { align-self: center; font-size: 13px; font-weight: 500; color: var(--m-text-3); margin-right: 4px; }
 .rk-lk { display: inline-flex; align-items: baseline; gap: 8px; min-height: 34px; max-width: 360px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--rh-line);
   background: var(--m-surface); color: var(--m-text); font: 13px var(--m-font); cursor: pointer; text-align: left; }
 .rk-lk:hover { background: color-mix(in srgb, var(--m-text) 3%, var(--m-surface)); }
@@ -45,21 +45,21 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
 .rk-lk b { font-weight: 600; white-space: nowrap; }
 .rk-lk em { font-style: normal; font-weight: 600; white-space: nowrap; color: var(--rh-bad); }
 .rk-lk.is-warn em { color: var(--m-on-tint-warning, var(--rh-warn)); }
-.rk-lk span { color: var(--m-text-3); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rk-lk span { color: var(--m-text-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .rk-lk.is-bad { border-color: color-mix(in srgb, var(--rh-bad) 30%, var(--rh-line)); }
-.rk-look-more { align-self: center; font-size: 12.5px; color: var(--m-text-3); }
+.rk-look-more { align-self: center; font-size: 13px; color: var(--m-text-3); }
 
 /* ---------- tables ---------- */
 .rk-table { display: flex; flex-direction: column; }
-.rk-th { min-height: 36px !important; cursor: default; border: 0 !important; border-radius: 10px; background: color-mix(in srgb, var(--m-text) 4%, var(--m-surface)) !important; font-size: 12.5px; font-weight: 500; color: var(--m-text-3); }
+.rk-th { min-height: 36px !important; cursor: default; border: 0 !important; border-radius: 10px; background: color-mix(in srgb, var(--m-text) 4%, var(--m-surface)) !important; font-size: 13px; font-weight: 500; color: var(--m-text-3); }
 .rk-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rk-tx b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rk-tx small { font-size: 12.5px; color: var(--m-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-tx small { font-size: 13px; color: var(--m-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rk-c { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13.5px; }
 .rk-c b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.rk-c small { font-size: 12px; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-c small { font-size: 13px; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rk-stc { display: flex; min-width: 0; }
-.rk-when { font-size: 12.5px; color: var(--m-text-3); white-space: nowrap; text-align: right; }
+.rk-when { font-size: 13px; color: var(--m-text-3); white-space: nowrap; text-align: right; }
 .rk-act { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
 .rk-must { font-style: normal; font-weight: 600; color: var(--rh-bad); }
 
@@ -73,10 +73,10 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
 .rk-row.is-bad .rk-art { color: var(--rh-bad); }
 .rk-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rk-id b { font-size: 14.5px; font-weight: 700; }
-.rk-id small { font-size: 12.5px; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-id small { font-size: 13px; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rk-id .rk-line { display: none; }
 .rk-c-rep { flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: center; }
-.rk-badge { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border-radius: 6px; border: 0; font: 600 12px var(--m-font); cursor: pointer; white-space: nowrap;
+.rk-badge { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border-radius: 6px; border: 0; font: 600 13px var(--m-font); cursor: pointer; white-space: nowrap;
   background: var(--rh-warn-soft); color: var(--m-on-tint-warning, var(--rh-warn)); }
 .rk-badge.is-bad { background: var(--rh-bad-soft); color: var(--rh-bad); }
 .rk-badge:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
@@ -90,8 +90,8 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
 .rk-gh[aria-expanded="false"] .rk-chev { transform: rotate(-90deg); }
 .rk-gdot { width: 8px; height: 8px; border-radius: 2px; flex: none; background: var(--m-primary); }
 .rk-gdot.is-bad { background: var(--rh-bad); } .rk-gdot.is-warn { background: var(--rh-warn); } .rk-gdot.is-idle { background: var(--m-text-3); }
-.rk-gn { font-size: 11.5px; font-weight: 500; padding: 1px 7px; border-radius: 6px; background: color-mix(in srgb, var(--m-text) 6%, var(--m-surface)); color: var(--m-text-3); }
-.rk-gx { margin-left: auto; font-size: 12.5px; }
+.rk-gn { font-size: 13px; font-weight: 500; padding: 1px 7px; border-radius: 6px; background: color-mix(in srgb, var(--m-text) 6%, var(--m-surface)); color: var(--m-text-3); }
+.rk-gx { margin-left: auto; font-size: 13px; }
 .rk-sec-body { padding: 0 0 4px; }
 .rk .rk-gempty { margin: 0; padding: 10px 12px 12px; border-top: 1px solid var(--rh-line); font-size: 13px; color: var(--m-text-3); }
 .rk .rk-note { margin: 0; padding: 0 12px 8px; font-size: 13px; color: var(--m-text-2); }
@@ -132,9 +132,9 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
 .rk-hist summary { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--m-text-2); }
 .rk-hist ul { list-style: none; margin: 0; padding: 0; }
 .rk-hist li { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--rh-line); }
-.rk-hd { font-size: 12.5px; color: var(--m-text-3); }
+.rk-hd { font-size: 13px; color: var(--m-text-3); }
 .rk-hn { white-space: normal !important; color: var(--m-text-2) !important; }
-.rk-files .asset-file-links { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.rk-files .asset-file-links { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; }
 
 /* history */
 .rk-hbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0 12px 10px; }
@@ -180,7 +180,7 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
 .rk-ck-b { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 10px; }
 .rk-ck-h { display: flex; align-items: baseline; gap: 10px; }
 .rk-ck-h h4 { font-size: 13px; font-weight: 700; text-transform: none; color: var(--m-text); }
-.rk-ck-h small { font-size: 12.5px; color: var(--m-text-3); }
+.rk-ck-h small { font-size: 13px; color: var(--m-text-3); }
 .rk-ck-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--rh-line); border-radius: 12px; }
 .rk-ck-item { padding: 10px 12px; border-top: 1px solid var(--rh-line); }
 .rk-ck-item:first-child { border-top: 0; }
@@ -216,7 +216,7 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
 .rk-banner { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; background: var(--m-success-light); color: var(--m-on-tint-success, var(--rh-ok)); }
 .rk-banner > span { display: flex; flex-direction: column; gap: 2px; }
 .rk-banner b { font-weight: 700; }
-.rk-banner small { font-size: 12.5px; color: var(--m-text-2); }
+.rk-banner small { font-size: 13px; color: var(--m-text-2); }
 .rk-banner.is-warn { background: var(--rh-warn-soft); color: var(--m-on-tint-warning, var(--rh-warn)); }
 .rk-banner.is-bad { background: var(--rh-bad-soft); color: var(--rh-bad); }
 .rk-inline-b { margin-top: -4px; }
@@ -252,8 +252,8 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
   .rk-row .rk-btn { min-height: 40px; }
   .rk-rrow { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "p t s" "p o w"; row-gap: 2px; min-height: 60px; }
   .rk-rrow.rk-th { display: none; }
-  .rk-rrow .rk-thumb { grid-area: p; } .rk-rrow .rk-tx { grid-area: t; } .rk-rrow .rk-stc { grid-area: s; justify-content: flex-end; } .rk-rrow .rk-own { grid-area: o; font-size: 12.5px; } .rk-rrow .rk-when { grid-area: w; }
-  .rk-rrow .rc-av { width: 22px; height: 22px; font-size: 9.5px; }
+  .rk-rrow .rk-thumb { grid-area: p; } .rk-rrow .rk-tx { grid-area: t; } .rk-rrow .rk-stc { grid-area: s; justify-content: flex-end; } .rk-rrow .rk-own { grid-area: o; font-size: 13px; } .rk-rrow .rk-when { grid-area: w; }
+  .rk-rrow .rc-av { width: 22px; height: 22px; font-size: 12px; }
   .rk-mrow { grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-areas: "i t s" "i l a"; row-gap: 4px; }
   .rk-mrow .rk-mic { grid-area: i; } .rk-mrow .rk-tx { grid-area: t; } .rk-mrow .rk-stc { grid-area: s; justify-content: flex-end; } .rk-mrow .rk-left { grid-area: l; } .rk-mrow .rk-act { grid-area: a; }
   .rk-irow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "t s" "l n" "a a"; row-gap: 6px; padding: 10px 12px; }
@@ -262,7 +262,7 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
   .rk-irow .rk-lbl { display: block; }
   .rk-hrow.rk-th { display: none; }
   .rk-hmain { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "t s" "b w"; row-gap: 4px; }
-  .rk-hmain .rk-tx { grid-area: t; } .rk-hmain .rk-stc { grid-area: s; justify-content: flex-end; } .rk-hmain .rk-by { grid-area: b; color: var(--m-text-3); font-size: 12.5px; } .rk-hmain .rk-when { grid-area: w; } .rk-hmain .rk-ck { display: none; }
+  .rk-hmain .rk-tx { grid-area: t; } .rk-hmain .rk-stc { grid-area: s; justify-content: flex-end; } .rk-hmain .rk-by { grid-area: b; color: var(--m-text-3); font-size: 13px; } .rk-hmain .rk-when { grid-area: w; } .rk-hmain .rk-ck { display: none; }
   .rk-hrow { grid-template-columns: minmax(0, 1fr) auto; }
   .rk-search { margin-left: 0; width: 100%; } .rk-search input { width: 100%; }
   .rk-hbar .rh-halo { max-width: 100%; overflow-x: auto; }
@@ -299,7 +299,7 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
 .rk-tl li > div > b { font-weight: 600; }
 .rk-tl li > div > b em { font-style: normal; font-weight: 500; color: var(--m-text-3); }
 .rk-tl .is-todo > div > b, .rk-tl .is-skip > div > b { color: var(--m-text-3); font-weight: 500; }
-.rk-tl small { font-size: 12.5px; color: var(--m-text-3); }
+.rk-tl small { font-size: 13px; color: var(--m-text-3); }
 .rk-tl p { margin: 0; font-size: 13.5px; color: var(--m-text-2); }
 .rk-tl-note { padding: 6px 10px; border-left: 2px solid var(--rh-line); }
 .rk-tl-ph { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
@@ -324,7 +324,7 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
 .rk-su-h input, .rk-sw input { width: 20px; height: 20px; accent-color: var(--m-primary); flex: none; }
 .rk-su-h span { display: flex; flex-direction: column; }
 .rk-su-h b { font-weight: 600; font-size: 14px; }
-.rk-su-h small { font-size: 12.5px; color: var(--m-text-3); }
+.rk-su-h small { font-size: 13px; color: var(--m-text-3); }
 .rk-su-none { font-size: 13.5px; color: var(--m-text-3); }
 .rk-fl-ed > li { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: start; }
 .rk-fl-ed > li.is-off .rk-fl-art { opacity: .45; }

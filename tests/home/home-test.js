@@ -183,7 +183,7 @@ const CASES = {
     check(detail === 1, 'picking an event did not open its details');
     check(next !== label && back === 1 && again === label, 'weeks: ' + label + ' -> ' + next + ' -> ' + again);
     check(jobEvs === 1 && grid.inside && grid.hours >= 9 && grid.radius >= 6 && grid.radius <= 8, 'jobs grid: ' + jobEvs + ' blocks ' + JSON.stringify(grid));
-    check(/Durham/.test(pop) && /Starts/.test(pop) && /Open Jobs/.test(pop), 'job popover: ' + pop.slice(0, 160));
+    check(/Durham/.test(pop) && /Starts/.test(pop) && /Open jobs/.test(pop), 'job popover: ' + pop.slice(0, 160));
     check(shut === 0 && before === after, 'the popover moved the grid or stayed open: ' + before + ' -> ' + after);
     check(/day,/i.test(dayLabel) && weekCols >= 5 && kept === 0, 'day view label "' + dayLabel + '", ' + weekCols + ' week columns, ' + kept + ' job weeks kept on the device');
     check(!d.errors.length, d.errors.join(' | '));

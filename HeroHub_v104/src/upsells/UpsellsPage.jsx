@@ -9,6 +9,7 @@
 //   Payroll by tech with "Copy for payroll" (managers).
 // The "Log an upsell" button stays in the screen's top bar; window.hqUpsellLog opens the React log sheet (LogSheet.jsx,
 // mounted by index.jsx) while this page is on. The goal and the payroll copy box are React sheets too (GoalSheet, CopySheet).
+import { PageHero } from '../chrome/PageHero.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
@@ -63,14 +64,16 @@ function logUpsell() { if (typeof window.hqUpsellLog === 'function') window.hqUp
 // ---------- month switcher ----------
 function MonthBar({ month, setMonth }) {
   const now = monthKey(new Date());
-  return (
+  return (<>
+    <PageHero icon="activity" title="Upsells" sub={monthName(month)} className="ru-hero" />
     <div className="ru-month" role="group" aria-label="Month">
       <button type="button" className="rh-icon-btn is-round" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month"><Icon name="chevron-left" size={18} /></button>
       <h1 aria-live="polite">{monthName(month)}</h1>
       <button type="button" className="rh-icon-btn is-round" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= now} aria-label="Next month"><Icon name="chevron-right" size={18} /></button>
       {month !== now && <button type="button" className="rh-btn is-link" onClick={() => setMonth(now)}>This month</button>}
+      <button type="button" className="rh-btn is-primary ru-log-ph" onClick={logUpsell}><Icon name="plus" size={15} /><span>Log</span></button>
     </div>
-  );
+  </>);
 }
 
 // ---------- team goal ----------
