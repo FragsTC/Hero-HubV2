@@ -272,3 +272,15 @@ body.m-topbar-on .ra-strip { top: var(--m-topbar-h); }
 body.m-topbar-on .ra-rail { top: var(--m-topbar-h); max-height: calc(100vh - var(--m-topbar-h)); }
 body.m-topbar-on .ra:has(.ra-strip) .ra-rail { top: calc(var(--m-topbar-h) + 54px); max-height: calc(100vh - var(--m-topbar-h) - 54px); }
 .ra:has(.ra-strip) .ra-rail { top: 54px; }
+
+/* Phones: the blue page header sits on the app background, not inside the dark page box (the box wrapped round it and
+   showed through the header's notch). The box starts under the header: strip or toolbar on top, feed at the bottom. */
+@media (max-width: 1023px) {
+  #hq-ann-root .rh.ra { background: transparent; border: 0; border-radius: 0; overflow: visible; }
+  .ra .ra-hero { margin-bottom: 12px; }
+  .ra-top, .ra-banner, .ra-work, .ra-empty, .ra > .ra-feed { background: var(--ra-bg); border-left: 1px solid var(--ra-line); border-right: 1px solid var(--ra-line); }
+  .ra-strip { border-top: 1px solid var(--ra-amber-line); border-radius: 10px 10px 0 0; }
+  .ra-hero + .ra-top, .ra-title + .ra-top { border-top: 1px solid var(--ra-line); border-radius: 10px 10px 0 0; }
+  .ra-work, .ra-empty, .ra > .ra-feed { border-bottom: 1px solid var(--ra-line); border-radius: 0 0 10px 10px; overflow: clip; }
+  html[data-theme="dark"] .ra-strip { background: #1a1608; }
+}
