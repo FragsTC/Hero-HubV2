@@ -123,7 +123,10 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 .ru-goal.is-wait { min-height: 188px; }
 /* Laptops and tablets: the commission and goal cells fill the band's height (the bubbles set it). */
 @media (min-width: 768px) {
-  .ru-sum { gap: 8px; }
+  .ru-sum { gap: 10px; justify-content: center; }
+  .ru-sum > .ru-mstrip { margin-top: 22px; padding-top: 20px; font-size: 15px; gap: 8px 22px; white-space: nowrap; }
+  .ru-sum > .ru-mstrip > i { display: none; }
+  .ru-sum > .ru-mstrip b { font-size: clamp(18px, 1.6vw, 24px); margin-left: 5px; }
   .ru-sum .ru-big { font-size: 56px; }
   .ru-sum .ru-badge { font-size: 13px; padding: 4px 12px; }
   .ru-sum .ru-lbl, .ru-goalc > .ru-lbl { font-size: 15px; }

@@ -254,11 +254,7 @@ function Summary({ mgr, earn, sold, nAppr, nWait, prods }) {
           {Math.round(RATE * 100)}% approved{prods ? ' + products' : ''}
         </span>
       </div>
-      <dl className="ru-stats">
-        <div><dt>Sold</dt><dd>{money(sold)}</dd></div>
-        <div className="is-ok"><dt>Approved</dt><dd>{nAppr}</dd></div>
-        <div className={nWait ? 'is-wait' : ''} title={mgr ? 'From the team, all months' : 'Yours, all months'}><dt>Waiting</dt><dd>{nWait}</dd></div>
-      </dl>
+      <Strip mgr={mgr} sold={sold} nAppr={nAppr} nWait={nWait} />
     </section>
   );
 }
