@@ -35,7 +35,8 @@
 .hr-glints span { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 6px 2px rgba(255, 255, 255, .9); animation: hr-glint 2s ease-in-out infinite; }
 
 /* Light string */
-.hr-lights { position: absolute; left: 0; top: 0; width: 100%; height: 60px; overflow: hidden; z-index: 3; pointer-events: none; }
+/* Tall enough that the bulbs' glow fades out on its own; a 60px strip clipped it into a hard line. */
+.hr-lights { position: absolute; left: 0; top: 0; width: 100%; height: 130px; overflow: hidden; z-index: 3; pointer-events: none; }
 .hr-wire { position: absolute; left: 0; top: 0; width: 1760px; height: 60px; background-repeat: no-repeat; }
 .hr-bulb { position: absolute; transform-origin: 6px 0; }
 .hr-cap { display: block; width: 8px; height: 7px; margin-left: 2px; border-radius: 2px 2px 1px 1px; background: linear-gradient(90deg, #0E2A1B, #4A7A5E 50%, #0E2A1B); }
