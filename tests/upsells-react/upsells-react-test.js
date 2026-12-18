@@ -41,8 +41,8 @@ const CASES = {
     const d = await open(browser, base + '?demo');
     const r = await d.page.evaluate(() => {
       const root = document.getElementById('hq-up-root');
-      return { cards: [...root.querySelectorAll('.ru-card')].map(c => c.className.match(/ru-(sum|goalc|sell|all|pay)\b/)[1]),
-        ring: root.querySelectorAll('.ru-goalc [data-ru-goal] .ru-gring').length, crumb: (root.querySelector('.ru-crumb') || {}).textContent,
+      return { cards: [...root.querySelectorAll('.ru-card')].map(c => c.className.match(/ru-(sum|sell|all|pay)\b/)[1]),
+        ring: root.querySelectorAll('.ru-sum [data-ru-goal] .ru-gring').length, crumb: (root.querySelector('.ru-crumb') || {}).textContent,
         surfaces: new Set([...root.querySelectorAll('.ru-card')].map(c => getComputedStyle(c).backgroundColor)).size,
         legacy: document.querySelectorAll('#up-body .up-grid, #up-body .pgm, #up-body .pgh:not([data-hq-hero])').length,
         h1: root.querySelector('[data-ru-month]').textContent, items: root.querySelectorAll('[data-ru-item]').length,
@@ -50,7 +50,7 @@ const CASES = {
     });
     await shot(d.page, 'manager-desktop');
     await d.close();
-    check(r.cards.join() === 'sum,goalc,sell,all,pay', 'cards: ' + r.cards.join());
+    check(r.cards.join() === 'sum,sell,all,pay', 'cards: ' + r.cards.join());
     check(r.ring === 1, 'goal ring: ' + r.ring);
     check(r.surfaces === 1, 'cards do not share one surface (' + r.surfaces + ')');
     check(r.legacy === 0, 'the legacy page drew too');

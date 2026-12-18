@@ -205,46 +205,42 @@ function Ribbon({ month, setMonth, phone }) {
   </>);
 }
 
-// ---------- team goal: the middle of the telemetry band (a glowing ring, not a bar) ----------
+// ---------- team goal (a ring, not a bar), under the commission figures ----------
 function Goal({ month, goal, mgr, onEdit, teamSold }) {
   const g = goal.data;
-  const shell = (body, cls) => <section className={'ru-cell ru-card ru-goalc' + (cls ? ' ' + cls : '')} aria-label={longMonth(month) + ' team goal'}>{body}</section>;
-  if (!g && goal.error) return shell(<p className="ru-goal-note">The team goal couldn’t load. <button type="button" className="ru-link" onClick={goal.reload}>Try again</button></p>);
-  if (!g) return shell(<div className="ru-goal is-wait" aria-hidden="true" />);
+  if (!g && goal.error) return <p className="ru-goal-note">The team goal couldn’t load. <button type="button" className="ru-link" onClick={goal.reload}>Try again</button></p>;
+  if (!g) return <div className="ru-goal is-wait" aria-hidden="true" />;
   if (g.goal == null) {
     if (!mgr) return null;
-    return shell(
+    return (
       <div className="ru-goal is-none">
-        <span className="ru-lbl">{longMonth(month)} team goal</span>
         <span>No team goal for {longMonth(month)}.</span>
         <button type="button" className="ru-link" onClick={onEdit} data-ru-goal-edit>Set a goal</button>
-      </div>);
+      </div>
+    );
   }
   // Managers see every row, so their ring moves the moment they approve; techs get the team total from the server.
   const sold = mgr && teamSold != null ? teamSold : g.sold;
   const target = g.goal, hit = sold >= target, now = month === monthKey(new Date()), dl = daysLeft(month);
   const pct = Math.min(Math.round((sold / target) * 100), 999);
-  const state = hit ? (sold > target ? money(Math.round(sold - target)) + ' over' : 'Right on target') : money(Math.round(Math.max(target - sold, 0))) + ' to go';
-  const when = now && dl ? plural(dl, 'day') + ' left' : now ? 'Last day' : 'Ended';
-  return shell(<>
-    <span className="ru-lbl">{longMonth(month)} team goal
-      {mgr && <button type="button" className="ru-link" onClick={onEdit} data-ru-goal-edit aria-label={'Edit the ' + longMonth(month) + ' goal'}>Edit</button>}
-    </span>
+  const state = hit ? (sold > target ? money(Math.round(sold - target)) + ' over' : 'Right on target')
+    : money(Math.round(Math.max(target - sold, 0))) + ' to go' + (now && dl ? ', ' + plural(dl, 'day') + ' left' : now ? '' : ', ended');
+  return (
     <div className={'ru-goal' + (hit ? ' is-hit' : '')} data-ru-goal>
-      <div className="ru-goal-side is-l">
+      <GlowRing percent={sold / target} size={150} stroke={11} label={money(Math.round(sold)) + ' of a ' + money(target) + ' goal'}><b>{pct}%</b></GlowRing>
+      <div className="ru-goal-t">
+        <span className="ru-lbl">{longMonth(month)} team goal
+          {mgr && <button type="button" className="ru-link" onClick={onEdit} data-ru-goal-edit aria-label={'Edit the ' + longMonth(month) + ' goal'}>Edit</button>}
+        </span>
         <div className="ru-goal-n"><Ticker value={Math.round(sold)} format={n => money(Math.round(n))} className="ru-goal-sold" /><span>of {money(target)}</span></div>
-      </div>
-      <GlowRing percent={sold / target} size={188} stroke={12} label={money(Math.round(sold)) + ' of a ' + money(target) + ' goal'}><b>{pct}%</b></GlowRing>
-      <div className="ru-goal-side is-r">
         <span className="ru-goal-st">{state}</span>
-        <small>{when}</small>
       </div>
     </div>
-  </>);
+  );
 }
 
 // ---------- summary (left of the telemetry band) ----------
-function Summary({ mgr, earn, sold, nAppr, nWait, prods }) {
+function Summary({ mgr, earn, sold, nAppr, nWait, prods, children }) {
   return (
     <section className="ru-cell ru-card ru-sum" aria-label="Summary">
       <span className="ru-lbl">{mgr ? 'Commission owed' : 'You’ve earned'}</span>
@@ -254,14 +250,19 @@ function Summary({ mgr, earn, sold, nAppr, nWait, prods }) {
           {Math.round(RATE * 100)}% approved{prods ? ' + products' : ''}
         </span>
       </div>
-      <Strip mgr={mgr} sold={sold} nAppr={nAppr} nWait={nWait} />
+      <dl className="ru-ledger">
+        <div><dt>Sold</dt><dd>{money(sold)}</dd></div>
+        <div className="is-ok"><dt>Approved</dt><dd>{nAppr}</dd></div>
+        <div className={nWait ? 'is-wait' : ''} title={mgr ? 'From the team, all months' : 'Yours, all months'}><dt>Waiting</dt><dd>{nWait}</dd></div>
+      </dl>
+      {children}
     </section>
   );
 }
 
 // ---------- what's selling: bubbles ----------
 // Bubble area is proportional to dollars (diameter = sqrt), so a bubble twice the size means twice the money.
-const TYPE_BUBBLES = 5;
+const TYPE_BUBBLES = 8;
 const bubbleIn = { hidden: { opacity: 0, scale: 0.7 }, show: { opacity: 1, scale: 1 } };
 function ByType({ appr, month, mgr, picked, onPick }) {
   const [all, setAll] = useState(false);
@@ -275,10 +276,10 @@ function ByType({ appr, month, mgr, picked, onPick }) {
       <m.div className="ru-bubbles" role="group" aria-label="Approved dollars by service. Pick one to filter the list." initial="hidden" animate="show"
         transition={{ staggerChildren: reduce ? 0 : 0.03 }}>
         {shown.map((t, i) => {
-          const d = Math.round(Math.max(66, 118 * Math.sqrt(t.amt / mx))), on = picked === t.name, share = Math.round((t.amt / tot) * 100);
+          const d = Math.round(Math.max(68, 150 * Math.sqrt(t.amt / mx))), on = picked === t.name, share = Math.round((t.amt / tot) * 100);
           return (
             <m.button key={t.name} type="button" variants={bubbleIn} transition={SPRING}
-              className={'ru-bub' + (i === 0 ? ' is-lead' : '') + (on ? ' is-on' : '') + (picked && !on ? ' is-dim' : '') + (d < 84 ? ' is-sm' : '')}
+              className={'ru-bub' + (i === 0 ? ' is-lead' : '') + (on ? ' is-on' : '') + (picked && !on ? ' is-dim' : '') + (d < 96 ? ' is-sm' : '')}
               style={{ width: d, height: d }} onClick={() => onPick(on ? null : t.name)} aria-pressed={on}
               whileHover={reduce ? undefined : { scale: 1.05, y: -2 }} whileTap={reduce ? undefined : { scale: 0.96 }}
               aria-label={svcTitle(t.name) + ', ' + money(t.amt) + ', ' + share + '% of approved, ' + plural(t.n, 'upsell') + (on ? '. Showing only these; tap to clear.' : '. Tap to filter the list.')}
@@ -645,10 +646,9 @@ export function UpsellsPage() {
         {phone
           ? <MobileHero mgr={mgr} earn={earn} sold={sold} nAppr={appr.length} nWait={waiting} prods={prods} goal={goal} teamSold={sold} month={month} onEdit={() => setGoalOpen(true)} />
           : (
-            <>
-              <Summary mgr={mgr} earn={earn} sold={sold} nAppr={appr.length} nWait={waiting} prods={prods} />
+            <Summary mgr={mgr} earn={earn} sold={sold} nAppr={appr.length} nWait={waiting} prods={prods}>
               <Goal month={month} goal={goal} mgr={mgr} teamSold={sold} onEdit={() => setGoalOpen(true)} />
-            </>
+            </Summary>
           )}
         <Selling view={view} setView={setView} appr={appr} vis={vis} month={month} goals={goals} mgr={mgr} setMonth={setMonth} picked={picked} onPick={onPick} />
         <List mgr={mgr} uid={uid} scope={scope} rows={rows} month={month} setMonth={setMonth} filter={filter} setFilter={setFilter} picked={picked} onPick={onPick} phone={phone} />
