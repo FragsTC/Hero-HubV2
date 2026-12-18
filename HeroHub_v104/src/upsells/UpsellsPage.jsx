@@ -155,7 +155,7 @@ function MobileHero({ mgr, earn, sold, nAppr, nWait, prods, goal, teamSold, mont
         <div className="ru-mhero-l">
           <span className="ru-lbl">{mgr ? 'Commission owed' : 'You’ve earned'}</span>
           <Ticker value={earn} format={money2} className="ru-big" />
-          <span className="ru-badge is-amber">{Math.round(RATE * 100)}% approved{prods ? ' + products' : ''}</span>
+          <span className="ru-rate"><b>{Math.round(RATE * 100)}%</b> of approved sales{prods ? ', plus product pay' : ''}</span>
         </div>
         {target > 0 ? (
           <div className="ru-mhero-r" data-ru-goal>
@@ -246,9 +246,7 @@ function Summary({ mgr, earn, sold, nAppr, nWait, prods, children }) {
       <span className="ru-lbl">{mgr ? 'Commission owed' : 'You’ve earned'}</span>
       <div className="ru-big-row">
         <Ticker value={earn} format={money2} className="ru-big" />
-        <span className="ru-badge is-amber" title={prods ? 'Approved services earn 10%; products earn their set pay' : 'Approved upsells earn 10%'}>
-          {Math.round(RATE * 100)}% approved{prods ? ' + products' : ''}
-        </span>
+        <span className="ru-rate" title={prods ? 'Approved services earn 10%; products earn their set pay' : 'Approved upsells earn 10%'}><b>{Math.round(RATE * 100)}%</b> of approved sales{prods ? ', plus product pay' : ''}</span>
       </div>
       <dl className="ru-ledger">
         <div><dt>Sold</dt><dd>{money(sold)}</dd></div>

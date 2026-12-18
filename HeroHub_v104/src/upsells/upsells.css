@@ -88,6 +88,8 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 .ru-big { font-size: 40px; line-height: 1.1; font-weight: 800; letter-spacing: -.035em; color: var(--ru-text); }
 .ru-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 9999px; border: 1px solid transparent; font: 600 12px var(--m-font); white-space: nowrap; }
 .ru-badge.is-amber { border-color: color-mix(in srgb, var(--ru-amber) 32%, transparent); background: var(--ru-amber-soft); color: var(--ru-amber-t); }
+.ru-rate { font-size: 13px; font-weight: 500; color: var(--ru-mute); white-space: nowrap; }
+.ru-rate b { font-weight: 800; color: var(--ru-amber-t); }
 .ru-badge.is-sky { border-color: color-mix(in srgb, var(--ru-sky) 40%, transparent); background: var(--ru-sky-soft); color: var(--ru-sky-t); }
 .ru-badge.is-btn { cursor: pointer; }
 .ru-badge.is-btn .rh-ic { display: inline-flex; opacity: .8; }
@@ -122,7 +124,7 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
   .ru-sum { gap: 8px; }
   .ru-sum > .ru-lbl { font-size: 15px; }
   .ru-sum .ru-big { font-size: 56px; }
-  .ru-sum .ru-badge { font-size: 13px; padding: 4px 12px; }
+  .ru-sum .ru-rate { font-size: 16px; }
 }
 
 /* the glowing ring: cyan to emerald arc; the glow is a static drop-shadow, nothing loops */
@@ -332,7 +334,7 @@ html:not([data-theme="dark"]) .ru-gring-arc { filter: drop-shadow(0 0 4px rgba(1
   .ru-mhero-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
   .ru-mhero-l { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
   .ru-mhero-l .ru-big { font-size: 34px; }
-  .ru-mhero-l .ru-badge { font-size: 11.5px; }
+  .ru-mhero-l .ru-rate { font-size: 13px; white-space: normal; }
   .ru-mhero-r { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .ru-mhero-r .ru-ring-mid b { font-size: 22px; }
   .ru-mcap { max-width: 132px; font-size: 11.5px; line-height: 1.3; color: var(--ru-mute); text-align: center; }
