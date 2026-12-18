@@ -266,9 +266,30 @@
     var old = JSON.parse(JSON.stringify(row));
     Object.keys(clean).forEach(function(k){ d[k] = clean[k]; });
     if(words){ d.editedAt = Date.now(); d.editedBy = me.display_name || ''; }
+    // Ask everyone to confirm again (docs/migrations/20261218160000_announcement_ack_version_nudge.sql).
+    if(p.reconfirm && ('title' in clean || 'body' in clean) && d.requireAck) d.version = Math.max(1, +d.version || 1) + 1;
     row.updated_at = new Date().toISOString();
     D.emit('hub_announcements', 'UPDATE', row, old);
     return JSON.parse(JSON.stringify(d));
+  };
+  // hub_announcement_nudge({ p_id }): a manager reminds everyone who hasn't confirmed this version (or, on a post that
+  // doesn't ask, hasn't seen it), skipping anyone reminded in the last 30 minutes. Returns how many were reminded.
+  D.rpcs.hub_announcement_nudge = function(args, ctx){
+    var me = ctx.me || {}, role = String(me.role || '');
+    if(role !== 'admin' && role !== 'manager') throw new Error('Only managers can send reminders');
+    var row = (ctx.store.hub_announcements || []).filter(function(r){ return r.id === args.p_id; })[0];
+    if(!row) throw new Error('Announcement not found');
+    var d = row.data || {}, ver = Math.max(1, +d.version || 1), ask = !!d.requireAck, now = Date.now();
+    var rx = ctx.store.hub_announcement_receipts || (ctx.store.hub_announcement_receipts = []), n = 0;
+    (ctx.staff || []).filter(function(s){ return s.active !== false && s.user_id && s.user_id !== row.created_by && s.user_id !== me.user_id; }).forEach(function(s){
+      var r = rx.filter(function(x){ return x.announcement_id === row.id && x.user_id === s.user_id; })[0];
+      var pending = ask ? !(r && r.acked_at && (+r.ack_version || 1) >= ver) : !(r && r.read_at);
+      if(!pending || (r && r.nudged_at && now - Date.parse(r.nudged_at) < 30 * 60e3)) return;
+      if(!r){ r = { id: ctx.id(), announcement_id: row.id, user_id: s.user_id, user_name: s.display_name, read_at: null, acked_at: null, nudge_count: 0 }; rx.push(r); }
+      r.nudged_at = new Date(now).toISOString(); r.nudge_count = (r.nudge_count || 0) + 1; n++;
+    });
+    if(n) D.emit('hub_announcement_receipts', 'UPDATE', {}, {});
+    return n;
   };
   D.rpcs.hub_cheer_toggle = function(args, ctx){
     var target = String(args && args.p_target || ''), me = ctx.me, list = ctx.store.hub_cheers || (ctx.store.hub_cheers = []);

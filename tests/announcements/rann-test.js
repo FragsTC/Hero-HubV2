@@ -38,6 +38,11 @@ async function open(browser, url, opts = {}) {
 }
 const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, 'react-' + name + '.png'), fullPage: true });
 const post = id => '#hq-ann-root [data-ra-post="' + id + '"]';
+// Press and hold the front deck card's Hold to confirm button for ms.
+async function holdFront(page, ms) {
+  const b = await page.$('#hq-ann-root .rap-card.is-front .rap-hold'); const x = await b.boundingBox();
+  await page.mouse.move(x.x + x.width / 2, x.y + x.height / 2); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up();
+}
 const chips = (page, id) => page.$$eval(post(id) + ' .ra-rc', els => els.map(e => ({ em: e.querySelector('.ra-rc-em').textContent, n: +e.querySelector('.ra-rc-n').textContent, mine: e.classList.contains('is-mine') })));
 
 const CASES = {
@@ -51,30 +56,31 @@ const CASES = {
       const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
       return {
         ids: posts.map(p => p.getAttribute('data-ra-post')),
-        groups: [...root.querySelectorAll('.ra-group')].map(g => g.textContent),
+        groups: [...root.querySelectorAll('.rap-group')].map(g => g.textContent),
+        deck: (root.querySelector('.rap-card.is-front') || {}).dataset ? root.querySelector('.rap-card.is-front').dataset.raPost : null,
         legacyShown: vis(document.getElementById('ann-feed')) || vis(document.querySelector('#announcements .ann-top')),
         newBtn: !document.getElementById('ann-new-btn').hidden,
-        tools: root.querySelectorAll('[data-ra-post] .ra-tools').length,
+        tools: root.querySelectorAll('[data-ra-post] .rap-tools').length,
         edits: root.querySelectorAll('[data-ra-post] [aria-label="Edit"]').length,
-        seen: root.querySelectorAll('.ra-seen').length,
+        seen: root.querySelectorAll('.rap-seen, .rap-conf').length,
+        rail: !!root.querySelector('.ra-rail .ra-people'),
         urgentTag: !!root.querySelector('[data-ra-post="ann-1"] .ra-tag.is-urgent'),
-        edited: /edited/.test(root.querySelector('[data-ra-post="ann-2"] .ra-by small').textContent),
+        edited: /edited/.test(root.querySelector('[data-ra-post="ann-2"] .rap-by small').textContent),
         hidden: !!root.querySelector('[data-ra-post="ann-7"].is-expired'),
         filter: [...root.querySelectorAll('[data-rh-toggle="ra-filter"] [data-rh-opt]')].map(b => b.getAttribute('data-rh-opt')),
-        pills: [...root.querySelectorAll('.ra-tag, .rh-btn, .ra-rc')].filter(e => parseFloat(getComputedStyle(e).borderTopLeftRadius) >= 16).length
+        strip: !!root.querySelector('.ra-strip'), newHere: !!root.querySelector('.ra-newbtn')
       };
     });
     const c1 = await chips(d.page, 'ann-1'), c3 = await chips(d.page, 'ann-3');
     await shot(d.page, 'manager-desktop');
     await d.close();
-    check(r.ids[0] === 'ann-1' && r.ids.length === 7, 'posts ' + r.ids.join());
-    check(r.groups.join() === 'Pinned,Latest', 'groups ' + r.groups.join());
+    check(r.deck === 'ann-4' && r.ids[0] === 'ann-4' && r.ids[1] === 'ann-1' && r.ids.length === 7, 'posts ' + r.ids.join());
+    check(r.groups.join() === 'Everything else' && !r.strip && r.newHere, 'layout ' + JSON.stringify(r));
     check(!r.legacyShown, 'the legacy feed is showing');
     check(r.newBtn, 'New announcement button hidden for a manager');
-    check(r.tools === 7 && r.edits === 7 && r.seen === 7, 'manager tools ' + JSON.stringify(r));
+    check(r.tools === 6 && r.edits === 6 && r.seen === 7 && r.rail, 'manager tools ' + JSON.stringify(r));
     check(r.urgentTag && r.edited && r.hidden, 'tags ' + JSON.stringify(r));
     check(r.filter.join() === 'all,confirm,urgent,hidden', 'filters ' + r.filter.join());
-    check(r.pills === 0, r.pills + ' pill-shaped controls');
     check(c1[0].em === '👍' && c1[0].n === 5 && !c1[0].mine, 'ann-1 chips ' + JSON.stringify(c1));
     check(c3.some(c => c.em === '🙌' && c.mine), 'own reaction ' + JSON.stringify(c3));
     check(!d.errors.length, d.errors.join(' | '));
@@ -83,7 +89,7 @@ const CASES = {
   // The top bar button opens the React composer; an urgent post is saved through the legacy annCreate and shows.
   async post_new(browser, base) {
     const d = await open(browser, base + '?demo');
-    await d.page.click('#ann-new-btn');
+    await d.page.click('#hq-ann-root .ra-newbtn');
     await d.page.waitForSelector('.rc-sheet #ra-title');
     // Empty fields are refused in the sheet.
     await d.page.click('.rc-sheet .rh-btn.is-primary');
@@ -91,8 +97,7 @@ const CASES = {
     await d.page.fill('#ra-title', 'Truck wash Saturday');
     await d.page.fill('#ra-body', 'All trucks at the shop by 9.');
     await d.page.click('.rc-sheet [data-rh-toggle="ra-prio"] [data-rh-opt="urgent"]');
-    await d.page.click('.rc-sheet .ra-more-opts');
-    await d.page.check('.rc-sheet .ra-check input >> nth=1');
+    await d.page.click('.rc-sheet #ra-ack-sw');
     await shot(d.page, 'composer');
     await d.page.click('.rc-sheet .rh-btn.is-primary');
     await d.page.waitForTimeout(900);
@@ -120,7 +125,7 @@ const CASES = {
     await d.page.waitForTimeout(900);
     const r = await d.page.evaluate(() => ({
       h: document.querySelector('#hq-ann-root [data-ra-post="ann-3"] h3').textContent,
-      by: document.querySelector('#hq-ann-root [data-ra-post="ann-3"] .ra-by small').textContent,
+      by: document.querySelector('#hq-ann-root [data-ra-post="ann-3"] .rap-by small').textContent,
       data: HQDemo.store.hub_announcements.find(x => x.id === 'ann-3').data
     }));
     await d.close();
@@ -157,45 +162,99 @@ const CASES = {
     check(!d.errors.length, d.errors.join(' | '));
   },
 
-  // Seen by opens the receipts; pin moves a post into Pinned.
-  async receipts_and_pin(browser, base) {
+  // X / Y opens the rail for that post (Confirmed / Seen only / Pending, exact times); Nudge reminds whoever hasn't
+  // confirmed and marks them; pin moves a post into Pinned.
+  async rail_nudge_pin(browser, base) {
     const d = await open(browser, base + '?demo');
-    await d.page.click(post('ann-4') + ' .ra-seen');
-    await d.page.waitForSelector(post('ann-4') + ' .ra-rx');
-    const rx = await d.page.textContent(post('ann-4') + ' .ra-rx');
+    await d.page.click(post('ann-4') + ' .rap-conf');
+    await d.page.waitForTimeout(500);
+    const rail = await d.page.evaluate(() => {
+      const r = document.querySelector('#hq-ann-root .ra-rail');
+      return { title: r.querySelector('.ra-rail-head h2').textContent, tabs: [...r.querySelectorAll('[data-rh-opt]')].map(b => b.textContent),
+        sel: !!document.querySelector('#hq-ann-root [data-ra-post="ann-4"].is-sel'), nudge: (r.querySelector('.ra-nudge') || {}).textContent };
+    });
+    await d.page.click('#hq-ann-root .ra-rail [data-rh-opt="confirmed"]');
+    await d.page.waitForTimeout(250);
+    const times = await d.page.$$eval('#hq-ann-root .ra-rail .ra-people time', l => l.map(t => t.textContent));
+    await d.page.click('#hq-ann-root .ra-rail .ra-nudge');
+    await d.page.waitForTimeout(900);
+    await d.page.click('#hq-ann-root .ra-rail [data-rh-opt="seen"]');
+    await d.page.waitForTimeout(250);
+    const nudged = await d.page.evaluate(() => ({
+      store: HQDemo.store.hub_announcement_receipts.filter(x => x.announcement_id === 'ann-4' && x.nudged_at).length,
+      shown: document.querySelectorAll('#hq-ann-root .ra-rail .ra-nudged').length,
+      sent: (document.querySelector('#hq-ann-root .ra-rail .ra-sent') || {}).textContent || ''
+    }));
+    await shot(d.page, 'rail-nudge');
     await d.page.click(post('ann-5') + ' [aria-label="Pin to top"]');
     await d.page.waitForTimeout(900);
     const ids = await d.page.$$eval('#hq-ann-root [data-ra-post]', l => l.map(x => x.getAttribute('data-ra-post')));
     const pinned = await d.page.evaluate(() => HQDemo.store.hub_announcements.find(x => x.id === 'ann-5').data.pinned);
     await d.close();
-    check(/Seen/.test(rx) && /Not yet/.test(rx) && /Haven’t confirmed/.test(rx), 'receipts ' + rx);
+    check(rail.title === 'New Upsell Checklist Is Live' && rail.sel, 'rail ' + JSON.stringify(rail));
+    check(/Confirmed/.test(rail.tabs[0]) && /Seen only/.test(rail.tabs[1]) && /Pending/.test(rail.tabs[2]), 'tabs ' + rail.tabs.join());
+    check(/Nudge \d+ who haven’t confirmed/.test(rail.nudge || ''), 'nudge button ' + rail.nudge);
+    check(times.length >= 5 && times.every(t => /\d:\d\d [AP]M/.test(t)), 'times ' + times.join());
+    check(nudged.store > 0 && nudged.shown > 0 && /Reminded \d+/.test(nudged.sent), 'nudged ' + JSON.stringify(nudged));
     check(pinned === true && ids.indexOf('ann-5') < 3, 'pin ' + ids.join());
     check(!d.errors.length, d.errors.join(' | '));
   },
 
-  // A tech: no tools or receipts, expired posts hidden, Got it confirms, and the To confirm filter empties.
+  // Seen and confirmed are separate: opening a post records seen only; Confirm records the confirmation with the
+  // post's version, and the button turns into the Confirmed stamp. An edit that asks everyone to confirm again bumps the
+  // version, and the post needs the tech again.
+  async seen_vs_ack(browser, base) {
+    const d = await open(browser, base + '?demo=tech');
+    const me = await d.page.evaluate(() => window.authUser.uid);
+    const rc = () => d.page.evaluate(uid => HQDemo.store.hub_announcement_receipts.find(x => x.announcement_id === 'ann-1' && x.user_id === uid) || null, me);
+    await d.page.click(post('ann-1') + ' h3');
+    await d.page.waitForTimeout(600);
+    const seen = await rc();
+    const head = await d.page.textContent('#hq-ann-root .rap-deck-head');
+    await holdFront(d.page, 650);
+    await d.page.waitForTimeout(80);
+    const stamp = await d.page.textContent('#hq-ann-root .rap-done').catch(() => '');
+    await d.page.waitForTimeout(900);
+    const acked = await rc();
+    // A manager edits the words and asks everyone to confirm again.
+    await d.page.evaluate(() => { HQDemo.me.role = 'admin'; window.authUser.role = 'admin'; });
+    const v = await d.page.evaluate(() => window.HubDB.client.rpc('hub_announcement_edit', { p_id: 'ann-1', p_patch: { body: 'Checklist changed: check the straps twice.', reconfirm: true } }).then(r => r.data && r.data.version));
+    await d.page.evaluate(() => { HQDemo.me.role = 'field'; window.authUser.role = 'field'; return window.annLoadData(); });
+    await d.page.waitForTimeout(900);
+    const again = await d.page.evaluate(() => ({ front: (document.querySelector('#hq-ann-root .rap-card.is-front') || {}).dataset && document.querySelector('#hq-ann-root .rap-card.is-front').dataset.raPost,
+      btn: !!document.querySelector('#hq-ann-root .rap-card.is-front .rap-hold') }));
+    await d.close();
+    check(seen && seen.read_at && !seen.acked_at, 'opening records seen only ' + JSON.stringify(seen));
+    check(/2 need your confirmation/i.test(head), 'deck head ' + head);
+    check(acked && acked.acked_at && acked.ack_version === 1 && acked.read_at === seen.read_at, 'confirm ' + JSON.stringify(acked));
+    check(/Confirmed/.test(stamp), 'stamp ' + stamp);
+    check(v === 2 && again.front === 'ann-1' && again.btn, 'reconfirm ' + v + ' ' + JSON.stringify(again));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // A tech: no tools or receipts, expired posts hidden, Got it confirms, and the Confirm filter empties.
   async tech_page(browser, base) {
     const d = await open(browser, base + '?demo=tech');
     const r = await d.page.evaluate(() => {
       const root = document.getElementById('hq-ann-root');
-      return { n: root.querySelectorAll('[data-ra-post]').length, tools: root.querySelectorAll('.ra-tools, .ra-seen').length,
+      return { n: root.querySelectorAll('[data-ra-post]').length, cards: root.querySelectorAll('.rap-card').length, tools: root.querySelectorAll('.rap-tools, .ra-nudge, .ra-newbtn').length,
         expired: !!root.querySelector('[data-ra-post="ann-7"]'), btn: !document.getElementById('ann-new-btn').hidden,
         filter: [...root.querySelectorAll('[data-rh-toggle="ra-filter"] [data-rh-opt]')].map(b => b.getAttribute('data-rh-opt')),
-        head: root.querySelector('.ra-head') && root.querySelector('.ra-head').textContent };
+        head: (root.querySelector('.rap-deck-head') || {}).textContent };
     });
-    await d.page.click('[data-rh-toggle="ra-filter"] [data-rh-opt="confirm"]');
+    await d.page.click('#hq-ann-root [data-rh-toggle="ra-filter"] [data-rh-opt="confirm"]');
     await d.page.waitForTimeout(300);
-    const confirmIds = await d.page.$$eval('#hq-ann-root [data-ra-post]', l => l.map(x => x.getAttribute('data-ra-post')));
+    const rows = await d.page.$$eval('#hq-ann-root .rap-row', l => l.length);
     await shot(d.page, 'tech-confirm');
-    await d.page.click(post('ann-1') + ' .ra-ack');
-    await d.page.waitForTimeout(900);
-    const after = await d.page.evaluate(() => ({ left: document.querySelectorAll('#hq-ann-root [data-ra-post]').length, none: (document.querySelector('#hq-ann-root .ra-none') || {}).textContent }));
+    await holdFront(d.page, 650); await d.page.waitForTimeout(900);
+    await holdFront(d.page, 650); await d.page.waitForTimeout(900);
+    const after = await d.page.evaluate(() => ({ cards: document.querySelectorAll('#hq-ann-root .rap-card').length, none: (document.querySelector('#hq-ann-root .rap-none') || {}).textContent }));
     await d.close();
-    check(r.n === 6 && !r.tools && !r.expired && !r.btn, 'tech view ' + JSON.stringify(r));
+    check(r.n === 5 && r.cards === 2 && !r.tools && !r.expired && !r.btn, 'tech view ' + JSON.stringify(r));
     check(r.filter.join() === 'all,confirm,urgent', 'filters ' + r.filter.join());
-    check(/confirm/.test(r.head || ''), 'headline ' + r.head);
-    check(confirmIds.indexOf('ann-1') >= 0, 'to confirm ' + confirmIds.join());
-    check(after.left === confirmIds.length - 1, 'after Got it ' + JSON.stringify(after));
+    check(/2 need/.test(r.head || ''), 'deck head ' + r.head);
+    check(rows === 0, 'Confirm shows only the deck: ' + rows + ' rows');
+    check(after.cards === 0 && /Nothing to confirm/.test(after.none || ''), 'after confirming both ' + JSON.stringify(after));
     check(!d.errors.length, d.errors.join(' | '));
   },
 
@@ -226,6 +285,40 @@ const CASES = {
     await d.close();
     check(r.over <= 1, 'sideways scroll ' + r.over);
     check(r.posts === 7 && r.small === 0, JSON.stringify(r) + ' via ' + opened);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // Phone layout: slim header (no blue page header, no app top bar), filter pills, and the deck of posts that need the
+  // tech. A quick tap on Hold to confirm saves nothing; holding it confirms (with the post's version), the card leaves
+  // the deck and the next one comes forward. The last one empties the deck and its post joins the feed.
+  async phone_deck(browser, base) {
+    const d = await open(browser, base + '?demo=tech', { phone: true });
+    const me = await d.page.evaluate(() => window.authUser.uid);
+    const rcpt = id => d.page.evaluate(([uid, id]) => { const r = HQDemo.store.hub_announcement_receipts.find(x => x.announcement_id === id && x.user_id === uid); return r ? { acked: !!r.acked_at, v: r.ack_version } : null; }, [me, id]);
+    const look = () => d.page.evaluate(() => ({
+      hero: !!document.querySelector('#hq-ann-root .pgh'), topbar: getComputedStyle(document.getElementById('m-topbar')).display,
+      h: (document.querySelector('#hq-ann-root .rap-h') || {}).textContent, live: (document.querySelector('#hq-ann-root .rap-live') || {}).textContent,
+      pills: [...document.querySelectorAll('#hq-ann-root [data-rh-toggle="ra-filter"] [data-rh-opt]')].map(b => b.textContent), cards: document.querySelectorAll('#hq-ann-root .rap-card').length,
+      front: (document.querySelector('#hq-ann-root .rap-card.is-front') || {}).dataset ? document.querySelector('#hq-ann-root .rap-card.is-front').dataset.raPost : null,
+      rows: document.querySelectorAll('#hq-ann-root .rap-row').length, seen: (document.querySelector('#hq-ann-root .rap-seen') || {}).textContent }));
+    const before = await look();
+    const hold = async ms => { const b = await d.page.$('#hq-ann-root .rap-card.is-front .rap-hold'); const x = await b.boundingBox();
+      await d.page.mouse.move(x.x + x.width / 2, x.y + x.height / 2); await d.page.mouse.down(); await d.page.waitForTimeout(ms); await d.page.mouse.up(); };
+    const first = before.front;
+    await hold(120); await d.page.waitForTimeout(300);
+    const tapped = await rcpt(first);
+    await hold(650); await d.page.waitForTimeout(1300);
+    const held = await rcpt(first), mid = await look();
+    await shot(d.page, 'phone-deck');
+    await hold(650); await d.page.waitForTimeout(1300);
+    const after = await look();
+    await d.close();
+    check(!before.hero && before.topbar === 'none' && before.h === 'Announcements' && /^Live/.test(before.live), 'header ' + JSON.stringify(before));
+    check(before.pills.length === 3 && /^Confirm\s*2$/.test(before.pills[1]) && before.cards === 2 && /Seen by \d+ of \d+/.test(before.seen), 'start ' + JSON.stringify(before));
+    check(!(tapped && tapped.acked), 'a tap confirmed: ' + JSON.stringify(tapped));
+    check(held && held.acked && held.v === 1, 'hold saved ' + JSON.stringify(held));
+    check(mid.cards === 1 && mid.front && mid.front !== first, 'next card ' + JSON.stringify(mid));
+    check(after.cards === 0 && after.rows === before.rows + 2, 'deck empty ' + JSON.stringify(after));
     check(!d.errors.length, d.errors.join(' | '));
   },
 
