@@ -38,6 +38,7 @@ const SEEN_AFTER = 1200;                                                        
 export function AnnouncementsPage() {
   const s = useAnn();
   const wide = useMedia('(min-width: 1180px)');
+  const phone = useMedia('(max-width: 1023px)');   // phones carry the pending count in the blue header instead of the strip
   const list = useMemo(() => visible(s.items, s.admin), [s.items, s.admin]);
   const opts = useMemo(() => filters(list, s.me, s.admin), [list, s.me, s.admin]);
   const [filter, setFilter] = useState('all');
@@ -91,10 +92,10 @@ export function AnnouncementsPage() {
   return (
     <div className={'rh ra' + (s.admin ? ' is-mgr' : ' is-tech') + (wide ? ' is-wide' : '')} data-no-tc>
       <h1 className="ra-title">Announcements</h1>
-      <PageHero icon="speakerphone" title="Announcements" sub={list.length ? list.length + (list.length === 1 ? ' post' : ' posts') : 'No posts yet'} className="ra-hero" />
+      <PhoneHero list={list} mine={mine} s={s} onReview={() => goTo(mine[0].id)} />
 
       <AnimatePresence initial={false}>
-        {mine.length > 0 && (
+        {mine.length > 0 && !phone && (
           <m.div key="strip" className="ra-strip" role="status" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={SPRING}>
             <span className="ra-strip-dot" aria-hidden="true" />
             <span className="ra-strip-t"><b>{mine.length}</b> {mine.length === 1 ? 'post needs' : 'posts need'} you to confirm you read {mine.length === 1 ? 'it' : 'them'}</span>
@@ -169,6 +170,39 @@ export function AnnouncementsPage() {
       <WhoSheet who={who} items={s.items} onClose={() => setWho(null)} />
       {pick && <Picker pick={pick} items={s.items} onClose={() => setPick(null)} />}
     </div>
+  );
+}
+
+// ---------- phones: the blue page header, with what needs you ----------
+// Same tall card as the other phone pages (big number, chips, one white button). What needs your confirmation leads;
+// otherwise how many posts are up, with what's new.
+function PhoneHero({ list, mine, s, onReview }) {
+  const live = list.filter(a => !isExpired(a));
+  const urgent = live.filter(a => a.priority === 'urgent').length;
+  const fresh = live.filter(a => isNew(a, s.lastSeen)).length;
+  const loading = !s.loaded && !list.length;
+  return (
+    <PageHero icon="speakerphone" title="Announcements" sub={loading ? 'Loading…' : mine.length ? 'Needs you' : live.length ? 'All read' : 'No posts yet'} className="ra-hero" cls="pgx-ann">
+      {loading ? <p className="pgh-sub" role="status">Loading announcements…</p> : mine.length ? (
+        <>
+          <div className="pgh-big">{mine.length}<u>to confirm</u></div>
+          <div className="pgh-chips">
+            {urgent > 0 && <span className="pgh-chip red">{urgent} urgent</span>}
+            {fresh > 0 && <span className="pgh-chip">{fresh} new</span>}
+            <span className="pgh-chip">{live.length} {live.length === 1 ? 'post' : 'posts'}</span>
+          </div>
+          <m.button type="button" className="pgh-btn" onClick={onReview} whileTap={{ scale: 0.97 }} transition={PRESS}><Icon name="check" size={20} /><span>Review {mine.length > 1 ? 'next' : 'it'}</span></m.button>
+        </>
+      ) : (
+        <>
+          <div className="pgh-big">{live.length}<u>{live.length === 1 ? 'post' : 'posts'}</u></div>
+          <div className="pgh-chips">
+            {urgent > 0 && <span className="pgh-chip red">{urgent} urgent</span>}
+            {fresh > 0 ? <span className="pgh-chip">{fresh} new</span> : live.length > 0 && <span className="pgh-chip ok">You’re caught up</span>}
+          </div>
+        </>
+      )}
+    </PageHero>
   );
 }
 
