@@ -222,14 +222,18 @@ function annMetaBadges(ann){
 // Announcements and who has read them come from Supabase, and reload live when either changes.
 async function annLoadData(){
   var data=await HubDB.getMap('hub_announcements',{limit:100});
-  var rx=await HubDB.client.from('hub_announcement_receipts').select('announcement_id, user_name, read_at, acked_at');
+  // ack_version and nudged_at come with docs/migrations/20261218160000_announcement_ack_version_nudge.sql. Until that
+  // is applied the read falls back to the older columns, and every confirmation counts as version 1.
+  var rx=annRxCols?await HubDB.client.from('hub_announcement_receipts').select('announcement_id, user_name, read_at, acked_at, ack_version, nudged_at'):{error:{code:'42703'}};
+  if(rx.error&&annMissingCol(rx.error)){annRxCols=false;rx=await HubDB.client.from('hub_announcement_receipts').select('announcement_id, user_name, read_at, acked_at');}
   if(rx.error)throw rx.error;
   (rx.data||[]).forEach(function(r){
     var ann=data[r.announcement_id]; if(!ann)return;
     var key=annUserKey(r.user_name);
-    ann.reads=ann.reads||{}; ann.acks=ann.acks||{};
+    ann.reads=ann.reads||{}; ann.acks=ann.acks||{}; ann.nudges=ann.nudges||{};
     if(r.read_at)ann.reads[key]={name:r.user_name,ts:Date.parse(r.read_at)};
-    if(r.acked_at)ann.acks[key]={name:r.user_name,ts:Date.parse(r.acked_at)};
+    if(r.acked_at)ann.acks[key]={name:r.user_name,ts:Date.parse(r.acked_at),v:+r.ack_version||1};
+    if(r.nudged_at)ann.nudges[key]={name:r.user_name,ts:Date.parse(r.nudged_at)};
   });
   // Reactions (hub_announcement_reactions, one row per person per emoji). A read that fails (the table not there yet)
   // leaves the posts without reactions rather than failing the whole page.
@@ -241,7 +245,7 @@ async function annLoadData(){
       (by[r.emoji]=by[r.emoji]||[]).push({uid:r.user_id,name:r.user_name||'Someone'});
     });
   }catch(e){}
-  {try{annKnownUsers=(await HubDB.staff()).filter(function(x){return x.active;}).map(function(x){return x.display_name;});}catch(e){}}
+  {try{var st=(await HubDB.staff()).filter(function(x){return x.active;});annKnownUsers=st.map(function(x){return x.display_name;});window.annStaff=st.map(function(x){return {name:x.display_name,role:x.role||'',title:x.title||x.job_title||''};});}catch(e){}}
   var previousLatest=annItems.length?annItems[0].ts:0;
   annItems=Object.values(data).map(function(a){a.reads=a.reads||{};a.acks=a.acks||{};a.reactions=a.reactions||{};return a;}).sort(function(a,b){
     if(!!b.pinned!==!!a.pinned)return b.pinned?1:-1;
@@ -291,7 +295,7 @@ function annRender(){
       +'<span class="ann-item-title">'+annHtmlEscape(ann.title)+'</span>'
       +'<span class="ann-item-meta">'+(ann.pinned?(window.hhIcon?window.hhIcon('pin',14):'')+' ':'')+(isNew?'<b>New</b>, ':'')+fmtDate(ann.ts)+'</span></button></li>';
   }).join('');
-  var hasAck=!!(sel.acks&&sel.acks[key]);
+  var hasAck=annAckedNow(sel,key);
   var pane='<article class="ann-pane">'
     +'<div class="ann-pane-head"><span class="m-avatar is-lg">'+annHtmlEscape(String(sel.author||'T').slice(0,2).toUpperCase())+'</span><div><strong>'+annHtmlEscape(sel.author||'Team')+'</strong><span>'+fmtDate(sel.ts)+'</span></div><div class="ann-badges">'+annMetaBadges(sel)+'</div></div>'
     +'<h3>'+annHtmlEscape(sel.title)+'</h3>'
@@ -303,14 +307,44 @@ function annRender(){
   feed.innerHTML='<div class="card ann-mail"><div class="ann-list-col"><div class="m-card-title">Announcements <span class="m-muted">('+items.length+')</span></div><ul class="ann-list">'+list+'</ul></div>'+pane+'</div>';
 }
 
+// A column the database doesn't have yet (the ack_version migration not applied): Postgres 42703, PostgREST PGRST204.
+var annRxCols=true;
+function annMissingCol(e){return !!e&&(e.code==='42703'||e.code==='PGRST204'||/ack_version|nudged_at/.test(e.message||''));}
 function annSaveReceipt(id,fields){
   var u=window.authUser; if(!u||!u.uid)return Promise.resolve();
   var row=Object.assign({announcement_id:id,user_id:u.uid,user_name:u.username},fields);
-  return HubDB.client.from('hub_announcement_receipts').upsert(row,{onConflict:'announcement_id,user_id'}).then(function(res){if(res.error)throw res.error;});
+  if(!annRxCols)delete row.ack_version;
+  return HubDB.client.from('hub_announcement_receipts').upsert(row,{onConflict:'announcement_id,user_id'}).then(function(res){
+    if(res.error&&'ack_version' in row&&annMissingCol(res.error)){annRxCols=false;return annSaveReceipt(id,fields);}
+    if(res.error)throw res.error;
+  });
 }
+// The version a confirmation has to match: it goes up when a manager edits a post and asks everyone to confirm again.
+function annVersion(ann){return Math.max(1,+(ann&&ann.version)||1);}
+function annAckedNow(ann,key){var k=ann&&ann.acks&&ann.acks[key];return !!k&&(k.v||1)>=annVersion(ann);}
+window.annAckedNow=annAckedNow;
+// Seen: one post, when this person opens it or it has been on their screen (the React page calls this).
+function annMarkRead(id){
+  var ann=annItems.find(function(a){return a.id===id;}),key=annUserKey(annCurrentUser());
+  if(!ann||(ann.reads&&ann.reads[key]))return Promise.resolve(false);
+  ann.reads=ann.reads||{};ann.reads[key]={name:annCurrentUser(),ts:Date.now()};
+  return annSaveReceipt(id,{read_at:new Date().toISOString()}).then(function(){return true;},function(){delete ann.reads[key];return false;});
+}
+window.annMarkRead=annMarkRead;
+// Nudge: a manager reminds everyone who hasn't confirmed (or, on a post that doesn't ask, hasn't seen it). The
+// database sends the bell notification and phone push and stamps nudged_at. Resolves how many were reminded.
+async function annNudge(id){
+  var res=await HubDB.client.rpc('hub_announcement_nudge',{p_id:id});
+  if(res.error){var e=new Error(res.error.message||'Couldn’t send the reminder');e.code=res.error.code;throw e;}
+  annLoadData().catch(function(){});
+  return +res.data||0;
+}
+window.annNudge=annNudge;
 
 function annMarkVisibleRead(){
   if(!annIsViewing()||!annItems.length)return;
+  // The React page records seen one post at a time (opened, or on screen for a moment), not everything at once.
+  if(document.documentElement.classList.contains('hq-rann'))return;
   var key=annUserKey(annCurrentUser()), now=new Date().toISOString();
   annVisibleItems().forEach(function(ann){
     if(!ann.id||(ann.reads&&ann.reads[key]))return;
@@ -334,7 +368,7 @@ function annCounts(){
   return {
     unread:annUnreadCount(),
     urgent:live.filter(function(a){return a.priority==='urgent';}).length,
-    ack:live.filter(function(a){return a.requireAck&&(!a.acks||!a.acks[key]);}).length
+    ack:live.filter(function(a){return a.requireAck&&!annAckedNow(a,key)&&!annSameName(a.author,annCurrentUser());}).length
   };
 }
 window.hhAnnCounts=annCounts;
@@ -368,7 +402,7 @@ async function annCreate(f){
   var title=String(f.title||'').trim(), body=String(f.body||'').trim();
   if(!title||!body)throw new Error('Fill in the title and the message.');
   var id=Date.now()+'-'+Math.random().toString(36).slice(2);
-  var ann={id:id,title:title,body:body,priority:f.priority||'normal',pinned:!!f.pinned,requireAck:!!f.requireAck,expiresTs:f.expiresTs||null,author:annCurrentUser(),target:'all',ts:Date.now()};
+  var ann={id:id,title:title,body:body,priority:f.priority||'normal',pinned:!!f.pinned,requireAck:!!f.requireAck,expiresTs:f.expiresTs||null,author:annCurrentUser(),target:'all',ts:Date.now(),version:1};
   await HubDB.put('hub_announcements',id,ann);
   annLoadData().catch(function(){});
   return ann;
@@ -398,7 +432,9 @@ async function annPost(){
 async function annAcknowledge(id){
   var now=new Date().toISOString();
   try{
-    await annSaveReceipt(id,{read_at:now,acked_at:now});
+    var ann=annItems.find(function(a){return a.id===id;}),key=annUserKey(annCurrentUser()),seen=ann&&ann.reads&&ann.reads[key];
+    // Keep the first time it was seen; the confirmation carries the version it confirms.
+    await annSaveReceipt(id,{read_at:seen&&seen.ts?new Date(seen.ts).toISOString():now,acked_at:now,ack_version:annVersion(ann)});
     annLoadData().catch(function(){});
     if(window.pwShowToast)pwShowToast('✓ Acknowledged','green');
   }catch(e){hhNotice('Couldn’t confirm you read it: '+(e&&e.message||''));}

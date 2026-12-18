@@ -31,15 +31,21 @@ export function visible(items, admin, now = Date.now()) {
     return (b.ts || 0) - (a.ts || 0);
   });
 }
-export function acked(a, me) { return !!(a && a.acks && a.acks[userKey(me)]); }
-export function needsMe(a, me, now = Date.now()) { return !!(a && a.requireAck && !acked(a, me) && !isExpired(a, now)); }
+// A post's version goes up when a manager edits it and asks everyone to confirm again; a confirmation only counts for
+// the version it was given on (ack.v, missing = 1).
+export function version(a) { return Math.max(1, +(a && a.version) || 1); }
+export function ackOf(a, name) { const k = a && a.acks && a.acks[userKey(name)]; return k && (k.v || 1) >= version(a) ? k : null; }
+export function acked(a, me) { return !!ackOf(a, me); }
+// Whoever posted it doesn't confirm their own post.
+export function isAuthor(a, me) { return !!a && (sameName(a.author, me) || sameName(a.createdBy, me)); }
+export function needsMe(a, me, now = Date.now()) { return !!(a && a.requireAck && !isAuthor(a, me) && !acked(a, me) && !isExpired(a, now)); }
 export function isNew(a, lastSeen) { return (a.ts || 0) > (lastSeen || 0); }
 
 // Who has seen a post, leaving out whoever posted it (they obviously have).
 export function seenOf(a, expected) {
   const poster = String(a.author || a.createdBy || '').toLowerCase(), not = n => String(n).toLowerCase() !== poster;
   const names = map => Object.keys(map || {}).map(k => (map[k] && map[k].name) || k).filter(not);
-  const exp = (expected || []).filter(not), read = names(a.reads), ack = names(a.acks);
+  const exp = (expected || []).filter(not), read = names(a.reads), ack = names(a.acks).filter(n => ackOf(a, n));
   return { expected: exp, read, ack, unread: exp.filter(n => read.indexOf(n) < 0), unacked: a.requireAck ? exp.filter(n => ack.indexOf(n) < 0) : [] };
 }
 
@@ -82,10 +88,48 @@ export function editPatch(a, f) {
   if (!!f.pinned !== !!a.pinned) p.pinned = !!f.pinned;
   if (!!f.requireAck !== !!a.requireAck) p.requireAck = !!f.requireAck;
   if ((f.expires || '') !== (a.expiresTs ? ymd(a.expiresTs) : '')) p.expiresTs = endOfDay(f.expires);
+  // Ask everyone to confirm again: only for a post that asks for confirmations and only when the words changed.
+  if (f.reconfirm && f.requireAck && (p.title != null || p.body != null)) p.reconfirm = true;
   return p;
 }
-export function blankForm() { return { title: '', body: '', priority: 'normal', pinned: false, requireAck: false, expires: '' }; }
+export function blankForm() { return { title: '', body: '', priority: 'normal', pinned: false, requireAck: false, expires: '', reconfirm: false }; }
 export function formOf(a) {
-  return { title: a.title || '', body: a.body || '', priority: a.priority || 'normal', pinned: !!a.pinned, requireAck: !!a.requireAck, expires: a.expiresTs ? ymd(a.expiresTs) : '' };
+  return { title: a.title || '', body: a.body || '', priority: a.priority || 'normal', pinned: !!a.pinned, requireAck: !!a.requireAck, expires: a.expiresTs ? ymd(a.expiresTs) : '', reconfirm: false };
 }
 export function isLong(body) { const b = String(body || ''); return b.length > 280 || b.split('\n').length > 5; }
+
+// The accountability rail for one post: everyone expected (active staff, not the poster), split three ways.
+//   confirmed: confirmed this version, with when;   seen: opened it but hasn't confirmed (or, when the post doesn't ask
+//   for a confirmation, everyone who has seen it);   pending: hasn't seen it / hasn't confirmed, with when they were
+//   last nudged. staff is [{ name, role, title }] (names alone work too).
+export function railOf(a, staff, me) {
+  const poster = String((a && (a.author || a.createdBy)) || '').trim().toLowerCase();
+  const people = (staff || []).map(p => (typeof p === 'string' ? { name: p } : p)).filter(p => p && p.name && String(p.name).trim().toLowerCase() !== poster);
+  const at = (map, n) => { const r = map && map[userKey(n)]; return r && r.ts ? r.ts : null; };
+  const out = { confirmed: [], seen: [], pending: [], ask: !!(a && a.requireAck), total: people.length };
+  people.forEach(p => {
+    const ack = a.requireAck ? ackOf(a, p.name) : null, seenTs = at(a.reads, p.name), nudged = at(a.nudges, p.name);
+    const row = Object.assign({}, p, { initials: initials(p.name) });
+    if (ack) out.confirmed.push(Object.assign(row, { ts: ack.ts }));
+    else if (seenTs && a.requireAck) out.seen.push(Object.assign(row, { ts: seenTs, nudged }));
+    else if (seenTs) out.seen.push(Object.assign(row, { ts: seenTs }));
+    else out.pending.push(Object.assign(row, { nudged }));
+  });
+  const byTs = (x, y) => (x.ts || 0) - (y.ts || 0);
+  out.confirmed.sort(byTs); out.seen.sort(byTs); out.pending.sort((x, y) => String(x.name).localeCompare(String(y.name)));
+  // Who a nudge would reach: on a post that asks, everyone who hasn't confirmed; otherwise everyone who hasn't seen it.
+  const notMe = p => !sameName(p.name, me);
+  out.toNudge = (a.requireAck ? out.seen.concat(out.pending) : out.pending).filter(notMe).length;
+  out.done = a.requireAck ? out.confirmed.length : out.seen.length;
+  out.lastNudge = Object.keys(a.nudges || {}).reduce((m, k) => Math.max(m, (a.nudges[k] && a.nudges[k].ts) || 0), 0) || null;
+  return out;
+}
+// "8:43 AM" today, "Tue 8:43 AM" this week, else "Dec 12, 8:43 AM". Exact times for the rail.
+export function stamp(ts, now = Date.now()) {
+  if (!ts) return '';
+  const d = new Date(ts), t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  if (d >= today) return t;
+  if (now - d < 6 * 86400e3) return d.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + t;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + t;
+}

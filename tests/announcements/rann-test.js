@@ -56,12 +56,13 @@ const CASES = {
         newBtn: !document.getElementById('ann-new-btn').hidden,
         tools: root.querySelectorAll('[data-ra-post] .ra-tools').length,
         edits: root.querySelectorAll('[data-ra-post] [aria-label="Edit"]').length,
-        seen: root.querySelectorAll('.ra-seen').length,
+        seen: root.querySelectorAll('.ra-count').length,
+        rail: !!root.querySelector('.ra-rail .ra-people'),
         urgentTag: !!root.querySelector('[data-ra-post="ann-1"] .ra-tag.is-urgent'),
         edited: /edited/.test(root.querySelector('[data-ra-post="ann-2"] .ra-by small').textContent),
         hidden: !!root.querySelector('[data-ra-post="ann-7"].is-expired'),
         filter: [...root.querySelectorAll('[data-rh-toggle="ra-filter"] [data-rh-opt]')].map(b => b.getAttribute('data-rh-opt')),
-        pills: [...root.querySelectorAll('.ra-tag, .rh-btn, .ra-rc')].filter(e => parseFloat(getComputedStyle(e).borderTopLeftRadius) >= 16).length
+        pills: [...root.querySelectorAll('.ra-tag, .rh-btn, .ra-newbtn, .ra-count')].filter(e => parseFloat(getComputedStyle(e).borderTopLeftRadius) >= 16).length
       };
     });
     const c1 = await chips(d.page, 'ann-1'), c3 = await chips(d.page, 'ann-3');
@@ -71,7 +72,7 @@ const CASES = {
     check(r.groups.join() === 'Pinned,Latest', 'groups ' + r.groups.join());
     check(!r.legacyShown, 'the legacy feed is showing');
     check(r.newBtn, 'New announcement button hidden for a manager');
-    check(r.tools === 7 && r.edits === 7 && r.seen === 7, 'manager tools ' + JSON.stringify(r));
+    check(r.tools === 7 && r.edits === 7 && r.seen === 7 && r.rail, 'manager tools ' + JSON.stringify(r));
     check(r.urgentTag && r.edited && r.hidden, 'tags ' + JSON.stringify(r));
     check(r.filter.join() === 'all,confirm,urgent,hidden', 'filters ' + r.filter.join());
     check(r.pills === 0, r.pills + ' pill-shaped controls');
@@ -83,7 +84,7 @@ const CASES = {
   // The top bar button opens the React composer; an urgent post is saved through the legacy annCreate and shows.
   async post_new(browser, base) {
     const d = await open(browser, base + '?demo');
-    await d.page.click('#ann-new-btn');
+    await d.page.click('#hq-ann-root .ra-newbtn');
     await d.page.waitForSelector('.rc-sheet #ra-title');
     // Empty fields are refused in the sheet.
     await d.page.click('.rc-sheet .rh-btn.is-primary');
@@ -91,8 +92,7 @@ const CASES = {
     await d.page.fill('#ra-title', 'Truck wash Saturday');
     await d.page.fill('#ra-body', 'All trucks at the shop by 9.');
     await d.page.click('.rc-sheet [data-rh-toggle="ra-prio"] [data-rh-opt="urgent"]');
-    await d.page.click('.rc-sheet .ra-more-opts');
-    await d.page.check('.rc-sheet .ra-check input >> nth=1');
+    await d.page.click('.rc-sheet #ra-ack-sw');
     await shot(d.page, 'composer');
     await d.page.click('.rc-sheet .rh-btn.is-primary');
     await d.page.waitForTimeout(900);
@@ -157,19 +157,71 @@ const CASES = {
     check(!d.errors.length, d.errors.join(' | '));
   },
 
-  // Seen by opens the receipts; pin moves a post into Pinned.
-  async receipts_and_pin(browser, base) {
+  // X / Y opens the rail for that post (Confirmed / Seen only / Pending, exact times); Nudge reminds whoever hasn't
+  // confirmed and marks them; pin moves a post into Pinned.
+  async rail_nudge_pin(browser, base) {
     const d = await open(browser, base + '?demo');
-    await d.page.click(post('ann-4') + ' .ra-seen');
-    await d.page.waitForSelector(post('ann-4') + ' .ra-rx');
-    const rx = await d.page.textContent(post('ann-4') + ' .ra-rx');
+    await d.page.click(post('ann-4') + ' .ra-count');
+    await d.page.waitForTimeout(500);
+    const rail = await d.page.evaluate(() => {
+      const r = document.querySelector('#hq-ann-root .ra-rail');
+      return { title: r.querySelector('.ra-rail-head h2').textContent, tabs: [...r.querySelectorAll('[data-rh-opt]')].map(b => b.textContent),
+        sel: !!document.querySelector('#hq-ann-root [data-ra-post="ann-4"].is-sel .ra-sel-bar'), nudge: (r.querySelector('.ra-nudge') || {}).textContent };
+    });
+    await d.page.click('#hq-ann-root .ra-rail [data-rh-opt="confirmed"]');
+    await d.page.waitForTimeout(250);
+    const times = await d.page.$$eval('#hq-ann-root .ra-rail .ra-people time', l => l.map(t => t.textContent));
+    await d.page.click('#hq-ann-root .ra-rail .ra-nudge');
+    await d.page.waitForTimeout(900);
+    await d.page.click('#hq-ann-root .ra-rail [data-rh-opt="seen"]');
+    await d.page.waitForTimeout(250);
+    const nudged = await d.page.evaluate(() => ({
+      store: HQDemo.store.hub_announcement_receipts.filter(x => x.announcement_id === 'ann-4' && x.nudged_at).length,
+      shown: document.querySelectorAll('#hq-ann-root .ra-rail .ra-nudged').length,
+      sent: (document.querySelector('#hq-ann-root .ra-rail .ra-sent') || {}).textContent || ''
+    }));
+    await shot(d.page, 'rail-nudge');
     await d.page.click(post('ann-5') + ' [aria-label="Pin to top"]');
     await d.page.waitForTimeout(900);
     const ids = await d.page.$$eval('#hq-ann-root [data-ra-post]', l => l.map(x => x.getAttribute('data-ra-post')));
     const pinned = await d.page.evaluate(() => HQDemo.store.hub_announcements.find(x => x.id === 'ann-5').data.pinned);
     await d.close();
-    check(/Seen/.test(rx) && /Not yet/.test(rx) && /Haven’t confirmed/.test(rx), 'receipts ' + rx);
+    check(rail.title === 'New Upsell Checklist Is Live' && rail.sel, 'rail ' + JSON.stringify(rail));
+    check(/Confirmed/.test(rail.tabs[0]) && /Seen only/.test(rail.tabs[1]) && /Pending/.test(rail.tabs[2]), 'tabs ' + rail.tabs.join());
+    check(/Nudge \d+ who haven’t confirmed/.test(rail.nudge || ''), 'nudge button ' + rail.nudge);
+    check(times.length >= 5 && times.every(t => /\d:\d\d [AP]M/.test(t)), 'times ' + times.join());
+    check(nudged.store > 0 && nudged.shown > 0 && /Reminded \d+/.test(nudged.sent), 'nudged ' + JSON.stringify(nudged));
     check(pinned === true && ids.indexOf('ann-5') < 3, 'pin ' + ids.join());
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // Seen and confirmed are separate: opening a post records seen only; Confirm records the confirmation with the
+  // post's version, and the button turns into the Confirmed stamp. An edit that asks everyone to confirm again bumps the
+  // version, and the post needs the tech again.
+  async seen_vs_ack(browser, base) {
+    const d = await open(browser, base + '?demo=tech');
+    const me = await d.page.evaluate(() => window.authUser.uid);
+    await d.page.click(post('ann-4') + ' h3');
+    await d.page.waitForTimeout(600);
+    const seen = await d.page.evaluate(uid => HQDemo.store.hub_announcement_receipts.find(x => x.announcement_id === 'ann-4' && x.user_id === uid) || null, me);
+    const strip = await d.page.textContent('#hq-ann-root .ra-strip-t');
+    await d.page.click(post('ann-4') + ' .ra-ack');
+    await d.page.waitForSelector(post('ann-4') + ' .ra-stamp');
+    await d.page.waitForTimeout(800);
+    const acked = await d.page.evaluate(uid => HQDemo.store.hub_announcement_receipts.find(x => x.announcement_id === 'ann-4' && x.user_id === uid), me);
+    const stamp = await d.page.textContent(post('ann-4') + ' .ra-stamp');
+    // A manager edits the words and asks everyone to confirm again.
+    await d.page.evaluate(() => { HQDemo.me.role = 'admin'; window.authUser.role = 'admin'; });
+    const v = await d.page.evaluate(() => window.HubDB.client.rpc('hub_announcement_edit', { p_id: 'ann-4', p_patch: { body: 'Checklist changed: photograph the before AND after.', reconfirm: true } }).then(r => r.data && r.data.version));
+    await d.page.evaluate(() => { HQDemo.me.role = 'field'; window.authUser.role = 'field'; return window.annLoadData(); });
+    await d.page.waitForTimeout(800);
+    const again = await d.page.evaluate(() => ({ btn: !!document.querySelector('#hq-ann-root [data-ra-post="ann-4"] .ra-ack'), stamp: !!document.querySelector('#hq-ann-root [data-ra-post="ann-4"] .ra-stamp') }));
+    await d.close();
+    check(seen && seen.read_at && !seen.acked_at, 'opening records seen only ' + JSON.stringify(seen));
+    check(/2 posts need you/.test(strip), 'strip ' + strip);
+    check(acked && acked.acked_at && acked.ack_version === 1 && acked.read_at === seen.read_at, 'confirm ' + JSON.stringify(acked));
+    check(/Confirmed/.test(stamp), 'stamp ' + stamp);
+    check(v === 2 && again.btn && !again.stamp, 'reconfirm ' + v + ' ' + JSON.stringify(again));
     check(!d.errors.length, d.errors.join(' | '));
   },
 
@@ -178,10 +230,10 @@ const CASES = {
     const d = await open(browser, base + '?demo=tech');
     const r = await d.page.evaluate(() => {
       const root = document.getElementById('hq-ann-root');
-      return { n: root.querySelectorAll('[data-ra-post]').length, tools: root.querySelectorAll('.ra-tools, .ra-seen').length,
+      return { n: root.querySelectorAll('[data-ra-post]').length, tools: root.querySelectorAll('.ra-tools, .ra-nudge').length,
         expired: !!root.querySelector('[data-ra-post="ann-7"]'), btn: !document.getElementById('ann-new-btn').hidden,
         filter: [...root.querySelectorAll('[data-rh-toggle="ra-filter"] [data-rh-opt]')].map(b => b.getAttribute('data-rh-opt')),
-        head: root.querySelector('.ra-head') && root.querySelector('.ra-head').textContent };
+        head: root.querySelector('.ra-strip-t') && root.querySelector('.ra-strip-t').textContent };
     });
     await d.page.click('[data-rh-toggle="ra-filter"] [data-rh-opt="confirm"]');
     await d.page.waitForTimeout(300);
