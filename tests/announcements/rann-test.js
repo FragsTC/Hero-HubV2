@@ -281,6 +281,40 @@ const CASES = {
     check(!d.errors.length, d.errors.join(' | '));
   },
 
+  // Phone layout: slim header (no blue page header, no app top bar), filter pills, and the deck of posts that need the
+  // tech. A quick tap on Hold to confirm saves nothing; holding it confirms (with the post's version), the card leaves
+  // the deck and the next one comes forward. The last one empties the deck and its post joins the feed.
+  async phone_deck(browser, base) {
+    const d = await open(browser, base + '?demo=tech', { phone: true });
+    const me = await d.page.evaluate(() => window.authUser.uid);
+    const rcpt = id => d.page.evaluate(([uid, id]) => { const r = HQDemo.store.hub_announcement_receipts.find(x => x.announcement_id === id && x.user_id === uid); return r ? { acked: !!r.acked_at, v: r.ack_version } : null; }, [me, id]);
+    const look = () => d.page.evaluate(() => ({
+      hero: !!document.querySelector('#hq-ann-root .pgh'), topbar: getComputedStyle(document.getElementById('m-topbar')).display,
+      h: (document.querySelector('#hq-ann-root .rap-h') || {}).textContent, live: (document.querySelector('#hq-ann-root .rap-live') || {}).textContent,
+      pills: [...document.querySelectorAll('#hq-ann-root .rap-f')].map(b => b.textContent), cards: document.querySelectorAll('#hq-ann-root .rap-card').length,
+      front: (document.querySelector('#hq-ann-root .rap-card.is-front') || {}).dataset ? document.querySelector('#hq-ann-root .rap-card.is-front').dataset.raPost : null,
+      rows: document.querySelectorAll('#hq-ann-root .rap-row').length, seen: (document.querySelector('#hq-ann-root .rap-seen') || {}).textContent }));
+    const before = await look();
+    const hold = async ms => { const b = await d.page.$('#hq-ann-root .rap-card.is-front .rap-hold'); const x = await b.boundingBox();
+      await d.page.mouse.move(x.x + x.width / 2, x.y + x.height / 2); await d.page.mouse.down(); await d.page.waitForTimeout(ms); await d.page.mouse.up(); };
+    const first = before.front;
+    await hold(120); await d.page.waitForTimeout(300);
+    const tapped = await rcpt(first);
+    await hold(650); await d.page.waitForTimeout(1300);
+    const held = await rcpt(first), mid = await look();
+    await shot(d.page, 'phone-deck');
+    await hold(650); await d.page.waitForTimeout(1300);
+    const after = await look();
+    await d.close();
+    check(!before.hero && before.topbar === 'none' && before.h === 'Announcements' && /^Live/.test(before.live), 'header ' + JSON.stringify(before));
+    check(before.pills.length === 3 && /To confirm\s*2/.test(before.pills[1]) && before.cards === 2 && /Seen by \d+ of \d+/.test(before.seen), 'start ' + JSON.stringify(before));
+    check(!(tapped && tapped.acked), 'a tap confirmed: ' + JSON.stringify(tapped));
+    check(held && held.acked && held.v === 1, 'hold saved ' + JSON.stringify(held));
+    check(mid.cards === 1 && mid.front && mid.front !== first, 'next card ' + JSON.stringify(mid));
+    check(after.cards === 0 && after.rows === before.rows + 2, 'deck empty ' + JSON.stringify(after));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
   // ?announce=old brings back the previous page on this device; ?announce=new turns the React one back on.
   async fallback(browser, base) {
     let d = await open(browser, base + '?demo&announce=old');

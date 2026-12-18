@@ -15,10 +15,10 @@
 // Motion: transform and opacity only, plus shared layoutId for the filter thumb and the selected post's accent bar
 // (layout needs the domMax feature set, which index.jsx loads through LazyMotion; domAnimation has no layout).
 // MotionConfig reducedMotion="user" in index.jsx turns every slide into a plain swap when the person asks for less.
-import { PageHero } from '../chrome/PageHero.jsx';
+import { useLegacy } from '../chrome/store.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import { Icon, Pills, Reveal, SPRING } from '../home/ui/index.jsx';
 import { Sheet } from '../checks/Sheet.jsx';
@@ -38,7 +38,7 @@ const SEEN_AFTER = 1200;                                                        
 export function AnnouncementsPage() {
   const s = useAnn();
   const wide = useMedia('(min-width: 1180px)');
-  const phone = useMedia('(max-width: 1023px)');   // phones carry the pending count in the blue header instead of the strip
+  const phone = useMedia('(max-width: 1023px)');   // phones: PhoneView (slim header, card deck, feed)
   const list = useMemo(() => visible(s.items, s.admin), [s.items, s.admin]);
   const opts = useMemo(() => filters(list, s.me, s.admin), [list, s.me, s.admin]);
   const [filter, setFilter] = useState('all');
@@ -89,13 +89,33 @@ export function AnnouncementsPage() {
       onSelect={select} onWho={(id, em) => setWho({ id, em })} onPick={(id, el) => setPick(p => p && p.id === id ? null : { id, el })} />
   );
 
+  const onWho = (id, em) => setWho({ id, em });
+  const onPick = (id, el) => setPick(p => p && p.id === id ? null : { id, el });
+  const sheets = (
+    <>
+      {!wide && (
+        <Sheet open={railSheet && !!sel} title="Who has read it" sub={sel ? sel.title : ''} onClose={() => setRailSheet(false)} className="ra-rail-sheet">
+          {sel && <Rail a={sel} s={s} inSheet />}
+        </Sheet>
+      )}
+      <Composer state={s.composer} />
+      <WhoSheet who={who} items={s.items} onClose={() => setWho(null)} />
+      {pick && <Picker pick={pick} items={s.items} onClose={() => setPick(null)} />}
+    </>
+  );
+
+  // Phones and small tablets get their own layout (PhoneView); wider screens the feed with the docked rail. The root
+  // and the sheets stay put either way, so crossing the breakpoint (a tablet turned, a window resized) keeps a draft.
   return (
-    <div className={'rh ra' + (s.admin ? ' is-mgr' : ' is-tech') + (wide ? ' is-wide' : '')} data-no-tc>
+    <div className={'rh ra' + (phone ? ' rap' : '') + (s.admin ? ' is-mgr' : ' is-tech') + (wide ? ' is-wide' : '')} data-no-tc>
+      {phone ? (
+        <PhoneView s={s} list={list} opts={opts} cur={cur} setFilter={setFilter} shown={shown} mine={mine}
+          onSelect={select} onWho={onWho} onPick={onPick} />
+      ) : (<>
       <h1 className="ra-title">Announcements</h1>
-      <PhoneHero list={list} mine={mine} s={s} onReview={id => goTo(id)} />
 
       <AnimatePresence initial={false}>
-        {mine.length > 0 && !phone && (
+        {mine.length > 0 && (
           <m.div key="strip" className="ra-strip" role="status" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={SPRING}>
             <span className="ra-strip-dot" aria-hidden="true" />
             <span className="ra-strip-t"><b>{mine.length}</b> {mine.length === 1 ? 'post needs' : 'posts need'} you to confirm you read {mine.length === 1 ? 'it' : 'them'}</span>
@@ -160,56 +180,279 @@ export function AnnouncementsPage() {
           )}
         </div>
       )}
-
-      {!wide && (
-        <Sheet open={railSheet && !!sel} title="Who has read it" sub={sel ? sel.title : ''} onClose={() => setRailSheet(false)} className="ra-rail-sheet">
-          {sel && <Rail a={sel} s={s} inSheet />}
-        </Sheet>
-      )}
-      <Composer state={s.composer} />
-      <WhoSheet who={who} items={s.items} onClose={() => setWho(null)} />
-      {pick && <Picker pick={pick} items={s.items} onClose={() => setPick(null)} />}
+      </>)}
+      {sheets}
     </div>
   );
 }
 
-// ---------- phones: the blue page header, with what needs you ----------
-// Same blue card as the other phone pages, filled with the post itself rather than a lone number: the next post that
-// needs your confirmation (title, who and when, its tags, how many have confirmed) with Confirm right there; when
-// nothing needs you, the newest post with Read it. Confirming here records the same confirmation as the feed button.
-function PhoneHero({ list, mine, s, onReview }) {
-  const live = list.filter(a => !isExpired(a));
-  const urgent = live.filter(a => a.priority === 'urgent').length;
-  const fresh = live.filter(a => isNew(a, s.lastSeen)).length;
-  const loading = !s.loaded && !list.length;
-  const a = mine[0] || live.slice().sort((x, y) => (y.ts || 0) - (x.ts || 0))[0] || null;
-  const r = a ? railOf(a, s.staff, s.me) : null;
-  const [busy, setBusy] = useState(false);
-  const confirm = () => { setBusy(true); Promise.resolve(act.ack(a.id)).finally(() => { setBusy(false); bump(); }); };
-  const sub = loading ? 'Loading…' : mine.length ? (mine.length === 1 ? '1 post needs you' : mine.length + ' posts need you') : live.length ? 'You’re caught up' : 'No posts yet';
+// ---------- phones and small tablets (up to 1023px): slim header, filter rail, the card deck, the feed ----------
+// Tim's phone spec (Dec 18): no blue header box. A slim header on the page itself (title, a live line with the urgent
+// count, search and the bell), one row of filter pills, then a stacked deck of the posts that still need you to
+// confirm them. The top card is in focus and the rest peek out under it. You confirm by holding the button for about
+// half a second; it stamps "Confirmed", the count goes up, the card flies off and the next one comes forward. Once the
+// deck is empty it fades and the feed slides up. Below it, the rest of the posts as a hairline list with "Seen by".
+// Confirming records the same versioned confirmation as the desktop button (act.ack); the deck reads needsMe.
+const DOT = { all: 'sky', confirm: 'amber', urgent: 'rose', hidden: 'mute' };
+const HOLD_MS = 450;
+const FLY = { duration: 0.34, ease: [0.4, 0, 0.2, 1] };
+function unreadBell() { try { return window.hhNotify && typeof window.hhNotify.unread === 'function' ? window.hhNotify.unread() : 0; } catch (e) { return 0; } }
+const deckKey = a => a.id + ':' + (Math.max(1, +a.version || 1));
+
+function PhoneView({ s, list, opts, cur, setFilter, shown, mine, onSelect, onWho, onPick }) {
+  const reduce = useReducedMotion();
+  const bell = useLegacy(unreadBell);
+  const urgent = list.filter(a => a.priority === 'urgent' && !isExpired(a)).length;
+
+  // held: confirmed here and still showing its stamp; gone: flown off. Keyed by post and version, so a post a manager
+  // asks everyone to confirm again comes back onto the deck.
+  const [held, setHeld] = useState({});
+  const [gone, setGone] = useState({});
+  const want = mine.filter(cur.keep);
+  const deck = list.filter(a => !gone[deckKey(a)] && (held[deckKey(a)] || want.indexOf(a) >= 0));
+  const left = deck.filter(a => !held[deckKey(a)]).length;
+  const feed = shown.filter(a => deck.indexOf(a) < 0);
+
+  const confirm = a => {
+    const k = deckKey(a);
+    setHeld(h => Object.assign({}, h, { [k]: Date.now() }));
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* no haptics */ }
+    Promise.resolve(act.ack(a.id)).then(() => bump(), () => {
+      setHeld(h => { const n = Object.assign({}, h); delete n[k]; return n; });
+      act.snack('Couldn’t save your confirmation. Try again.', { kind: 'error' });
+    });
+    setTimeout(() => setGone(g => Object.assign({}, g, { [k]: true })), reduce ? 350 : 750);
+  };
+
+  const status = s.status === 'live' ? 'Live' : STATUS[s.status];
   return (
-    <PageHero icon="speakerphone" title="Announcements" sub={sub} className="ra-hero" cls="pgx-ann">
-      {loading ? <p className="pgh-sub" role="status">Loading announcements…</p> : a ? (
-        <div className="ra-hx">
-          <small className="ra-hx-k">{mine.length ? 'Confirm you read this' : 'Latest'}</small>
-          <b className="ra-hx-t">{a.title}</b>
-          <span className="ra-hx-by">{a.author || 'Team'} · {when(a.ts)}</span>
-          <div className="pgh-chips">
-            {a.priority === 'urgent' && <span className="pgh-chip red">Urgent</span>}
-            {r && r.total > 0 && <span className="pgh-chip">{r.done} / {r.total} {r.ask ? 'confirmed' : 'seen'}</span>}
-            {mine.length > 1 && <span className="pgh-chip">+{mine.length - 1} more to confirm</span>}
-            {!mine.length && urgent > 0 && a.priority !== 'urgent' && <span className="pgh-chip red">{urgent} urgent</span>}
-            {!mine.length && fresh > 0 && <span className="pgh-chip">{fresh} new</span>}
-          </div>
-          <div className="ra-hx-acts">
-            {mine.length
-              ? <m.button type="button" className="pgh-btn" onClick={confirm} disabled={busy} whileTap={{ scale: 0.97 }} transition={PRESS}><Icon name="check" size={20} /><span>{busy ? 'Confirming…' : 'Confirm & acknowledge'}</span></m.button>
-              : null}
-            <button type="button" className="ra-hx-read" onClick={() => onReview(a.id)}>Read it</button>
-          </div>
+    <>
+      <header className="rap-top">
+        <div className="rap-tl">
+          <h2 className="rap-h">Announcements</h2>
+          <span className={'rap-live is-' + s.status} aria-live="polite">
+            <i className="rap-pulse" aria-hidden="true">
+              {s.status === 'live' && !reduce && <m.i initial={{ scale: 1, opacity: 0.55 }} animate={{ scale: 2.6, opacity: 0 }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut' }} />}
+            </i>
+            <span>{status}{urgent > 0 && <> · <b>{urgent}</b> urgent</>}</span>
+          </span>
         </div>
-      ) : <p className="pgh-sub">Company news will show up here.</p>}
-    </PageHero>
+        <div className="rap-tr">
+          {/* Managers post with the phone's floating + button, which opens the same composer. */}
+          <m.button type="button" className="rap-ib" data-pgh="search" aria-label="Search" whileTap={{ scale: 0.92 }} transition={PRESS}><Icon name="search" size={20} /></m.button>
+          <m.button type="button" className="rap-ib" data-pgh="bell" aria-label={'Notifications' + (bell ? ', ' + bell + ' unread' : '')} whileTap={{ scale: 0.92 }} transition={PRESS}>
+            <Icon name="bell" size={20} />{bell > 0 && <i className="rap-dot" aria-hidden="true" />}
+          </m.button>
+        </div>
+      </header>
+
+      {list.length > 0 && (
+        <div className="rap-filters" role="tablist" aria-label="Show">
+          {opts.map(o => {
+            const on = o.id === cur.id;
+            return (
+              <button key={o.id} type="button" role="tab" aria-selected={on} className={'rap-f' + (on ? ' is-on' : '')} onClick={() => setFilter(o.id)}>
+                {on && <m.span layoutId="rap-f-pill" className="rap-f-pill" transition={SPRING} aria-hidden="true" />}
+                <span className={'rap-f-dot is-' + (DOT[o.id] || 'mute')} aria-hidden="true" />
+                <span>{o.label}</span>
+                <span className="rap-f-n">{o.n}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {s.banner && (
+        <div className="ra-banner rap-banner" role="note">
+          <Icon name="bell" size={18} />
+          <span>Get a notification on this device when something urgent is posted.</span>
+          <button type="button" className="rh-btn is-ghost" onClick={enableNotifications}>Turn on</button>
+          <button type="button" className="rh-icon-btn" aria-label="Dismiss" onClick={dismissBanner}><Icon name="x" size={16} /></button>
+        </div>
+      )}
+
+      {!list.length ? (!s.loaded ? <Skeleton /> : <Empty admin={s.admin} />) : (
+        <>
+          <AnimatePresence initial={false} mode="popLayout">
+            {deck.length > 0 && (
+              <m.section key="deck" className="rap-deck" aria-label="Needs your confirmation" layout="position"
+                initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.22 } }} transition={SPRING}>
+                <div className="rap-deck-head">
+                  <span className="rap-deck-dot" aria-hidden="true" />
+                  <span>{left ? <><b>{left}</b> {left === 1 ? 'needs' : 'need'} your confirmation</> : 'All confirmed'}</span>
+                </div>
+                <div className="rap-stack" style={{ paddingBottom: Math.min(deck.length - 1, 2) * 10 }}>
+                  <AnimatePresence initial={false}>
+                    {deck.slice(0, 3).map((a, i) => (
+                      <DeckCard key={a.id} a={a} depth={i} n={deck.length} s={s} reduce={reduce} heldAt={held[deckKey(a)]}
+                        onConfirm={() => confirm(a)} onSelect={onSelect} onWho={onWho} onPick={onPick} />
+                    ))}
+                  </AnimatePresence>
+                </div>
+              </m.section>
+            )}
+          </AnimatePresence>
+
+          <m.div layout="position" transition={SPRING} className="rap-feed">
+            {feed.length > 0 && deck.length > 0 && <h2 className="rap-group">Everything else</h2>}
+            {!feed.length && !deck.length && (
+              <p className="rap-none">{cur.id === 'confirm' ? 'Nothing to confirm. You’ve read everything that asked.' : cur.id === 'urgent' ? 'No urgent posts right now.' : 'Nothing here.'}</p>
+            )}
+            <AnimatePresence initial={false}>
+              {feed.map((a, i) => <FeedRow key={a.id} a={a} i={i} s={s} onSelect={onSelect} onWho={onWho} onPick={onPick} />)}
+            </AnimatePresence>
+          </m.div>
+        </>
+      )}
+    </>
+  );
+}
+
+// One card of the deck. Only the front card has its content; the ones behind are empty shells that peek out under it.
+function DeckCard({ a, depth, n, s, reduce, heldAt, onConfirm, onSelect, onWho, onPick }) {
+  const front = depth === 0;
+  const r = useMemo(() => railOf(a, s.staff, s.me), [a, s.staff, s.me]);
+  const done = r.done + (heldAt && !ackOf(a, s.me) ? 1 : 0);
+  const [open, setOpen] = useState(false);
+  // In front and on screen for a moment counts as seen.
+  useEffect(() => {
+    if (!front) return undefined;
+    const t = setTimeout(() => { if (document.visibilityState === 'visible') act.seen(a.id); }, SEEN_AFTER);
+    return () => clearTimeout(t);
+  }, [front, a.id]);
+  const urgent = a.priority === 'urgent';
+  return (
+    <m.article className={'rap-card' + (front ? ' is-front' : ' is-back') + (urgent ? ' is-urgent' : '')} data-ra-post={front ? a.id : undefined}
+      aria-hidden={front ? undefined : true} style={{ zIndex: 10 - depth }}
+      initial={{ opacity: 0, scale: 0.9, y: 30 }}
+      animate={{ opacity: 1, scale: 1 - depth * 0.05, y: depth * 10 }}
+      exit={reduce ? { opacity: 0, transition: { duration: 0.15 } } : { opacity: 0, x: 380, rotate: 9, transition: FLY }}
+      transition={SPRING}>
+      {front && (
+        <>
+          <div className="rap-card-top">
+            <span className={'rap-badge' + (urgent ? ' is-urgent' : '')}>{urgent ? 'Urgent · Requires action' : 'Requires action'}</span>
+            {n > 1 && <span className="rap-pos">1 of {n}</span>}
+          </div>
+          <div className="rap-auth">
+            <span className="ra-av" aria-hidden="true">{initials(a.author)}</span>
+            <div className="rap-by"><b>{a.author || 'Team'}</b><small>{when(a.ts)}{a.pinned ? ' · Pinned' : ''}</small></div>
+          </div>
+          <h3 tabIndex={-1}>{a.title}</h3>
+          <p className={'rap-body' + (open ? ' is-open' : '')}>{a.body}</p>
+          {isLong(a.body) && <button type="button" className="rh-btn is-link rap-more" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Show less' : 'Read more'}</button>}
+          <div className="rap-card-mid">
+            <Reactions a={a} expired={false} onWho={onWho} onPick={onPick} />
+            {r.total > 0 && (
+              <button type="button" className="rap-conf" onClick={() => onSelect(a.id, 'rail')} aria-label={done + ' of ' + r.total + ' confirmed. Show who'}>
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <m.b key={done} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={STAMP}>{done}</m.b>
+                </AnimatePresence>
+                <span>/ {r.total} confirmed</span>
+              </button>
+            )}
+          </div>
+          <div className="rap-card-act">
+            <AnimatePresence mode="wait" initial={false}>
+              {heldAt ? (
+                <m.div key="done" className="rap-done" role="status" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={STAMP}>
+                  <m.span className="ra-stamp-ic" initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={Object.assign({ delay: 0.05 }, STAMP)}><Icon name="check" size={16} /></m.span>
+                  <span>Confirmed</span>
+                </m.div>
+              ) : (
+                <m.div key="hold" exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.1 } }}>
+                  <HoldAck onDone={onConfirm} reduce={reduce} />
+                </m.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </>
+      )}
+    </m.article>
+  );
+}
+
+// Press and hold for HOLD_MS: an emerald fill sweeps across (scaleX from the left); let go early and it drains back.
+// A keyboard or screen reader press (a click with no pointer behind it) confirms straight away.
+function HoldAck({ onDone, reduce }) {
+  const [holding, setHolding] = useState(false);
+  const t = useRef(null);
+  const stop = () => { if (t.current) { clearTimeout(t.current); t.current = null; } setHolding(false); };
+  const start = e => {
+    if (e.button > 0) return;
+    stop(); setHolding(true);
+    t.current = setTimeout(() => { t.current = null; setHolding(false); onDone(); }, HOLD_MS);
+  };
+  useEffect(() => () => { if (t.current) clearTimeout(t.current); }, []);
+  const fill = reduce ? { opacity: holding ? 1 : 0 } : { scaleX: holding ? 1 : 0 };
+  return (
+    <m.button type="button" className={'rap-hold' + (holding ? ' is-holding' : '')} aria-label="Hold to confirm you read this"
+      onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+      onClick={e => { if (e.detail === 0) onDone(); }} onContextMenu={e => e.preventDefault()}
+      animate={{ scale: holding ? 0.97 : 1 }} transition={PRESS}>
+      <m.span className={'rap-hold-fill' + (reduce ? ' is-fade' : '')} aria-hidden="true" initial={false} animate={fill}
+        transition={holding ? { duration: HOLD_MS / 1000, ease: 'linear' } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }} />
+      <span className="rap-hold-t"><Icon name="check" size={18} />{holding ? 'Keep holding…' : 'Hold to confirm'}</span>
+    </m.button>
+  );
+}
+
+// One post in the phone feed: who and when, tags, the headline, a short preview (tap to read it all), reactions, and
+// "Seen by X of Y". Tapping the count opens who has read it.
+function FeedRow({ a, i, s, onSelect, onWho, onPick }) {
+  const [open, setOpen] = useState(false);
+  const r = useMemo(() => railOf(a, s.staff, s.me), [a, s.staff, s.me]);
+  const seenN = r.ask ? r.confirmed.length + r.seen.length : r.seen.length;
+  const expired = isExpired(a), pr = a.priority || 'normal', mineAck = a.requireAck ? ackOf(a, s.me) : null;
+  const el = useRef(null);
+  useEffect(() => {
+    const node = el.current; if (!node || typeof IntersectionObserver !== 'function') return undefined;
+    let t = null;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && document.visibilityState === 'visible') { if (!t) t = setTimeout(() => { act.seen(a.id); io.disconnect(); }, SEEN_AFTER); }
+      else if (t) { clearTimeout(t); t = null; }
+    }, { threshold: 0.6 });
+    io.observe(node);
+    return () => { io.disconnect(); if (t) clearTimeout(t); };
+  }, [a.id]);
+  const tap = e => {
+    if (e.target.closest('button, a, input, textarea, select, .ra-picker')) return;
+    setOpen(o => !o); onSelect(a.id);
+  };
+  return (
+    <m.article ref={el} layout="position" data-ra-post={a.id} onClick={tap} tabIndex={0} aria-expanded={open}
+      onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); setOpen(o => !o); onSelect(a.id); } }}
+      className={'rap-row is-' + pr + (expired ? ' is-expired' : '')}
+      initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: Object.assign({ delay: Math.min(i, 6) * 0.03 }, SPRING) }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
+      <header className="rap-row-h">
+        <span className="ra-av is-sm" aria-hidden="true">{initials(a.author)}</span>
+        <div className="rap-by"><b>{a.author || 'Team'}</b><small>{when(a.ts)}{a.editedAt ? ', edited' : ''}</small></div>
+        <div className="rap-tags">
+          {pr !== 'normal' && <span className={'ra-tag is-' + pr}>{PRIORITY[pr]}</span>}
+          {a.pinned && <span className="ra-tag is-pin"><Icon name="pin" size={12} />Pinned</span>}
+          {expired && <span className="ra-tag">Hidden</span>}
+        </div>
+      </header>
+      <h3 tabIndex={-1}>{a.title}</h3>
+      <p className={'rap-prev' + (open ? ' is-open' : '')}>{a.body}</p>
+      <div className="rap-row-f">
+        <Reactions a={a} expired={expired} onWho={onWho} onPick={onPick} />
+        <span className="ra-gap" />
+        {r.total > 0 && (
+          <button type="button" className="rap-seen" onClick={() => onSelect(a.id, 'rail')} aria-label={'Seen by ' + seenN + ' of ' + r.total + (r.ask ? ', ' + r.done + ' confirmed' : '') + '. Show who'}>
+            Seen by <b>{seenN}</b> of {r.total}{r.ask && <> · <b>{r.done}</b> confirmed</>}
+          </button>
+        )}
+      </div>
+      {mineAck && <small className="rap-mine"><Icon name="check" size={13} />You confirmed {stamp(mineAck.ts)}</small>}
+      {s.admin && (
+        <div className="rap-tools">
+          {act.canEdit(a) && <button type="button" className="rh-icon-btn" title="Edit" aria-label="Edit" onClick={() => openComposer(a)}><Icon name="edit" size={17} /></button>}
+          <button type="button" className={'rh-icon-btn' + (a.pinned ? ' is-on' : '')} title={a.pinned ? 'Unpin' : 'Pin to top'} aria-label={a.pinned ? 'Unpin' : 'Pin to top'} aria-pressed={!!a.pinned} onClick={() => act.pin(a.id)}><Icon name="pin" size={17} /></button>
+          <button type="button" className="rh-icon-btn is-danger" title="Delete" aria-label="Delete" onClick={() => act.remove(a.id)}><Icon name="trash" size={17} /></button>
+        </div>
+      )}
+    </m.article>
   );
 }
 
