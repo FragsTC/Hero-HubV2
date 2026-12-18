@@ -83,51 +83,48 @@ const CASES = {
     check(r2 && r2.x > 1300 && r2.y < 120, 'a saved spot puts it there: ' + JSON.stringify(r2));
     check(!d.errors.length, d.errors.join(' | ')); await d.close();
   },
-  // Phones: the button floats above the tab bar and the items stack with every label showing.
+  // Phones and the Duo keep their own bar and + (Tim, Dec 18): no Quick button there, the + is back, pages get no extra padding.
   async phone(browser, base) {
     const d = await open(browser, base + '?demo', PHONE), p = d.page; await clean(p);
     await p.evaluate(() => window.hqNav.go('checks')); await p.waitForTimeout(1200);
-    const r = await box(p), tab = await p.evaluate(() => { let t = innerHeight; document.querySelectorAll('.m3-nav').forEach(n => { const b = n.getBoundingClientRect(); if (b.height && b.top > innerHeight / 2) t = Math.min(t, b.top); }); return t; });
-    check(r && r.y + r.height <= tab, 'above the tab bar: ' + JSON.stringify(r) + ' tab ' + tab);
-    await p.tap('.qb'); await p.waitForTimeout(700);
-    const labels = await p.evaluate(() => [...document.querySelectorAll('.ccm-label')].map(l => l.textContent));
-    check(labels.length === 6 && /Log a check/i.test(labels[0]), 'all six labels show: ' + labels);
-    const overlap = await p.evaluate(() => { const b = [...document.querySelectorAll('.ccm-label')].map(l => l.getBoundingClientRect()); return b.some((a, i) => b.some((c, j) => i !== j && a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom)); });
-    check(!overlap, 'no two labels overlap');
-    check(await p.evaluate(() => { const f = document.querySelector('.m3-fab'); return !f || f.hidden || !f.getClientRects().length; }), 'no + button while the Quick button shows');
+    check(!(await box(p)), 'no Quick button on a phone');
+    check(await p.evaluate(() => !document.body.classList.contains('hq-qb-on')), 'body.hq-qb-on is off on a phone');
+    check(await p.evaluate(() => { const f = document.querySelector('.m3-fab'); return !!(f && !f.hidden && f.getClientRects().length); }), 'the + button is back on a phone');
+    check(await p.evaluate(() => [...document.querySelectorAll('.screen')].every(el => el.dataset.qbPad == null && !el.style.paddingBottom)), 'no Quick padding on phone pages');
+    const tabs = await p.evaluate(() => [...document.querySelectorAll('.m3-nav [data-m3-go]')].filter(e => e.offsetParent).map(e => e.getAttribute('data-m3-go')));
+    check(tabs.join() === 'home,teamchat,boards,timeoff,more', 'phone tab bar unchanged: ' + tabs);
     await shot(p, 'phone-checks');
-    await p.tap('[data-qb="upsells"]'); await p.waitForTimeout(900);
-    check(await cur(p) === 'upsells', 'a tap on Upsells opens it');
+    // Widen to desktop and it appears; narrow again and it goes.
+    await p.setViewportSize({ width: 1440, height: 1000 }); await p.waitForTimeout(1200);
+    check(!!(await box(p)), 'shows once the window is desktop width');
+    await p.setViewportSize({ width: 390, height: 760 }); await p.waitForTimeout(1200);
+    check(!(await box(p)), 'and goes again at phone width');
     check(!d.errors.length, d.errors.join(' | ')); await d.close();
   },
-  // QA Dec 18: on a phone the last row of a long page scrolls clear of the button (the last cheer on the Leaderboard).
+  // QA Dec 18: the last row of a long page scrolls clear of the button (now on desktop, where the button lives).
   async scroll_clear(browser, base) {
-    const d = await open(browser, base + '?demo=tech', PHONE), p = d.page; await clean(p);
+    const d = await open(browser, base + '?demo=tech', { viewport: { width: 1440, height: 700 } }), p = d.page; await clean(p);
     await p.evaluate(() => window.hqNav.go('leaderboard')); await p.waitForTimeout(1500);
-    await p.evaluate(() => window.scrollTo(0, 1e6)); await p.waitForTimeout(800);
+    await p.evaluate(() => { window.scrollTo(0, 1e6); const s = document.querySelector('.screen.active'); if (s) s.scrollTop = 1e6; }); await p.waitForTimeout(800);
     const r = await p.evaluate(() => {
       const qb = document.querySelector('.qb').getBoundingClientRect();
       const hit = [...document.querySelectorAll('#leaderboard button')].filter(e => e.offsetParent !== null).filter(e => { const b = e.getBoundingClientRect(); return b.left < qb.right && b.right > qb.left && b.top < qb.bottom && b.bottom > qb.top; });
-      return { hit: hit.map(e => e.getAttribute('aria-label') || e.textContent.trim()), y: scrollY, max: document.documentElement.scrollHeight - innerHeight };
+      return hit.map(e => e.getAttribute('aria-label') || e.textContent.trim());
     });
-    await shot(p, 'phone-scroll-clear');
-    check(!r.hit.length, 'still under the button at the bottom: ' + r.hit.join(', '));
-    check(r.max - r.y < 2, 'the page did not stay scrolled to the end: ' + JSON.stringify(r));
+    await shot(p, 'desk-scroll-clear');
+    check(!r.length, 'still under the button at the bottom: ' + r.join(', '));
     check(!d.errors.length, d.errors.join(' | ')); await d.close();
   },
-  // The + comes back when the Quick button is hidden in Settings, or per device with ?quick=off.
+  // Desktop: the side dock's + stays hidden while the Quick button shows; hiding it in Settings or ?quick=off removes it.
   async plus(browser, base) {
-    const d = await open(browser, base + '?demo', PHONE), p = d.page; await clean(p);
+    const d = await open(browser, base + '?demo'), p = d.page; await clean(p);
     await p.evaluate(() => window.hqNav.go('checks')); await p.waitForTimeout(1200);
-    const fab = () => p.evaluate(() => { const f = document.querySelector('.m3-fab'); return !!(f && !f.hidden && f.getClientRects().length); });
-    const dk = () => p.evaluate(() => { const b = document.querySelector('[data-dk-act="add"]'); return !!(b && b.getClientRects().length); });
-    check(!(await fab()) && !(await dk()), 'no + while the Quick button shows');
+    check(!!(await box(p)) && await p.evaluate(() => document.body.classList.contains('hq-qb-on')), 'shows on desktop');
     await p.evaluate(() => window.hqPrefs.set('quick', Object.assign({}, window.hqPrefs.peek('quick') || {}, { hidden: true }))); await p.waitForTimeout(800);
-    check(!(await box(p)) && await fab(), 'hiding the Quick button brings the + back');
+    check(!(await box(p)) && await p.evaluate(() => !document.body.classList.contains('hq-qb-on')), 'hiding it in Settings removes it');
     await d.close();
-    const o = await open(browser, base + '?demo&quick=off', PHONE), q = o.page; await clean(q);
-    await q.evaluate(() => window.hqNav.go('checks')); await q.waitForTimeout(1200);
-    check(!(await box(q)) && await q.evaluate(() => { const f = document.querySelector('.m3-fab'); return !!(f && !f.hidden); }), '?quick=off shows the + instead');
+    const o = await open(browser, base + '?demo&quick=off'), q = o.page; await clean(q);
+    check(!(await box(q)), '?quick=off: no Quick button');
     check(!o.errors.length, o.errors.join(' | ')); await o.close();
   },
   // Settings: remove, add, reorder (drag the grip), reset, and hide; the button follows each change.

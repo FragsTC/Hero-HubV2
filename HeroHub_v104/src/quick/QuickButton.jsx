@@ -1,4 +1,4 @@
-// The Quick button: one round button that floats over every page, on desktop and phones. Drag it anywhere: when it is
+// The Quick button: one round button that floats over every page on desktop (phones and the Duo keep their + button). Drag it anywhere: when it is
 // let go it settles against the nearer side, at that height, and stays there for this person (saved in their
 // settings). Tap it and one arc fans out toward the middle of the screen: the open page's main action first (blue),
 // then the person's pages, always in the same spots. Picking one goes there and closes the arc; Escape or a tap
@@ -112,8 +112,20 @@ function Handle({ q, onMoved }) {
   );
 }
 
+// Desktop only (Tim, Dec 18): phones and the Duo keep their own bar and + button exactly as they were. The desktop
+// layout is body.hh-desktop-ui (js/layout.js); the Duo's side dock is body.hq-side. Both change on resize.
+function deskNow() { const b = document.body; return b.classList.contains('hh-desktop-ui') && !b.classList.contains('hq-side'); }
+function useDesktop() {
+  return useSyncExternalStore(cb => {
+    const mo = new MutationObserver(cb);
+    mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    return () => mo.disconnect();
+  }, deskNow);
+}
+
 export function QuickButton() {
   const { signedIn } = useAuth();
+  const desk = useDesktop();
   const [saved, ready] = usePref();
   const [local, setLocal] = useState(null);   // where it was just dropped, until the save comes back
   const [open, setOpen] = useState(false);
@@ -122,7 +134,7 @@ export function QuickButton() {
   useEffect(() => { if (local && saved.side === local.side && saved.y === local.y) setLocal(null); }, [saved.side, saved.y]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setOpen(false); }, [cur]);
 
-  const on = signedIn && ready && !q.hidden;
+  const on = signedIn && ready && !q.hidden && desk;
   useEffect(() => {
     // The old + button (js/m3.js) and the side dock's + step aside while this shows (quick.css, paintFab).
     const paint = () => { try { if (window.hhFabPaint) window.hhFabPaint(); } catch (e) { /* m3 not loaded */ } };
