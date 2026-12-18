@@ -234,7 +234,7 @@ function Goal({ month, goal, mgr, onEdit, teamSold }) {
       <div className="ru-goal-side is-l">
         <div className="ru-goal-n"><Ticker value={Math.round(sold)} format={n => money(Math.round(n))} className="ru-goal-sold" /><span>of {money(target)}</span></div>
       </div>
-      <GlowRing percent={sold / target} size={148} stroke={10} label={money(Math.round(sold)) + ' of a ' + money(target) + ' goal'}><b>{pct}%</b></GlowRing>
+      <GlowRing percent={sold / target} size={188} stroke={12} label={money(Math.round(sold)) + ' of a ' + money(target) + ' goal'}><b>{pct}%</b></GlowRing>
       <div className="ru-goal-side is-r">
         <span className="ru-goal-st">{state}</span>
         <small>{when}</small>
@@ -254,7 +254,11 @@ function Summary({ mgr, earn, sold, nAppr, nWait, prods }) {
           {Math.round(RATE * 100)}% approved{prods ? ' + products' : ''}
         </span>
       </div>
-      <Strip mgr={mgr} sold={sold} nAppr={nAppr} nWait={nWait} />
+      <dl className="ru-stats">
+        <div><dt>Sold</dt><dd>{money(sold)}</dd></div>
+        <div className="is-ok"><dt>Approved</dt><dd>{nAppr}</dd></div>
+        <div className={nWait ? 'is-wait' : ''} title={mgr ? 'From the team, all months' : 'Yours, all months'}><dt>Waiting</dt><dd>{nWait}</dd></div>
+      </dl>
     </section>
   );
 }

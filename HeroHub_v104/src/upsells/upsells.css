@@ -120,13 +120,33 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
   .ru-goal-side.is-l .ru-goal-n { align-items: flex-end; }
   .ru-goal-side.is-r { align-self: center; }
 }
-.ru-goal.is-wait { min-height: 148px; }
+.ru-goal.is-wait { min-height: 188px; }
+/* Laptops and tablets: the commission and goal cells fill the band's height (the bubbles set it). */
+@media (min-width: 768px) {
+  .ru-sum { gap: 8px; }
+  .ru-sum .ru-big { font-size: 56px; }
+  .ru-sum .ru-badge { font-size: 13px; padding: 4px 12px; }
+  .ru-sum .ru-lbl, .ru-goalc > .ru-lbl { font-size: 15px; }
+  .ru-goalc > .ru-lbl .ru-link { font-size: 15px; }
+  .ru-goal { flex: 1; margin-top: 0; }
+  .ru-goal-sold { font-size: 34px; }
+  .ru-goal-n > span:not(.ru-goal-sold) { font-size: 17px; }
+  .ru-goal-st { font-size: 20px; }
+  .ru-goal-side.is-r small { font-size: 15px; }
+  .ru-gring .ru-ring-mid b { font-size: 42px; }
+}
+.ru-stats { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin: auto 0 0; padding-top: 18px; border-top: 1px solid var(--ru-line); }
+.ru-stats > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ru-stats dt { font-size: 14px; font-weight: 500; color: var(--ru-mute); }
+.ru-stats dd { margin: 0; font-size: clamp(22px, 2vw, 30px); white-space: nowrap; font-weight: 800; letter-spacing: -.025em; color: var(--ru-text); }
+.ru-stats > .is-ok dd { color: var(--ru-ok); }
+.ru-stats > .is-wait dd { color: var(--ru-amber-t); }
 .ru-goal.is-none { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: 13.5px; color: var(--ru-mute); }
 .ru-goal-note { margin: 0; font-size: 13px; color: var(--ru-mute); }
 .ru-goal-n { display: flex; flex-direction: column; gap: 2px; }
 .ru-goal-sold { font-size: 26px; line-height: 1.1; font-weight: 800; letter-spacing: -.03em; color: var(--ru-text); }
 .ru-goal-n > span:not(.ru-goal-sold) { font-size: 14.5px; font-weight: 600; color: var(--ru-mute); }
-.ru-goal-st { font-size: 16px; font-weight: 700; color: var(--ru-amber-t); }
+.ru-goal-st { font-size: 16px; font-weight: 700; color: var(--ru-amber-t); white-space: nowrap; }
 .ru-goal-side.is-r small { font-size: 13px; color: var(--ru-mute); }
 .ru-goal.is-hit .ru-goal-st { color: var(--ru-ok); }
 
