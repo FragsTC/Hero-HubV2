@@ -171,9 +171,8 @@ function ByType({ appr, month, mgr, picked, onPick }) {
   const reduce = useReducedMotion();
   const list = byType(appr);
   if (!list.length) return <Empty title={'Nothing approved in ' + monthName(month) + ' yet'} text={mgr ? 'Approved upsells show here by service.' : 'Once a manager approves your upsells, they show here by service.'} />;
-  const tot = sum(list, t => t.amt) || 1, mx = list[0].amt || 1, now = month === monthKey(new Date());
+  const tot = sum(list, t => t.amt) || 1, mx = list[0].amt || 1;
   const shown = all ? list : list.slice(0, TYPE_BUBBLES), more = list.length - TYPE_BUBBLES;
-  const top = list[0], pct = Math.round((top.amt / tot) * 100);
   return (
     <>
       <m.div className="ru-bubbles" role="group" aria-label="Approved dollars by service. Pick one to filter the list." initial="hidden" animate="show"
@@ -190,6 +189,7 @@ function ByType({ appr, month, mgr, picked, onPick }) {
               <b>{share}%</b>
               <span>{t.name}</span>
               <em>{kMoney(t.amt)}</em>
+              <span className="ru-tip" role="presentation" aria-hidden="true">{on ? 'Click to show every upsell' : 'Click to see these ' + plural(t.n, 'upsell')}</span>
             </m.button>
           );
         })}
@@ -199,7 +199,6 @@ function ByType({ appr, month, mgr, picked, onPick }) {
           </button>
         )}
       </m.div>
-      {(list.length > 1 || appr.length > 1) && <p className="ru-note">{top.name} is {pct >= 100 ? 'all' : pct + '%'} of {longMonth(month)}{now ? ' so far' : ''}. Tap a bubble to see just those upsells.</p>}
     </>
   );
 }

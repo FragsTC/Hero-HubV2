@@ -3,7 +3,7 @@
    the light theme. Only transform, opacity and SVG stroke animate (Motion, in UpsellsPage.jsx). No looping animation. */
 #hq-up-root { width: 100%; }
 .ru {
-  --ru-bg: #090d14; --ru-raise: rgba(255, 255, 255, .03); --ru-chip: rgba(255, 255, 255, .04); --ru-line: rgba(255, 255, 255, .10); --ru-line-2: rgba(255, 255, 255, .16);
+  --ru-bg: transparent; --ru-raise: rgba(255, 255, 255, .03); --ru-chip: rgba(255, 255, 255, .04); --ru-line: rgba(255, 255, 255, .10); --ru-line-2: rgba(255, 255, 255, .16);
   --ru-text: #f4f4f5; --ru-text-2: #d4d4d8; --ru-mute: #a1a1aa; --ru-dim: #8b8b95;
   --ru-amber: #f59e0b; --ru-amber-t: #fcd34d; --ru-amber-soft: rgba(245, 158, 11, .10);
   --ru-sky: #38bdf8; --ru-sky-fill: #0ea5e9; --ru-sky-hover: #38bdf8; --ru-sky-t: #bae6fd; --ru-sky-soft: rgba(56, 189, 248, .14);
@@ -12,7 +12,7 @@
   color: var(--ru-text); font-variant-numeric: tabular-nums;
 }
 html:not([data-theme="dark"]) .ru {
-  --ru-bg: #ffffff; --ru-raise: #f7f9fc; --ru-chip: rgba(17, 28, 45, .035); --ru-line: rgba(17, 28, 45, .10); --ru-line-2: rgba(17, 28, 45, .18);
+  --ru-bg: transparent; --ru-raise: #f7f9fc; --ru-chip: rgba(17, 28, 45, .035); --ru-line: rgba(17, 28, 45, .10); --ru-line-2: rgba(17, 28, 45, .18);
   --ru-text: #111c2d; --ru-text-2: #33414f; --ru-mute: #56606b; --ru-dim: #616b76;
   --ru-amber: #d97706; --ru-amber-t: #92400e; --ru-amber-soft: rgba(217, 119, 6, .10);
   --ru-sky: #0284c7; --ru-sky-fill: #0284c7; --ru-sky-hover: #0369a1; --ru-sky-t: #075985; --ru-sky-soft: rgba(2, 132, 199, .10);
@@ -128,6 +128,15 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 .ru-bub b { font-size: 18px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
 .ru-bub span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; font-size: 11.5px; font-weight: 600; line-height: 1.2; color: var(--ru-text-2); }
 .ru-bub em { margin-top: 1px; font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--ru-amber-t); }
+.ru-bub { position: relative; }
+/* Hover hint over a bubble (replaces the line of text under them). Fades and rises with transform and opacity only. */
+.ru-tip { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 5; display: block !important; -webkit-line-clamp: unset !important; max-width: none !important;
+  padding: 6px 10px; border-radius: 6px; background: var(--ru-thumb); color: var(--ru-thumb-t) !important; font: 600 12.5px/1.2 var(--m-font) !important; white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35); overflow: visible !important; pointer-events: none; opacity: 0; transform: translate(-50%, 4px); transition: opacity .12s ease, transform .12s ease; }
+.ru-tip::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--ru-thumb); }
+@media (hover: hover) { .ru-bub:hover .ru-tip { opacity: 1; transform: translate(-50%, 0); transition: opacity .15s ease .15s, transform .15s ease .15s; } }
+.ru-bub:focus-visible .ru-tip { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .ru-tip { transition: opacity .12s ease !important; transform: translate(-50%, 0) !important; } }
 .ru-bub.is-lead { border-color: color-mix(in srgb, var(--ru-amber) 55%, transparent); background: var(--ru-amber-soft); }
 .ru-bub:hover { border-color: color-mix(in srgb, var(--ru-sky) 60%, transparent); }
 .ru-bub.is-on { border-color: var(--ru-sky); background: var(--ru-sky-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ru-sky) 22%, transparent); }
