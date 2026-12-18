@@ -17,7 +17,7 @@
 import { PageHero } from '../chrome/PageHero.jsx';
 import { useLegacy } from '../chrome/store.js';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, useReducedMotion } from 'motion/react';
+import { AnimatePresence, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useAuth } from '../shell/AuthContext.jsx';
 import { on } from '../lib/events.js';
@@ -282,6 +282,46 @@ function squarify(items, x, y, w, h) {
   if (row.length) lay(row);
   return out;
 }
+// Tiles grow in from their top-left corner, biggest first.
+const tileIn = { hidden: { opacity: 0, scale: 0.9 }, show: { opacity: 1, scale: 1 } };
+const TILE_MORPH = { type: 'spring', stiffness: 260, damping: 30 };
+// Mouse only: a tile tips a few degrees toward the cursor, a soft light follows it, the tile lifts and the others fade
+// back (CSS). Transform and opacity only.
+function useFinePointer() {
+  const q = '(hover: hover) and (pointer: fine)';
+  const [fine, setFine] = useState(() => typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(q).matches : false);
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const mq = window.matchMedia(q), f = () => setFine(mq.matches);
+    mq.addEventListener('change', f); return () => mq.removeEventListener('change', f);
+  }, []);
+  return fine;
+}
+function Tile({ className, style, children, tip, big, onClick, ...rest }) {
+  const reduce = useReducedMotion(), fine = useFinePointer(), live = fine && !reduce;
+  const px = useMotionValue(0.5), py = useMotionValue(0.5), sx = useMotionValue(0), sy = useMotionValue(0), glow = useMotionValue(0);
+  const deg = big ? 3 : 6, soft = { stiffness: 300, damping: 28, mass: 0.6 };
+  const rotateX = useSpring(useTransform(py, [0, 1], [deg, -deg]), soft);
+  const rotateY = useSpring(useTransform(px, [0, 1], [-deg, deg]), soft);
+  const sheen = useSpring(glow, { stiffness: 200, damping: 30 });
+  const move = e => {
+    if (!live) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    px.set((e.clientX - r.left) / r.width); py.set((e.clientY - r.top) / r.height);
+    sx.set(e.clientX - r.left - 130); sy.set(e.clientY - r.top - 130); glow.set(1);
+  };
+  const leave = () => { px.set(0.5); py.set(0.5); glow.set(0); };
+  return (
+    <m.button type="button" layout variants={tileIn} transition={{ ...SPRING, layout: TILE_MORPH }} className={className} style={{ ...style, transformOrigin: '0 0' }}
+      onPointerMove={move} onPointerLeave={leave} onClick={onClick} whileHover={live ? { y: -4, scale: 1.015 } : undefined} whileTap={reduce ? undefined : { scale: 0.97 }} {...rest}>
+      <m.span className="ru-tile-in" style={live ? { rotateX, rotateY, transformPerspective: 700 } : undefined}>
+        {live && <m.span className="ru-sheen" aria-hidden="true" style={{ x: sx, y: sy, opacity: sheen }} />}
+        <m.span className="ru-tile-txt" layout="position" transition={TILE_MORPH}>{children}</m.span>
+      </m.span>
+      {tip}
+    </m.button>
+  );
+}
 function ByType({ appr, month, mgr, picked, onPick }) {
   const [all, setAll] = useState(false);
   const reduce = useReducedMotion();
@@ -294,35 +334,32 @@ function ByType({ appr, month, mgr, picked, onPick }) {
   // Laid out on a 160 x 100 box (about the shape of the cell), then placed with percentages so it stretches.
   const tiles = squarify(items, 0, 0, 160, 100);
   return (
-    <m.div className="ru-tiles" role="group" aria-label="Approved dollars by service. Pick one to filter the list." initial="hidden" animate="show"
-      transition={{ staggerChildren: reduce ? 0 : 0.025 }}>
+    <m.div key={month} className="ru-tiles" role="group" aria-label="Approved dollars by service. Pick one to filter the list." initial="hidden" animate="show"
+      transition={{ staggerChildren: reduce ? 0 : 0.05 }}>
       {tiles.map((b, i) => {
         const pos = { left: (b.x / 160) * 100 + '%', top: b.y + '%', width: (b.w / 160) * 100 + '%', height: b.h + '%' };
         const area = (b.w * b.h) / 16000, size = area > 0.12 ? ' is-l' : area > 0.06 ? '' : area > 0.03 ? ' is-s' : ' is-xs';
         if (b.more) {
           const amt = sum(b.more, o => o.amt);
           return (
-            <m.button key="more" type="button" variants={bubbleIn} transition={SPRING} className={'ru-tile is-more' + size} style={pos} onClick={() => setAll(true)}
+            <Tile key="__more" className={'ru-tile is-more' + size} style={pos} onClick={() => setAll(true)}
               aria-label={'Show ' + plural(b.more.length, 'more service') + ', ' + money(amt)}>
-              <span className="ru-tile-in"><b>+{b.more.length} more</b><em>{kMoney(amt)}</em></span>
-            </m.button>
+              <b>+{b.more.length} more</b><em>{kMoney(amt)}</em>
+            </Tile>
           );
         }
         const t = b.t, on = picked === t.name, share = Math.round((t.amt / tot) * 100);
         return (
-          <m.button key={t.name} type="button" variants={bubbleIn} transition={SPRING}
+          <Tile key={t.name} big={size === ' is-l'}
             className={'ru-tile' + (i === 0 ? ' is-lead' : '') + (on ? ' is-on' : '') + (picked && !on ? ' is-dim' : '') + size}
             style={pos} onClick={() => onPick(on ? null : t.name)} aria-pressed={on}
-            whileTap={reduce ? undefined : { scale: 0.97 }}
             aria-label={svcTitle(t.name) + ', ' + money(t.amt) + ', ' + share + '% of approved, ' + plural(t.n, 'upsell') + (on ? '. Showing only these; tap to clear.' : '. Tap to filter the list.')}
-            title={svcTitle(t.name) + ', ' + plural(t.n, 'upsell') + ', ' + money(t.amt)} data-ru-bub={t.name}>
-            <span className="ru-tile-in">
-              <b>{share}%</b>
-              <span>{svcTitle(t.name)}</span>
-              <em>{kMoney(t.amt)}</em>
-            </span>
-            <span className="ru-tip" role="presentation" aria-hidden="true">{on ? 'Click to show every upsell' : 'Click to see these ' + plural(t.n, 'upsell')}</span>
-          </m.button>
+            title={svcTitle(t.name) + ', ' + plural(t.n, 'upsell') + ', ' + money(t.amt)} data-ru-bub={t.name}
+            tip={<span className="ru-tip" role="presentation" aria-hidden="true">{on ? 'Click to show every upsell' : 'Click to see these ' + plural(t.n, 'upsell')}</span>}>
+            <Ticker value={share} format={n => Math.round(n) + '%'} className="ru-tile-pct" />
+            <span>{svcTitle(t.name)}</span>
+            <em>{kMoney(t.amt)}</em>
+          </Tile>
         );
       })}
       {all && list.length > TYPE_BUBBLES && <button type="button" className="ru-link ru-tiles-less" onClick={() => setAll(false)}>Show top {TYPE_BUBBLES}</button>}
