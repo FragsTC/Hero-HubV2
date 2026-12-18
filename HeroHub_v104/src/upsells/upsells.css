@@ -21,7 +21,7 @@ html:not([data-theme="dark"]) .ru {
 }
 /* Full-bleed: the deck takes the screen's width (the old 1200px column was for cards), and the old top bar steps aside
    because the ribbon carries the title, the month and Log. */
-@media (min-width: 1024px) { #upsells:has(#hq-up-root [data-ru-page]) > .tool-body { max-width: 1600px; } }
+@media (min-width: 1024px) { #upsells:has(#hq-up-root [data-ru-page]) > .tool-body { max-width: none; } }
 #upsells:has(#hq-up-root [data-ru-page]) > .tool-topbar { display: none !important; }
 /* On wide screens the top bar borrows the page's Log button (#m-crumb-actions); the ribbon has its own. */
 body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-up-root [data-ru-page]) #m-crumb-actions .up-log-top { display: none !important; }
@@ -178,21 +178,11 @@ html:not([data-theme="dark"]) .ru-gring-arc { filter: drop-shadow(0 0 4px rgba(1
 .ru-tile { position: absolute; box-sizing: border-box; padding: 2px; border: 0; background: none; color: var(--ru-text); font: inherit; text-align: left; cursor: pointer; }
 .ru-tile-in { position: absolute; inset: 2px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 12px 14px; overflow: hidden;
   border-radius: 8px; border: 1px solid var(--ru-line-2); background: var(--ru-chip); transition: border-color .15s, background-color .15s, opacity .15s; }
+.ru-tile-in { container-type: size; }
 .ru-tile-txt { position: relative; display: flex; flex-direction: column; gap: 2px; }
 .ru-tile-in .ru-tile-pct, .ru-tile-in b { font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
 .ru-tile-txt > span:not(.ru-tile-pct) { font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--ru-text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ru-tile-in em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--ru-amber-t); }
-.ru-tile.is-l .ru-tile-in { padding: 16px 18px; }
-.ru-tile.is-l .ru-tile-in .ru-tile-pct, .ru-tile.is-l .ru-tile-in b { font-size: 40px; }
-.ru-tile.is-l .ru-tile-txt > span:not(.ru-tile-pct) { font-size: 16px; }
-.ru-tile.is-l .ru-tile-in em { font-size: 16px; }
-.ru-tile.is-s .ru-tile-in { padding: 8px 10px; }
-.ru-tile.is-s .ru-tile-in .ru-tile-pct, .ru-tile.is-s .ru-tile-in b { font-size: 17px; }
-.ru-tile.is-s .ru-tile-txt > span:not(.ru-tile-pct), .ru-tile.is-s .ru-tile-in em { font-size: 11.5px; }
-.ru-tile.is-xs .ru-tile-in { padding: 6px 8px; }
-.ru-tile.is-xs .ru-tile-in .ru-tile-pct, .ru-tile.is-xs .ru-tile-in b { font-size: 14px; }
-.ru-tile.is-xs .ru-tile-txt > span:not(.ru-tile-pct) { font-size: 11px; -webkit-line-clamp: 1; }
-.ru-tile.is-xs .ru-tile-in em { display: none; }
 .ru-tile.is-lead .ru-tile-in { border-color: color-mix(in srgb, var(--ru-amber) 55%, transparent); background: var(--ru-amber-soft); }
 .ru-tile:hover .ru-tile-in { border-color: color-mix(in srgb, var(--ru-sky) 60%, transparent); }
 .ru-tile.is-on .ru-tile-in { border-color: var(--ru-sky); background: var(--ru-sky-soft); box-shadow: inset 0 0 0 1px var(--ru-sky); }
@@ -437,3 +427,62 @@ html:not([data-theme="dark"]) .ru-tile::before { box-shadow: 0 12px 26px rgba(15
 .ru-goal-sheet .rc-field.is-bad input { border-color: var(--rh-bad); }
 .ru-copy-sheet textarea { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; white-space: pre; }
 @media (prefers-reduced-motion: reduce) { .ru-p { transition: none; } }
+
+/* Tile text follows each tile's own size (container units), so a thin tile never clips its % and the type grows with
+   the window. Placed last so it wins over the size classes above. */
+.ru-tile .ru-tile-in .ru-tile-pct { font-size: clamp(14px, min(26cqh, 22cqw), 64px); }
+.ru-tile .ru-tile-txt > span:not(.ru-tile-pct) { font-size: clamp(11px, min(9cqh, 8cqw), 20px); }
+.ru-tile .ru-tile-in em { font-size: clamp(11px, min(9cqh, 8cqw), 20px); }
+@container (max-height: 74px) { .ru-tile-txt > span:not(.ru-tile-pct), .ru-tile-txt > em { display: none; } }
+@container (max-width: 64px) { .ru-tile-txt > span:not(.ru-tile-pct) { display: none; } }
+
+/* Wide and ultrawide windows: the deck fills the width (no 1600px cap) and scales up in two steps. */
+@media (min-width: 1900px) {
+  .ru-deck { grid-template-columns: minmax(0, 1.05fr) minmax(0, .8fr) minmax(400px, 460px); }
+  .ru-sum, .ru-sell { padding: 28px 32px; }
+  .ru-head.is-band, .ru-item { padding-left: 32px; padding-right: 32px; }
+  .ru-pay { padding: 24px 32px 28px; }
+  .ru-sum > .ru-lbl { font-size: 17px; }
+  .ru-sum .ru-big { font-size: 72px; }
+  .ru-sum .ru-rate { font-size: 19px; }
+  .ru-ledger dd { font-size: 40px; }
+  .ru-ledger dt { font-size: 15px; }
+  .ru-goal .ru-gring { width: 190px !important; height: 190px !important; }
+  .ru-goal .ru-gring svg { width: 100%; height: 100%; }
+  .ru-goal .ru-gring .ru-ring-mid b { font-size: 44px; }
+  .ru-goal-sold { font-size: 44px; }
+  .ru-goal-n > span:not(.ru-goal-sold) { font-size: 21px; }
+  .ru-goal-st { font-size: 19px; }
+  .ru-tiles { height: clamp(460px, 30vw, 620px); }
+  .ru-head h2, .ru-sell .ru-lbl { font-size: 16px; }
+  .ru-item-h b { font-size: 16px; }
+  .ru-item-t small { font-size: 14px; }
+  .ru-st { font-size: 12px; }
+  .ru-item-amt b { font-size: 17px; }
+  .ru-item-amt small { font-size: 14px; }
+  .ru-pay-t b, .ru-pay-n b { font-size: 16px; }
+  .ru-pay-t small, .ru-pay-n small { font-size: 13.5px; }
+  .ru-pay-row .rh-avatar { width: 42px; height: 42px; }
+  .ru-pay-row .ru-ring { width: 52px !important; height: 52px !important; }
+  .ru-pay-row .ru-ring svg { width: 52px; height: 52px; }
+  .ru-pay-row .ru-ring-mid b { font-size: 12.5px; }
+  .ru-ribbon .ru-title { font-size: 28px; }
+}
+@media (min-width: 2400px) {
+  .ru-deck { grid-template-columns: minmax(0, 1.05fr) minmax(0, .85fr) minmax(460px, 540px); }
+  .ru-sum, .ru-sell { padding: 34px 40px; }
+  .ru-head.is-band, .ru-item { padding-left: 40px; padding-right: 40px; }
+  .ru-pay { padding: 28px 40px 32px; }
+  .ru-sum .ru-big { font-size: 88px; }
+  .ru-sum .ru-rate { font-size: 21px; }
+  .ru-ledger dd { font-size: 48px; }
+  .ru-goal .ru-gring { width: 230px !important; height: 230px !important; }
+  .ru-goal .ru-gring .ru-ring-mid b { font-size: 54px; }
+  .ru-goal-sold { font-size: 54px; }
+  .ru-tiles { height: clamp(560px, 30vw, 760px); }
+  .ru-item-h b { font-size: 18px; }
+  .ru-item-t small { font-size: 15px; }
+  .ru-item-amt b { font-size: 19px; }
+  .ru-pay-t b, .ru-pay-n b { font-size: 18px; }
+  .ru-pay-t small, .ru-pay-n small { font-size: 15px; }
+}
