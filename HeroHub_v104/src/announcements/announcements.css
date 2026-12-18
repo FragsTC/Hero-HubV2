@@ -52,7 +52,7 @@ html[data-theme="dark"] .ra-strip { -webkit-backdrop-filter: blur(8px); backdrop
 .ra-top { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 14px; padding: 18px 24px; border-bottom: 1px solid var(--ra-line); }
 .ra-top-l { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }
 .ra .ra-h { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.015em; color: var(--ra-text); }
-.ra-live { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
+.ra-live { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap;
   border: 1px solid var(--ra-line); background: var(--ra-fill); color: var(--ra-text-3); }
 .ra-live i { width: 6px; height: 6px; border-radius: 50%; background: var(--ra-amber); }
 .ra-live.is-live { border-color: var(--ra-em-line); background: var(--ra-em-soft); color: var(--ra-em-text); }
@@ -142,14 +142,14 @@ html[data-theme="dark"] .ra-strip { -webkit-backdrop-filter: blur(8px); backdrop
 
 /* ---------- reactions (round chips, per the spec) ---------- */
 .ra-react { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.ra-rc { display: inline-flex; align-items: stretch; height: 28px; border-radius: 999px; border: 1px solid var(--ra-line); background: var(--ra-fill); overflow: hidden; }
+.ra-rc { display: inline-flex; align-items: stretch; height: 28px; border-radius: 8px; border: 1px solid var(--ra-line); background: var(--ra-fill); overflow: hidden; }
 .ra-rc.is-mine { border-color: var(--ra-sky-line); background: var(--ra-sky-soft); }
 .ra-rc button { border: 0; background: none; color: var(--ra-text-2); font: inherit; cursor: pointer; }
 .ra-rc-em { padding: 0 3px 0 10px; font-size: 14px; line-height: 1; }
 .ra-rc-n { padding: 0 10px 0 3px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ra-rc.is-mine .ra-rc-n { color: var(--ra-sky-text); }
 .ra-rc button:hover { background: var(--ra-fill); }
-.ra-rc-add { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; border: 1px dashed var(--ra-fill-2);
+.ra-rc-add { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; border: 1px dashed var(--ra-fill-2);
   background: none; color: var(--ra-mute); cursor: pointer; }
 .ra-rc-add:hover { color: var(--ra-text); border-style: solid; border-color: var(--ra-line); }
 .ra-picker { position: fixed; z-index: 9100; display: grid; grid-template-columns: repeat(6, 40px); gap: 2px; padding: 6px; border-radius: 10px; background: var(--m-surface);
@@ -294,14 +294,12 @@ body.m-topbar-on .ra:has(.ra-strip) .ra-rail { top: calc(var(--m-topbar-h) + 54p
 
 .rap-filters { display: flex; gap: 6px; padding: 4px 16px 12px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--ra-line); }
 .rap-filters::-webkit-scrollbar { display: none; }
-.rap-f { position: relative; flex: none; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+.rap-f:hover:not(.is-on) { color: var(--ra-text); background: var(--ra-fill); }
+.rap-f { position: relative; flex: none; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 8px; cursor: pointer;
   border: 1px solid var(--ra-line); background: transparent; color: var(--ra-text-3); font: 600 13.5px var(--m-font, inherit); -webkit-tap-highlight-color: transparent; transition: color .15s; }
 .rap-f.is-on { color: var(--ra-thumb-text); border-color: transparent; }
 .rap-f > :not(.rap-f-pill) { position: relative; z-index: 1; }
-.rap-f-pill { position: absolute; inset: -1px; border-radius: 999px; background: var(--ra-thumb); box-shadow: 0 0 18px rgba(255, 255, 255, .25); }
-html:not([data-theme="dark"]) .rap-f-pill { box-shadow: 0 4px 14px rgba(15, 23, 42, .18); }
-.rap-f-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ra-mute); }
-.rap-f-dot.is-sky { background: #38bdf8; } .rap-f-dot.is-amber { background: #fbbf24; } .rap-f-dot.is-rose { background: #f43f5e; }
+.rap-f-pill { position: absolute; inset: -1px; border-radius: 8px; background: var(--ra-thumb); }
 .rap-f-n { font-variant-numeric: tabular-nums; opacity: .65; }
 .rap-banner { margin: 12px 16px 0; border: 1px solid var(--ra-line); border-radius: 10px; }
 
@@ -364,7 +362,7 @@ html:not([data-theme="dark"]) .rap-card { background: linear-gradient(#fff, #fff
 .rap-mine { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--ra-em-text); font-variant-numeric: tabular-nums; }
 .rap-tools { display: flex; gap: 4px; margin-top: 8px; }
 .rap .ra-empty, .rap .ra-skel { margin: 16px; }
-@media (pointer: coarse) { .rap-seen, .rap-conf, .rap .rap-more { min-height: 44px; } }
+@media (pointer: coarse) { .rap-seen, .rap-conf, .rap .rap-more { min-height: 44px; } .rap-f { height: 40px; } }
 /* PhoneView has its own search and bell, so the app's top bar steps aside (as it does for the blue page headers), and
    the page runs edge to edge. */
 @media (max-width: 1023px) {

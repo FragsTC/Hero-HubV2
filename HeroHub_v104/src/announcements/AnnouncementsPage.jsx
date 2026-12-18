@@ -125,7 +125,6 @@ export function AnnouncementsPage() {
 // half a second; it stamps "Confirmed", the count goes up, the card flies off and the next one comes forward. Once the
 // deck is empty it fades and the feed slides up. Below it, the rest of the posts as a hairline list with "Seen by".
 // Confirming records the same versioned confirmation as the desktop button (act.ack); the deck reads needsMe.
-const DOT = { all: 'sky', confirm: 'amber', urgent: 'rose', hidden: 'mute' };
 const HOLD_MS = 450;
 const FLY = { duration: 0.34, ease: [0.4, 0, 0.2, 1] };
 function unreadBell() { try { return window.hhNotify && typeof window.hhNotify.unread === 'function' ? window.hhNotify.unread() : 0; } catch (e) { return 0; } }
@@ -192,7 +191,6 @@ function BulletinView({ s, phone, list, opts, cur, setFilter, shown, mine, selId
             return (
               <button key={o.id} type="button" role="tab" data-rap-f={o.id} aria-selected={on} className={'rap-f' + (on ? ' is-on' : '')} onClick={() => setFilter(o.id)}>
                 {on && <m.span layoutId="rap-f-pill" className="rap-f-pill" transition={SPRING} aria-hidden="true" />}
-                <span className={'rap-f-dot is-' + (DOT[o.id] || 'mute')} aria-hidden="true" />
                 <span>{o.label}</span>
                 <span className="rap-f-n">{o.n}</span>
               </button>
