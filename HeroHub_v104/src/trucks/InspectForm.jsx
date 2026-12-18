@@ -106,6 +106,7 @@ export function InspectForm({ open, start, list, states, pw, insp, mgr, admin, m
     if (s) set({ person: { employee: s.display_name, staff_id: s.user_id } });
   }
 
+  const lowOk = useRef('');   // a lower-than-last reading the person already said to keep
   async function submit(force) {
     if (busy) return;
     setErr('');
@@ -115,6 +116,13 @@ export function InspectForm({ open, start, list, states, pw, insp, mgr, admin, m
     if (noNote) { setErr('Add a note or photo for \u201c' + checkName(noNote) + '\u201d.'); const el = document.getElementById('rk-note-' + C.findIndex(c => c.label === noNote)); if (el) el.focus(); return; }
     const odo = String(v.odo || '').trim();
     if (odo && !isFinite(num(odo))) { setErr('Engine hours should be a number.'); return; }
+    if (odo && num(odo) < 0) { setErr('Engine hours can\u2019t be negative. Check the engine hour meter.'); const el = document.getElementById('rk-odo'); if (el) el.focus(); return; }
+    // Lower than the last reading is almost always a typo; the meter can be swapped, so it asks instead of blocking.
+    if (odo && lr && num(odo) < Number(lr.value) && lowOk.current !== odo) {
+      const ok = window.hqConfirm ? await window.hqConfirm('That\u2019s lower than the last reading (' + f.fmtH(lr.value) + ' h). Save ' + f.fmtH(num(odo)) + ' h anyway?', { ok: 'Save anyway' }) : true;
+      if (!ok) { const el = document.getElementById('rk-odo'); if (el) el.focus(); return; }
+      lowOk.current = odo;
+    }
     if (left.length && !force) { setAsk('submit'); return; }
     setAsk(null); setBusy(true);
     try {

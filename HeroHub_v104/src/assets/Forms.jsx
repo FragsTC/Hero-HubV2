@@ -6,6 +6,12 @@ import { FormSheet, Field, Seg, PhotoPick, Icon, useKeep, Sheet } from './parts.
 import { closeDialog, openDialog } from './dialogs.js';
 import { inventory, tools, today, changed, snack, loadStaff, keptAt, CATEGORIES, up, norm, withMe, canManage } from './data.js';
 
+// Tags go on QR stickers and in #asset=TAG links: letters, numbers and dashes only (QA Dec 18: an emoji tag printed as broken marks on the label).
+const TAG_OK = /^[A-Z0-9][A-Z0-9-]*$/;
+const TAG_MSG = 'Tags can use letters, numbers and dashes only, like PW-001.';
+const badTag = () => Object.assign(new Error(TAG_MSG), { plain: true });
+const tagText = v => String(v || '').toUpperCase().replace(/\s+/g, '-').replace(/[^A-Z0-9-]/g, '');
+
 const lines = () => (window.HHLabels ? window.HHLabels.LINES : []);
 function nextTag(usedFor) {
   const L = window.HHLabels; if (!L) return '';
@@ -33,6 +39,7 @@ export function AddSheet({ d }) {
   }
   async function run() {
     const tag = up(f.tag);
+    if (tag && !TAG_OK.test(tag)) throw badTag();
     if (tag && inventory()[tag] && !(await window.hqConfirm(tag + ' is already on another tool. Use it for this one too?', { ok: 'Use it' }))) return false;
     const e = await window.assetData.addNew({ tag, name: f.name, category: f.category, condition: f.condition, status: f.status, notes: f.notes, date: f.date, usedFor: f.usedFor, files });
     changed();
@@ -45,7 +52,7 @@ export function AddSheet({ d }) {
       <Field label="Used for" as="div"><Seg name="usedfor" label="Used for" value={f.usedFor} onChange={usedFor} options={lines().map(l => [l.id, l.label])} /></Field>
       <div className="rx-2">
         <Field label="Name"><input className="rx-input" value={f.name || ''} onChange={e => set('name', e.target.value)} placeholder="e.g. Honda GX Pressure Washer" maxLength={80} data-rc-autofocus data-rx-name /></Field>
-        <Field label="Tag" hint="Filled in for you"><input className="rx-input rx-mono" value={f.tag || ''} onChange={e => setF(x => Object.assign({}, x, { tag: e.target.value.toUpperCase(), manual: !!e.target.value.trim() }))} placeholder="WC-001" maxLength={30} data-rx-tag /></Field>
+        <Field label="Tag" hint="Filled in for you"><input className="rx-input rx-mono" value={f.tag || ''} onChange={e => setF(x => Object.assign({}, x, { tag: tagText(e.target.value), manual: !!e.target.value.trim() }))} placeholder="WC-001" maxLength={30} data-rx-tag /></Field>
       </div>
       <div className="rx-2">
         <Field label="Category"><select className="rx-input" value={f.category || 'Other'} onChange={e => set('category', e.target.value)}>{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></Field>
@@ -68,6 +75,7 @@ export function EditSheet({ d }) {
   if (!i) return <Sheet open={false} title="" onClose={closeDialog} />;
   const cats = CATEGORIES.indexOf(f.category) < 0 && f.category ? CATEGORIES.concat([f.category]) : CATEGORIES;
   async function run() {
+    if (up(f.tag) && up(f.tag) !== i.tag && !TAG_OK.test(up(f.tag))) throw badTag();
     const e = await window.assetData.saveEdit({ original: i.tag, tag: f.tag, name: f.name, category: f.category, condition: f.condition, notes: f.notes });
     changed(); snack('✓ ' + e.tag + ' updated');
     return e;
@@ -76,7 +84,7 @@ export function EditSheet({ d }) {
     <FormSheet open={open} title={'Edit ' + i.tag} sub={i.asset} ok="Save changes" run={run} name="edit" onDone={e => openDialog('tool', { tag: e.tag, mode: 'info' })}>
       <div className="rx-2">
         <Field label="Name"><input className="rx-input" value={f.name || ''} onChange={e => set('name', e.target.value)} maxLength={80} data-rc-autofocus /></Field>
-        <Field label="Tag" hint={f.tag && up(f.tag) !== i.tag ? 'Old stickers still open it' : ''}><input className="rx-input rx-mono" value={f.tag || ''} onChange={e => set('tag', e.target.value.toUpperCase())} maxLength={30} data-rx-tag /></Field>
+        <Field label="Tag" hint={f.tag && up(f.tag) !== i.tag ? 'Old stickers still open it' : ''}><input className="rx-input rx-mono" value={f.tag || ''} onChange={e => set('tag', tagText(e.target.value))} maxLength={30} data-rx-tag /></Field>
       </div>
       <Field label="Category"><select className="rx-input" value={f.category || 'Other'} onChange={e => set('category', e.target.value)}>{cats.map(c => <option key={c}>{c}</option>)}</select></Field>
       <Field label="Condition" as="div"><Seg name="cond" label="Condition" value={f.condition} onChange={v => set('condition', v)} options={['New', 'Good', 'Fair', 'Needs Repair', 'Damaged', 'Missing Parts', 'Retired']} /></Field>

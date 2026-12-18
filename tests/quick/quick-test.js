@@ -100,6 +100,21 @@ const CASES = {
     check(await cur(p) === 'upsells', 'a tap on Upsells opens it');
     check(!d.errors.length, d.errors.join(' | ')); await d.close();
   },
+  // QA Dec 18: on a phone the last row of a long page scrolls clear of the button (the last cheer on the Leaderboard).
+  async scroll_clear(browser, base) {
+    const d = await open(browser, base + '?demo=tech', PHONE), p = d.page; await clean(p);
+    await p.evaluate(() => window.hqNav.go('leaderboard')); await p.waitForTimeout(1500);
+    await p.evaluate(() => window.scrollTo(0, 1e6)); await p.waitForTimeout(800);
+    const r = await p.evaluate(() => {
+      const qb = document.querySelector('.qb').getBoundingClientRect();
+      const hit = [...document.querySelectorAll('#leaderboard button')].filter(e => e.offsetParent !== null).filter(e => { const b = e.getBoundingClientRect(); return b.left < qb.right && b.right > qb.left && b.top < qb.bottom && b.bottom > qb.top; });
+      return { hit: hit.map(e => e.getAttribute('aria-label') || e.textContent.trim()), y: scrollY, max: document.documentElement.scrollHeight - innerHeight };
+    });
+    await shot(p, 'phone-scroll-clear');
+    check(!r.hit.length, 'still under the button at the bottom: ' + r.hit.join(', '));
+    check(r.max - r.y < 2, 'the page did not stay scrolled to the end: ' + JSON.stringify(r));
+    check(!d.errors.length, d.errors.join(' | ')); await d.close();
+  },
   // The + comes back when the Quick button is hidden in Settings, or per device with ?quick=off.
   async plus(browser, base) {
     const d = await open(browser, base + '?demo', PHONE), p = d.page; await clean(p);

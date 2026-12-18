@@ -129,6 +129,30 @@ export function QuickButton() {
     document.body.classList.toggle('hq-qb-on', !!on); paint();
     return () => { document.body.classList.remove('hq-qb-on'); paint(); };
   }, [on]);
+  // Room to scroll past it: the open page gets enough bottom padding that its last row can sit above the button
+  // (QA Dec 18: the last cheer heart on the Leaderboard was stuck under it on phones). Chat keeps its own composer.
+  useEffect(() => {
+    if (!on) return undefined;
+    let t = 0;
+    const fit = () => {
+      // Capped at half the screen: a button dragged up high shouldn't leave a huge blank end (it can be moved).
+      const clear = Math.min(window.innerHeight / 2, Math.max(0, window.innerHeight - spot(q).y + 12));
+      document.querySelectorAll('.screen:not(#login):not(#teamchat)').forEach(el => {
+        // The page's own padding, read once before this sets any (clearing it to re-read would jump the scroll).
+        if (el.dataset.qbPad == null) el.dataset.qbPad = String(parseFloat(getComputedStyle(el).paddingBottom) || 0);
+        const want = clear > Number(el.dataset.qbPad) ? Math.round(clear) + 'px' : '';
+        if (el.style.paddingBottom !== want) el.style.paddingBottom = want;
+      });
+    };
+    const later = () => { clearTimeout(t); t = setTimeout(fit, 120); };
+    fit();
+    window.addEventListener('resize', later);
+    document.addEventListener('hq:nav', later);
+    return () => {
+      clearTimeout(t); window.removeEventListener('resize', later); document.removeEventListener('hq:nav', later);
+      document.querySelectorAll('.screen').forEach(el => { if (el.dataset.qbPad != null) { el.style.paddingBottom = ''; delete el.dataset.qbPad; } });
+    };
+  }, [on, q.side, q.y, cur]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!on) return null;
 
   const byId = {}; allPages().forEach(p => { byId[p.id] = p; });
