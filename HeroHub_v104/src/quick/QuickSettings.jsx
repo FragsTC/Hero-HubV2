@@ -43,10 +43,10 @@ export function QuickSettings() {
   return (
     <section className="pc pc-b st-sec qs" id="st-quick" aria-labelledby="st-quick-t">
       <div className="pc-top st-sec-top"><h3 className="pc-l" id="st-quick-t">Quick button</h3></div>
-      <p className="pc-s">The round button that floats over every page. Tap it for this page's main action and your pages. Drag it to move it.</p>
+      <p className="pc-s">The round button that floats over every page on a computer. Click it for this page's main action and your pages. Drag it to move it. Phones and the Duo keep their own + button.</p>
       <div className="pc-rows st-rows">
         <div className="st-row">
-          <div className="st-row-l"><strong>Show the Quick button</strong><span>On this phone and every other device you use.</span></div>
+          <div className="st-row-l"><strong>Show the Quick button</strong><span>On every computer you use.</span></div>
           <div className="st-row-c">
             <button type="button" role="switch" className={'sb-switch st-sw' + (q.hidden ? '' : ' is-on')} aria-checked={!q.hidden} aria-label="Show the Quick button"
               data-qs-show onClick={() => put({ hidden: !q.hidden })}><span /></button>
