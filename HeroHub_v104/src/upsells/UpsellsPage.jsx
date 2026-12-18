@@ -15,13 +15,14 @@
 // are React sheets too (GoalSheet, CopySheet). Motion: LazyMotion + m (index.jsx), transform, opacity and SVG stroke
 // only; MotionConfig reducedMotion="user" plus useReducedMotion() here give people who ask for less motion the end state.
 import { PageHero } from '../chrome/PageHero.jsx';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLegacy } from '../chrome/store.js';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useAuth } from '../shell/AuthContext.jsx';
 import { on } from '../lib/events.js';
 import { mutate, useResource } from '../home/data/resource.js';
-import { Icon, Pills, SOFT, SPRING, Stale, Ticker } from '../home/ui/index.jsx';
+import { Avatar, Icon, Pills, SOFT, SPRING, Stale, Ticker } from '../home/ui/index.jsx';
 import { GoalSheet } from './GoalSheet.jsx';
 import { CopySheet } from './CopySheet.jsx';
 import {
@@ -89,60 +90,161 @@ function ShareRing({ percent, size = 40, stroke = 3.5, tone = 'sky', label, chil
   );
 }
 
-// ---------- command ribbon ----------
-function Ribbon({ month, setMonth }) {
+// ---------- phones (under 768px): their own header and telemetry band ----------
+const PHONE_Q = '(max-width: 767px)';
+function useIsPhone() {
+  const get = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(PHONE_Q).matches;
+  const [on, setOn] = useState(get);
+  useEffect(() => {
+    if (!window.matchMedia) return undefined;
+    const q = window.matchMedia(PHONE_Q), f = () => setOn(q.matches);
+    q.addEventListener('change', f); f();
+    return () => q.removeEventListener('change', f);
+  }, []);
+  return on;
+}
+function unread() { try { return window.hhNotify && typeof window.hhNotify.unread === 'function' ? window.hhNotify.unread() : 0; } catch (e) { return 0; } }
+// Flat header, edge to edge: title, the month stepper, search and the bell. data-pgh hooks into js/page-hero.js, so the
+// buttons open search and the bell list the same way the blue header's did. Log is the floating + (hhFab 'upsells').
+function MobileHead({ month, setMonth }) {
+  const n = useLegacy(unread);
   const now = monthKey(new Date());
+  return (
+    <header className="ru-mhead" data-ru-mhead>
+      <h1>Upsells</h1>
+      <div className="ru-mstep is-sm" role="group" aria-label="Month">
+        <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month"><Icon name="chevron-left" size={16} /></button>
+        <span className="ru-mlabel" aria-live="polite" data-ru-month aria-label={monthName(month)}>{shortMonth(month)} {month.slice(0, 4)}</span>
+        <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= now} aria-label="Next month"><Icon name="chevron-right" size={16} /></button>
+      </div>
+      <div className="ru-mic">
+        <button type="button" data-pgh="search" aria-label="Search"><Icon name="search" size={20} /></button>
+        <button type="button" data-pgh="bell" aria-label={'Notifications' + (n ? ', ' + n + ' unread' : '')}><Icon name="bell" size={20} />{n > 0 && <i className="ru-dot" />}</button>
+      </div>
+    </header>
+  );
+}
+// A ring with a cyan-to-emerald arc and a soft glow. The arc draws with strokeDashoffset; the glow is a static filter.
+function GlowRing({ percent, size = 96, stroke = 8, children, label, onClick }) {
+  const reduce = useReducedMotion();
+  const gid = 'ru-g' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const r = (size - stroke) / 2 - 2, c = 2 * Math.PI * r, p = Math.min(1, Math.max(0, percent || 0));
+  const Tag = onClick ? 'button' : 'span';
+  return (
+    <Tag type={onClick ? 'button' : undefined} className="ru-gring" style={{ width: size, height: size }} onClick={onClick} aria-label={label} role={onClick ? undefined : 'img'}>
+      <svg width={size} height={size} viewBox={'0 0 ' + size + ' ' + size} aria-hidden="true">
+        <defs><linearGradient id={gid} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#22d3ee" /><stop offset="100%" stopColor="#34d399" /></linearGradient></defs>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="ru-ring-track" />
+        <m.circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round" stroke={'url(#' + gid + ')'} className="ru-gring-arc"
+          strokeDasharray={c} transform={'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')'}
+          initial={reduce ? false : { strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - p) }} transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 160, damping: 24 }} />
+      </svg>
+      <span className="ru-ring-mid">{children}</span>
+    </Tag>
+  );
+}
+function MobileHero({ mgr, earn, sold, nAppr, nWait, prods, goal, teamSold, month, onEdit }) {
+  const g = goal.data;
+  const target = g && g.goal != null ? g.goal : 0;
+  const have = mgr ? teamSold : (g ? g.sold : 0);   // managers see every row, so their ring moves the moment they approve
+  const pct = target ? Math.min(Math.round((have / target) * 100), 999) : 0;
+  const now = month === monthKey(new Date()), dl = daysLeft(month);
+  return (
+    <section className="ru-cell ru-card ru-sum ru-mhero" aria-label="Summary">
+      <div className="ru-mhero-row">
+        <div className="ru-mhero-l">
+          <span className="ru-lbl">{mgr ? 'Commission owed' : 'You’ve earned'}</span>
+          <Ticker value={earn} format={money2} className="ru-big" />
+          <span className="ru-badge is-amber">{Math.round(RATE * 100)}% approved{prods ? ' + products' : ''}</span>
+        </div>
+        {target > 0 ? (
+          <div className="ru-mhero-r" data-ru-goal>
+            <GlowRing percent={have / target} label={money(Math.round(have)) + ' of a ' + money(target) + ' goal' + (mgr ? '. Tap to edit the goal.' : '')} onClick={mgr ? onEdit : undefined}>
+              <b>{pct}%</b>
+            </GlowRing>
+            <small className="ru-mcap">{kMoney(have)} / {kMoney(target)} goal{now && dl ? ' · ' + plural(dl, 'day') + ' left' : ''}</small>
+          </div>
+        ) : mgr && g ? (
+          <button type="button" className="ru-link ru-mhero-set" onClick={onEdit} data-ru-goal-edit>Set a goal</button>
+        ) : null}
+      </div>
+      <Strip mgr={mgr} sold={sold} nAppr={nAppr} nWait={nWait} />
+    </section>
+  );
+}
+function Strip({ mgr, sold, nAppr, nWait }) {
+  return (
+    <p className="ru-mstrip">
+      <span>Sold <b>{money(sold)}</b></span><i aria-hidden="true">·</i>
+      <span>Approved <b className="is-ok">{nAppr}</b></span><i aria-hidden="true">·</i>
+      <span title={mgr ? 'From the team, all months' : 'Yours, all months'}>Waiting <b className={nWait ? 'is-wait' : ''}>{nWait}</b></span>
+    </p>
+  );
+}
+
+// ---------- command ribbon ----------
+function Ribbon({ month, setMonth, phone }) {
+  const now = monthKey(new Date());
+  if (phone) return <MobileHead month={month} setMonth={setMonth} />;
   return (<>
     <PageHero icon="activity" title="Upsells" sub={monthName(month)} className="ru-hero" />
     <header className="ru-ribbon ru-month" role="group" aria-label="Upsells month">
-      <h1 className="ru-title">Upsells</h1>
-      <div className="ru-mstep">
+      <div className="ru-title-wrap">
+        <div className="ru-title-row">
+          <h1 className="ru-title">Upsells</h1>
+          <div className="ru-mstep">
         <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month"><Icon name="chevron-left" size={16} /></button>
         <span className="ru-mlabel" aria-live="polite" data-ru-month>{monthName(month)}</span>
         <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= now} aria-label="Next month"><Icon name="chevron-right" size={16} /></button>
+          </div>
+          {month !== now && <button type="button" className="ru-link" onClick={() => setMonth(now)}>This month</button>}
+        </div>
       </div>
-      {month !== now && <button type="button" className="ru-link" onClick={() => setMonth(now)}>This month</button>}
       <Press className="ru-logbtn" onClick={logUpsell} aria-label="Log an upsell"><Icon name="plus" size={15} /><span className="ru-long">Log an upsell</span><span className="ru-short" aria-hidden="true">Log</span></Press>
     </header>
   </>);
 }
 
-// ---------- team goal (a ring, not a bar) ----------
-function Goal({ month, goal, mgr, onEdit }) {
+// ---------- team goal: the middle of the telemetry band (a glowing ring, not a bar) ----------
+function Goal({ month, goal, mgr, onEdit, teamSold }) {
   const g = goal.data;
-  if (!g && goal.error) return <p className="ru-goal-note">The team goal couldn’t load. <button type="button" className="ru-link" onClick={goal.reload}>Try again</button></p>;
-  if (!g) return <div className="ru-goal is-wait" aria-hidden="true" />;
+  const shell = (body, cls) => <section className={'ru-cell ru-card ru-goalc' + (cls ? ' ' + cls : '')} aria-label={longMonth(month) + ' team goal'}>{body}</section>;
+  if (!g && goal.error) return shell(<p className="ru-goal-note">The team goal couldn’t load. <button type="button" className="ru-link" onClick={goal.reload}>Try again</button></p>);
+  if (!g) return shell(<div className="ru-goal is-wait" aria-hidden="true" />);
   if (g.goal == null) {
     if (!mgr) return null;
-    return (
+    return shell(
       <div className="ru-goal is-none">
+        <span className="ru-lbl">{longMonth(month)} team goal</span>
         <span>No team goal for {longMonth(month)}.</span>
         <button type="button" className="ru-link" onClick={onEdit} data-ru-goal-edit>Set a goal</button>
-      </div>
-    );
+      </div>);
   }
-  const sold = g.sold, target = g.goal, hit = sold >= target, now = month === monthKey(new Date()), dl = daysLeft(month);
+  // Managers see every row, so their ring moves the moment they approve; techs get the team total from the server.
+  const sold = mgr && teamSold != null ? teamSold : g.sold;
+  const target = g.goal, hit = sold >= target, now = month === monthKey(new Date()), dl = daysLeft(month);
   const pct = Math.min(Math.round((sold / target) * 100), 999);
-  const state = hit ? (sold > target ? money(sold - target) + ' over' : 'Right on target')
-    : money(Math.max(target - sold, 0)) + ' to go' + (now && dl ? ', ' + plural(dl, 'day') + ' left' : now ? '' : ', ended');
-  return (
+  const state = hit ? (sold > target ? money(Math.round(sold - target)) + ' over' : 'Right on target') : money(Math.round(Math.max(target - sold, 0))) + ' to go';
+  const when = now && dl ? plural(dl, 'day') + ' left' : now ? 'Last day' : 'Ended';
+  return shell(<>
+    <span className="ru-lbl">{longMonth(month)} team goal
+      {mgr && <button type="button" className="ru-link" onClick={onEdit} data-ru-goal-edit aria-label={'Edit the ' + longMonth(month) + ' goal'}>Edit</button>}
+    </span>
     <div className={'ru-goal' + (hit ? ' is-hit' : '')} data-ru-goal>
-      <ShareRing percent={sold / target} size={104} stroke={8} tone={hit ? 'ok' : 'sky'} label={money(Math.round(sold)) + ' of a ' + money(target) + ' goal'}>
-        <b>{pct}%</b>
-      </ShareRing>
-      <div className="ru-goal-t">
-        <span className="ru-lbl">{longMonth(month)} team goal
-          {mgr && <button type="button" className="ru-link" onClick={onEdit} data-ru-goal-edit aria-label={'Edit the ' + longMonth(month) + ' goal'}>Edit</button>}
-        </span>
+      <div className="ru-goal-side is-l">
         <div className="ru-goal-n"><Ticker value={Math.round(sold)} format={n => money(Math.round(n))} className="ru-goal-sold" /><span>of {money(target)}</span></div>
+      </div>
+      <GlowRing percent={sold / target} size={148} stroke={10} label={money(Math.round(sold)) + ' of a ' + money(target) + ' goal'}><b>{pct}%</b></GlowRing>
+      <div className="ru-goal-side is-r">
         <span className="ru-goal-st">{state}</span>
+        <small>{when}</small>
       </div>
     </div>
-  );
+  </>);
 }
 
 // ---------- summary (left of the telemetry band) ----------
-function Summary({ mgr, earn, sold, nAppr, nWait, prods, children }) {
+function Summary({ mgr, earn, sold, nAppr, nWait, prods }) {
   return (
     <section className="ru-cell ru-card ru-sum" aria-label="Summary">
       <span className="ru-lbl">{mgr ? 'Commission owed' : 'You’ve earned'}</span>
@@ -152,19 +254,14 @@ function Summary({ mgr, earn, sold, nAppr, nWait, prods, children }) {
           {Math.round(RATE * 100)}% approved{prods ? ' + products' : ''}
         </span>
       </div>
-      <dl className="ru-ledger">
-        <div><dt>Sold</dt><dd>{money(sold)}</dd></div>
-        <div className="is-ok"><dt>Approved</dt><dd>{nAppr}</dd></div>
-        <div className={nWait ? 'is-wait' : ''} title={mgr ? 'From the team, all months' : 'Yours, all months'}><dt>Waiting</dt><dd>{nWait}</dd></div>
-      </dl>
-      {children}
+      <Strip mgr={mgr} sold={sold} nAppr={nAppr} nWait={nWait} />
     </section>
   );
 }
 
 // ---------- what's selling: bubbles ----------
 // Bubble area is proportional to dollars (diameter = sqrt), so a bubble twice the size means twice the money.
-const TYPE_BUBBLES = 8;
+const TYPE_BUBBLES = 5;
 const bubbleIn = { hidden: { opacity: 0, scale: 0.7 }, show: { opacity: 1, scale: 1 } };
 function ByType({ appr, month, mgr, picked, onPick }) {
   const [all, setAll] = useState(false);
@@ -178,10 +275,10 @@ function ByType({ appr, month, mgr, picked, onPick }) {
       <m.div className="ru-bubbles" role="group" aria-label="Approved dollars by service. Pick one to filter the list." initial="hidden" animate="show"
         transition={{ staggerChildren: reduce ? 0 : 0.03 }}>
         {shown.map((t, i) => {
-          const d = Math.round(Math.max(68, 150 * Math.sqrt(t.amt / mx))), on = picked === t.name, share = Math.round((t.amt / tot) * 100);
+          const d = Math.round(Math.max(66, 118 * Math.sqrt(t.amt / mx))), on = picked === t.name, share = Math.round((t.amt / tot) * 100);
           return (
             <m.button key={t.name} type="button" variants={bubbleIn} transition={SPRING}
-              className={'ru-bub' + (i === 0 ? ' is-lead' : '') + (on ? ' is-on' : '') + (picked && !on ? ' is-dim' : '') + (d < 96 ? ' is-sm' : '')}
+              className={'ru-bub' + (i === 0 ? ' is-lead' : '') + (on ? ' is-on' : '') + (picked && !on ? ' is-dim' : '') + (d < 84 ? ' is-sm' : '')}
               style={{ width: d, height: d }} onClick={() => onPick(on ? null : t.name)} aria-pressed={on}
               whileHover={reduce ? undefined : { scale: 1.05, y: -2 }} whileTap={reduce ? undefined : { scale: 0.96 }}
               aria-label={svcTitle(t.name) + ', ' + money(t.amt) + ', ' + share + '% of approved, ' + plural(t.n, 'upsell') + (on ? '. Showing only these; tap to clear.' : '. Tap to filter the list.')}
@@ -314,9 +411,10 @@ function Payroll({ month, appr }) {
               const share = t.sold / total;
               return (
                 <li key={t.key} className="ru-pay-row">
-                  <ShareRing percent={share} tone={i === 0 ? 'amber' : 'sky'} />
+                  <Avatar name={t.name} />
                   <span className="ru-pay-t"><b>{t.name}</b><small>{plural(t.n, 'upsell')} · {Math.round(share * 100)}% share</small></span>
-                  <span className="ru-pay-n"><b>{money(t.sold)}</b><small>{money2(t.earn)}</small></span>
+                  <span className="ru-pay-n"><b>{money(t.sold)}</b><small>+{money2(t.earn)}</small></span>
+                  <ShareRing percent={share} tone={i === 0 ? 'amber' : 'sky'}><b>{Math.round(share * 100)}%</b></ShareRing>
                 </li>
               );
             })}
@@ -330,7 +428,7 @@ function Payroll({ month, appr }) {
 }
 
 // ---------- the ledger ----------
-function Item({ x, mgr, uid, open, onToggle, onDecide, onDelete, busy }) {
+function Item({ x, mgr, uid, open, onToggle, onDecide, onDelete, busy, phone }) {
   const st = status(x), own = x.staff_id === uid || x.by === uid, canDel = mgr || (own && st === 'submitted');
   const [declining, setDeclining] = useState(false);
   const [note, setNote] = useState('');
@@ -345,7 +443,7 @@ function Item({ x, mgr, uid, open, onToggle, onDecide, onDelete, busy }) {
       <button type="button" className="ru-item-top" onClick={onToggle} aria-expanded={show}>
         <span className="ru-item-t"><span className="ru-item-h"><b>{title}</b><i className={'ru-st is-' + st}>{STATUS_WORD[st] || st}</i></span><small>{meta}</small></span>
         <span className="ru-item-amt"><b>{money(x.amount)}</b>
-          {st === 'approved' ? <small className="is-ok">+{money2(earned(x))}</small> : st === 'submitted' ? <small>earns {money2(earnsOf(x))}</small> : <small className="is-bad">Declined</small>}
+          {st === 'approved' ? <small className="is-ok">+{money2(earned(x))}</small> : st === 'submitted' ? <small className="is-ok is-pend" title="Earns this once approved">+{money2(earnsOf(x))}</small> : <small className="is-bad">Declined</small>}
         </span>
         <m.span className="ru-caret" animate={{ rotate: show ? 180 : 0 }} transition={SPRING}><Icon name="chevron-down" size={16} /></m.span>
       </button>
@@ -399,7 +497,7 @@ function Item({ x, mgr, uid, open, onToggle, onDecide, onDelete, busy }) {
 }
 
 const PAGE = 25;   // rows drawn at a time; a busy month has 100+
-function List({ mgr, uid, scope, rows, month, setMonth, filter, setFilter, picked, onPick }) {
+function List({ mgr, uid, scope, rows, month, setMonth, filter, setFilter, picked, onPick, phone }) {
   const [open, setOpen] = useState(null);
   const [busy, setBusy] = useState(null);
   const [shown, setShown] = useState(PAGE);
@@ -450,7 +548,9 @@ function List({ mgr, uid, scope, rows, month, setMonth, filter, setFilter, picke
     } finally { setBusy(null); }
   }
 
-  const opts = [{ id: 'all', label: 'All', n: counts.all }, { id: 'submitted', label: 'Waiting', n: counts.submitted }, { id: 'approved', label: 'Approved', n: counts.approved }, { id: 'declined', label: 'Declined', n: counts.declined }];
+  // Phones fit all four on one row with short words.
+  const opts = [{ id: 'all', label: 'All', n: counts.all }, { id: 'submitted', label: phone ? 'Wait' : 'Waiting', n: counts.submitted },
+    { id: 'approved', label: phone ? 'App' : 'Approved', n: counts.approved }, { id: 'declined', label: phone ? 'Dec' : 'Declined', n: counts.declined }];
   return (
     <section className="ru-cell ru-card ru-all" aria-label={mgr ? 'All upsells' : 'Your upsells'}>
       <header className="ru-head is-band">
@@ -471,7 +571,7 @@ function List({ mgr, uid, scope, rows, month, setMonth, filter, setFilter, picke
         <ul className="ru-list">
           <AnimatePresence initial={false} mode="popLayout">
             {list.slice(0, shown).map(x => <Item key={x.id} x={x} mgr={mgr} uid={uid} busy={busy === x.id} open={open === x.id}
-              onToggle={() => setOpen(open === x.id ? null : x.id)} onDecide={decide} onDelete={del} />)}
+              onToggle={() => setOpen(open === x.id ? null : x.id)} onDecide={decide} onDelete={del} phone={phone} />)}
           </AnimatePresence>
         </ul>
       ) : null}
@@ -491,6 +591,7 @@ function List({ mgr, uid, scope, rows, month, setMonth, filter, setFilter, picke
 export function UpsellsPage() {
   const { user, isManager: mgr } = useAuth();
   const reduce = useReducedMotion();
+  const phone = useIsPhone();
   const uid = (user && user.uid) || '';
   const [month, setMonthState] = useState(() => monthKey(new Date()));
   const [filter, setFilter] = useState('all');
@@ -524,8 +625,8 @@ export function UpsellsPage() {
   if (!user) return null;
   if (!derived) {
     return (
-      <div className="ru ru-deck-page" data-ru-page>
-        <Ribbon month={month} setMonth={setMonth} />
+      <div className={'ru ru-deck-page' + (phone ? ' is-phone' : '')} data-ru-page>
+        <Ribbon month={month} setMonth={setMonth} phone={phone} />
         <div className="ru-deck is-solo">
           {data.error
             ? <div className="ru-cell ru-pad"><Empty title="Upsells couldn’t load" text="Check your signal and try again." action={{ label: 'Try again', run: data.reload }} /></div>
@@ -538,14 +639,19 @@ export function UpsellsPage() {
   const earn = sum(appr, earned), sold = sum(appr, amt);
   const onPick = name => { setPicked(name); setFilter('all'); };
   return (
-    <div className={'ru ru-deck-page' + (mgr ? ' is-mgr' : ' is-me')} data-ru-page>
-      <Ribbon month={month} setMonth={setMonth} />
+    <div className={'ru ru-deck-page' + (mgr ? ' is-mgr' : ' is-me') + (phone ? ' is-phone' : '')} data-ru-page>
+      <Ribbon month={month} setMonth={setMonth} phone={phone} />
       <m.div className="ru-deck" key={mgr ? 'm' : 't'} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={SOFT}>
-        <Summary mgr={mgr} earn={earn} sold={sold} nAppr={appr.length} nWait={waiting} prods={prods}>
-          <Goal month={month} goal={goal} mgr={mgr} onEdit={() => setGoalOpen(true)} />
-        </Summary>
+        {phone
+          ? <MobileHero mgr={mgr} earn={earn} sold={sold} nAppr={appr.length} nWait={waiting} prods={prods} goal={goal} teamSold={sold} month={month} onEdit={() => setGoalOpen(true)} />
+          : (
+            <>
+              <Summary mgr={mgr} earn={earn} sold={sold} nAppr={appr.length} nWait={waiting} prods={prods} />
+              <Goal month={month} goal={goal} mgr={mgr} teamSold={sold} onEdit={() => setGoalOpen(true)} />
+            </>
+          )}
         <Selling view={view} setView={setView} appr={appr} vis={vis} month={month} goals={goals} mgr={mgr} setMonth={setMonth} picked={picked} onPick={onPick} />
-        <List mgr={mgr} uid={uid} scope={scope} rows={rows} month={month} setMonth={setMonth} filter={filter} setFilter={setFilter} picked={picked} onPick={onPick} />
+        <List mgr={mgr} uid={uid} scope={scope} rows={rows} month={month} setMonth={setMonth} filter={filter} setFilter={setFilter} picked={picked} onPick={onPick} phone={phone} />
         {mgr && <Payroll month={month} appr={appr} />}
       </m.div>
       <Stale state={data} />

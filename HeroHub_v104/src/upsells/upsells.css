@@ -37,7 +37,11 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 /* ---------- command ribbon ---------- */
 .ru-ribbon { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; padding: 14px 24px; background: var(--ru-bg);
   border: 1px solid var(--ru-line); border-bottom: 0; border-radius: 10px 10px 0 0; }
-.ru-title { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.ru-title-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ru-crumb { font-size: 12.5px; font-weight: 500; color: var(--ru-dim); }
+.ru-crumb i { font-style: normal; margin: 0 4px; opacity: .7; }
+.ru-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.ru-title { font-size: 24px; font-weight: 800; letter-spacing: -.025em; }
 .ru-mstep { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 8px; border: 1px solid var(--ru-line); background: var(--ru-chip); }
 .ru-mstep button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ru-mute); cursor: pointer; }
 .ru-mstep button:hover:not(:disabled) { color: var(--ru-text); background: var(--ru-chip); }
@@ -56,23 +60,25 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 .ru-cell + .ru-cell { border-top: 1px solid var(--ru-line); }
 .ru-pad { padding: 20px 24px; }
 /* Phones: what needs doing first. */
-.ru-sum { order: 1; } .ru-all { order: 2; } .ru-sell { order: 3; } .ru-pay { order: 4; }
+.ru-sum { order: 1; } .ru-goalc { order: 1; } .ru-all { order: 2; } .ru-sell { order: 3; } .ru-pay { order: 4; }
 .ru-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px; }
 .ru-head h2 { font-size: 14px; font-weight: 700; letter-spacing: -.005em; }
 .ru-head-t { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .ru-head.is-band { padding: 14px 24px; border-bottom: 1px solid var(--ru-line); }
 
-@media (min-width: 720px) {
-  .ru-deck { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-areas: "sum sell" "all all" "pay pay"; }
-  .ru-sum { grid-area: sum; } .ru-sell { grid-area: sell; } .ru-all { grid-area: all; } .ru-pay { grid-area: pay; }
+@media (min-width: 768px) {
+  .ru-deck { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "sum goal" "sell sell" "all all" "pay pay"; }
+  .ru-sum { grid-area: sum; } .ru-goalc { grid-area: goal; } .ru-sell { grid-area: sell; } .ru-all { grid-area: all; } .ru-pay { grid-area: pay; }
   .ru-cell + .ru-cell { border-top: 0; }
   .ru-sum { border-right: 1px solid var(--ru-line); }
-  .ru-sum, .ru-sell { border-bottom: 1px solid var(--ru-line); }
+  .ru-sum, .ru-goalc, .ru-sell { border-bottom: 1px solid var(--ru-line); }
   .ru-pay { border-top: 1px solid var(--ru-line); }
 }
+/* Laptops: a three-column telemetry band (commission | goal | what's selling), then the ledger (~65%) beside payroll (~35%). */
 @media (min-width: 1180px) {
-  .ru-deck { grid-template-columns: minmax(0, 1.05fr) minmax(0, .75fr) minmax(320px, 380px); grid-template-areas: "sum sell sell" "all all pay"; }
-  .ru.is-me .ru-deck { grid-template-areas: "sum sell sell" "all all all"; }
+  .ru-deck { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(340px, 1.08fr); grid-template-areas: "sum goal sell" "all all pay"; }
+  .ru.is-me .ru-deck { grid-template-areas: "sum goal sell" "all all all"; }
+  .ru-goalc, .ru-sum { border-right: 1px solid var(--ru-line); }
   .ru-all { border-right: 1px solid var(--ru-line); }
   .ru.is-me .ru-all { border-right: 0; }
   .ru-pay { border-top: 0; align-self: start; position: sticky; top: 12px; }
@@ -87,6 +93,13 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 .ru-badge.is-sky { border-color: color-mix(in srgb, var(--ru-sky) 40%, transparent); background: var(--ru-sky-soft); color: var(--ru-sky-t); }
 .ru-badge.is-btn { cursor: pointer; }
 .ru-badge.is-btn .rh-ic { display: inline-flex; opacity: .8; }
+.ru-mstrip { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: auto 0 0; padding-top: 14px; border-top: 1px solid var(--ru-line);
+  font-size: 13.5px; color: var(--ru-mute); }
+.ru-sum > .ru-mstrip { margin-top: 18px; }
+.ru-mstrip b { margin-left: 4px; font-size: 15px; font-weight: 800; color: var(--ru-text); letter-spacing: -.01em; }
+.ru-mstrip b.is-ok { color: var(--ru-ok); }
+.ru-mstrip b.is-wait { color: var(--ru-amber-t); }
+.ru-mstrip > i { font-style: normal; color: var(--ru-dim); }
 .ru-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--ru-line); }
 .ru-ledger > div { display: flex; flex-direction: column; gap: 2px; }
 .ru-ledger dt { font-size: 13px; font-weight: 500; color: var(--ru-mute); }
@@ -94,19 +107,36 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 .ru-ledger > .is-ok dd { color: var(--ru-ok); }
 .ru-ledger > .is-wait dd { color: var(--ru-amber-t); }
 
-/* team goal: a ring and three lines, under the metrics */
-.ru-goal { display: flex; align-items: center; gap: 20px; margin-top: 18px; padding-top: 20px; border-top: 1px solid var(--ru-line); }
-.ru-goal.is-wait { min-height: 76px; }
-.ru-goal.is-none { justify-content: space-between; font-size: 13px; color: var(--ru-mute); }
-.ru-goal-note { margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--ru-line); font-size: 13px; color: var(--ru-mute); }
-.ru-goal-t { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.ru-goal-t .ru-lbl { font-size: 13.5px; }
-.ru-goal-t .ru-link { font-size: 13.5px; }
-.ru-goal-n { display: flex; align-items: baseline; gap: 6px; }
-.ru-goal-sold { font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -.03em; color: var(--ru-text); }
-.ru-goal-n > span:not(.ru-goal-sold) { font-size: 16px; font-weight: 600; color: var(--ru-mute); }
-.ru-goal-st { font-size: 15px; font-weight: 600; color: var(--ru-amber-t); }
+/* team goal: the middle of the band. Sold on the left, the glowing ring, what's left on the right. */
+.ru-goalc { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; container: rugoal / inline-size; }
+.ru-goalc > .ru-lbl .ru-link { font-size: 13px; }
+.ru-goal { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ring l" "ring r"; align-items: center; column-gap: 20px; row-gap: 6px; margin-top: 10px; }
+.ru-goal .ru-gring { grid-area: ring; }
+.ru-goal-side.is-l { grid-area: l; align-self: end; }
+.ru-goal-side.is-r { grid-area: r; align-self: start; display: flex; flex-direction: column; gap: 2px; }
+@container rugoal (min-width: 400px) {
+  .ru-goal { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "l ring r"; }
+  .ru-goal-side.is-l { align-self: center; text-align: right; }
+  .ru-goal-side.is-l .ru-goal-n { align-items: flex-end; }
+  .ru-goal-side.is-r { align-self: center; }
+}
+.ru-goal.is-wait { min-height: 148px; }
+.ru-goal.is-none { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: 13.5px; color: var(--ru-mute); }
+.ru-goal-note { margin: 0; font-size: 13px; color: var(--ru-mute); }
+.ru-goal-n { display: flex; flex-direction: column; gap: 2px; }
+.ru-goal-sold { font-size: 26px; line-height: 1.1; font-weight: 800; letter-spacing: -.03em; color: var(--ru-text); }
+.ru-goal-n > span:not(.ru-goal-sold) { font-size: 14.5px; font-weight: 600; color: var(--ru-mute); }
+.ru-goal-st { font-size: 16px; font-weight: 700; color: var(--ru-amber-t); }
+.ru-goal-side.is-r small { font-size: 13px; color: var(--ru-mute); }
 .ru-goal.is-hit .ru-goal-st { color: var(--ru-ok); }
+
+/* the glowing ring: cyan to emerald arc; the glow is a static drop-shadow, nothing loops */
+.ru-gring { position: relative; flex: none; display: inline-grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+button.ru-gring { cursor: pointer; border-radius: 50%; }
+.ru-gring svg { position: absolute; inset: 0; overflow: visible; }
+.ru-gring-arc { filter: drop-shadow(0 0 6px rgba(34, 211, 238, .55)) drop-shadow(0 0 14px rgba(52, 211, 153, .30)); }
+html:not([data-theme="dark"]) .ru-gring-arc { filter: drop-shadow(0 0 4px rgba(14, 165, 233, .30)); }
+.ru-gring .ru-ring-mid b { font-size: 30px; font-weight: 800; letter-spacing: -.03em; color: var(--ru-text); }
 
 /* rings (goal and payroll shares) */
 .ru-ring { position: relative; flex: none; display: inline-grid; place-items: center; }
@@ -116,12 +146,11 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 .ru-ring.is-amber .ru-ring-fill { stroke: var(--ru-amber); }
 .ru-ring.is-ok .ru-ring-fill { stroke: var(--ru-ok); }
 .ru-ring-mid { position: relative; font-size: 12.5px; font-weight: 800; color: var(--ru-text); }
-.ru-goal .ru-ring-mid { font-size: 20px; letter-spacing: -.02em; }
 
 /* ---------- telemetry band: what's selling (bubbles) ---------- */
 .ru-sell { display: flex; flex-direction: column; gap: 16px; padding: 22px 24px; }
 .ru-sell-body { display: flex; flex-direction: column; gap: 12px; }
-.ru-bubbles { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 12px 14px; min-height: 160px; }
+.ru-bubbles { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 12px; min-height: 120px; }
 .ru-bub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 10px; border-radius: 50%;
   border: 1px solid var(--ru-line-2); background: var(--ru-chip); color: var(--ru-text); text-align: center; font: inherit; cursor: pointer;
   transition: border-color .15s, background-color .15s, opacity .15s; }
@@ -189,6 +218,7 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 .ru-item-amt b { font-size: 14.5px; font-weight: 800; color: var(--ru-text); }
 .ru-item-amt small { font-size: 12px; color: var(--ru-mute); white-space: nowrap; }
 .ru-item-amt small.is-ok { color: var(--ru-ok); font-weight: 700; }
+.ru-item-amt small.is-pend { opacity: .75; }
 .ru-item-amt small.is-bad { color: var(--ru-bad); font-weight: 600; }
 .ru-item.is-declined .ru-item-amt b { color: var(--ru-dim); text-decoration: line-through; text-decoration-thickness: 1px; }
 .ru-caret { display: inline-flex; color: var(--ru-dim); }
@@ -236,6 +266,11 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 .ru-copy .rh-ic { display: inline-flex; }
 .ru-pay-list { list-style: none; margin: 0; padding: 0; }
 .ru-pay-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.ru-pay-row .rh-avatar { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ru-chip);
+  box-shadow: inset 0 0 0 1px var(--ru-line-2); color: var(--ru-text-2); font: 700 12.5px var(--m-font); }
+.ru-pay-row .ru-ring { width: 44px !important; height: 44px !important; }
+.ru-pay-row .ru-ring svg { width: 44px; height: 44px; }
+.ru-pay-row .ru-ring-mid b { font-size: 11px; font-weight: 800; }
 .ru-pay-row + .ru-pay-row { border-top: 1px solid var(--ru-line); }
 .ru-pay-t { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ru-pay-t b { font-size: 13.5px; font-weight: 700; color: var(--ru-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -268,7 +303,7 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 
 /* ---------- phones ---------- */
 @media (max-width: 1023px) {
-  .ru-title { display: none; }
+  .ru-title, .ru-crumb { display: none; }
   .ru-ribbon { padding: 10px 14px; }
 }
 @media (max-width: 719px) {
@@ -276,18 +311,47 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
   .ru-sum, .ru-sell, .ru-pay { padding: 18px 16px; }
   .ru-head.is-band, .ru-item, .ru-elsewhere { padding-left: 16px; padding-right: 16px; }
   .ru-big { font-size: 34px; }
-  .ru-goal { gap: 14px; }
-  .ru-goal .ru-ring { width: 84px !important; height: 84px !important; }
-  .ru-goal .ru-ring svg { width: 84px; height: 84px; }
-  .ru-goal .ru-ring-mid { font-size: 17px; }
-  .ru-goal-n { flex-wrap: wrap; column-gap: 6px; }
-  .ru-goal-sold { font-size: 24px; }
-  .ru-goal-n > span:not(.ru-goal-sold) { font-size: 14px; white-space: nowrap; }
-  .ru-goal-st { font-size: 14px; }
   .ru-mlabel { min-width: 0; }
   .ru-logbtn { min-height: 40px; }
   .ru-bubbles { justify-content: center; }
   .ru-head .rh-pills { max-width: 100%; }
+}
+/* ---------- phones (under 768px): flat header, one telemetry row, a 4-tab rail, the floating + to log ---------- */
+@media (max-width: 767px) {
+  /* The flat header carries search and the bell, so the app's top bar steps aside (as it does for the blue header). */
+  body:has(#upsells.active [data-ru-mhead]) #m-topbar { display: none !important; }
+  html body.m-topbar-on #upsells.active:has([data-ru-mhead]) { padding-top: calc(env(safe-area-inset-top, 0px) + 4px) !important; }
+  .ru-mhead { display: flex; align-items: center; gap: 10px; padding: 8px 2px 12px; border-bottom: 1px solid var(--ru-line); }
+  .ru-mhead h1 { font-size: 22px; font-weight: 800; letter-spacing: -.025em; }
+  .ru-mstep.is-sm { padding: 2px; }
+  .ru-mstep.is-sm button { width: 30px; height: 30px; }
+  .ru-mstep.is-sm .ru-mlabel { min-width: 0; padding: 0 4px; font-size: 13px; white-space: nowrap; }
+  .ru-mic { margin-left: auto; display: flex; gap: 6px; }
+  .ru-mic button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%;
+    border: 1px solid var(--ru-line); background: var(--ru-chip); color: var(--ru-text); cursor: pointer; }
+  .ru-dot { position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 2px var(--m-bg, #090d14); }
+  .ru.is-phone .ru-deck { border-left: 0; border-right: 0; border-top: 0; border-radius: 0; padding-bottom: 96px; }
+  .ru.is-phone .ru-cell + .ru-cell { border-top: 1px solid var(--ru-line); }
+  .ru.is-phone .ru-sum, .ru.is-phone .ru-sell, .ru.is-phone .ru-pay { padding: 16px 2px; border-right: 0; border-bottom: 0; }
+  .ru.is-phone .ru-head.is-band, .ru.is-phone .ru-item, .ru.is-phone .ru-elsewhere { padding-left: 2px; padding-right: 2px; }
+  .ru-mhero-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+  .ru-mhero-l { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+  .ru-mhero-l .ru-big { font-size: 34px; }
+  .ru-mhero-l .ru-badge { font-size: 11.5px; }
+  .ru-mhero-r { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .ru-mhero-r .ru-ring-mid b { font-size: 22px; }
+  .ru-mcap { max-width: 132px; font-size: 11.5px; line-height: 1.3; color: var(--ru-mute); text-align: center; }
+  .ru-mhero .ru-mstrip { margin-top: 14px; padding-top: 10px; font-size: 12.5px; gap: 2px 8px; }
+  .ru-mhero .ru-mstrip b { font-size: 14px; }
+  /* All four status tabs on one row, no scrolling; the white thumb glows. */
+  .ru.is-phone .ru-all .ru-head { flex-wrap: wrap; }
+  .ru.is-phone .ru-all .ru-head > .rh-pills { flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+  .ru.is-phone .ru-all .rh-pill { min-width: 0; padding: 0 4px; justify-content: center; white-space: nowrap; }
+  .ru.is-phone .rh-pill-bg { box-shadow: 0 0 0 1px rgba(255, 255, 255, .6), 0 0 14px rgba(255, 255, 255, .28); }
+  html:not([data-theme="dark"]) .ru.is-phone .rh-pill-bg { box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+  /* Waiting rows: a glowing emerald Approve. */
+  .ru.is-phone .ru-btn.is-go { border-color: #10b981; background: #10b981; color: #03140d; font-weight: 700; box-shadow: 0 0 14px rgba(16, 185, 129, .45); }
+  .ru.is-phone .ru-btn.is-go:hover:not(:disabled) { background: #34d399; border-color: #34d399; }
 }
 @media (pointer: coarse) {
   .ru-mstep button { width: 40px; height: 40px; }

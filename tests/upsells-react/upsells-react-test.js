@@ -41,7 +41,8 @@ const CASES = {
     const d = await open(browser, base + '?demo');
     const r = await d.page.evaluate(() => {
       const root = document.getElementById('hq-up-root');
-      return { cards: [...root.querySelectorAll('.ru-card')].map(c => c.className.match(/ru-(sum|sell|all|pay)\b/)[1]),
+      return { cards: [...root.querySelectorAll('.ru-card')].map(c => c.className.match(/ru-(sum|goalc|sell|all|pay)\b/)[1]),
+        ring: root.querySelectorAll('.ru-goalc [data-ru-goal] .ru-gring').length, crumb: (root.querySelector('.ru-crumb') || {}).textContent,
         surfaces: new Set([...root.querySelectorAll('.ru-card')].map(c => getComputedStyle(c).backgroundColor)).size,
         legacy: document.querySelectorAll('#up-body .up-grid, #up-body .pgm, #up-body .pgh:not([data-hq-hero])').length,
         h1: root.querySelector('[data-ru-month]').textContent, items: root.querySelectorAll('[data-ru-item]').length,
@@ -49,7 +50,8 @@ const CASES = {
     });
     await shot(d.page, 'manager-desktop');
     await d.close();
-    check(r.cards.join() === 'sum,sell,all,pay', 'cards: ' + r.cards.join());
+    check(r.cards.join() === 'sum,goalc,sell,all,pay', 'cards: ' + r.cards.join());
+    check(r.ring === 1, 'goal ring: ' + r.ring);
     check(r.surfaces === 1, 'cards do not share one surface (' + r.surfaces + ')');
     check(r.legacy === 0, 'the legacy page drew too');
     check(r.h1 === new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), 'month: ' + r.h1);
@@ -254,11 +256,19 @@ const CASES = {
     const d = await open(browser, base + '?demo', { viewport: PHONE });
     const r = await d.page.evaluate(() => {
       const cards = [...document.querySelectorAll('#hq-up-root .ru-card')].map(c => ({ k: c.className.match(/ru-(sum|sell|all|pay)\b/)[1], top: c.getBoundingClientRect().top, w: c.getBoundingClientRect().width }));
-      return { order: cards.sort((a, b) => a.top - b.top).map(c => c.k).join(), wide: document.documentElement.scrollWidth > window.innerWidth + 1 };
+      const pills = document.querySelector('#hq-up-root .ru-all .rh-pills'), tabs = [...pills.querySelectorAll('.rh-pill')];
+      const pr = pills.getBoundingClientRect(), vis = (el) => !!el && el.offsetParent !== null;
+      return { order: cards.sort((a, b) => a.top - b.top).map(c => c.k).join(), wide: document.documentElement.scrollWidth > window.innerWidth + 1,
+        head: vis(document.querySelector('[data-ru-mhead]')), topbar: vis(document.getElementById('m-topbar')), hero: document.querySelectorAll('#hq-up-root .pgh').length,
+        ring: document.querySelectorAll('#hq-up-root .ru-mhero .ru-gring').length, tabs: tabs.length,
+        clipped: tabs.some(t => { const b = t.getBoundingClientRect(); return b.left < pr.left - 1 || b.right > pr.right + 1 || t.scrollWidth > t.clientWidth + 1; }),
+        oneRow: new Set(tabs.map(t => Math.round(t.getBoundingClientRect().top))).size === 1 };
     });
     await shot(d.page, 'manager-phone');
     await d.close();
     check(r.order === 'sum,all,sell,pay', 'phone order: ' + r.order);
+    check(r.head && !r.topbar && r.hero === 0 && r.ring === 1, 'phone header: ' + JSON.stringify(r));
+    check(r.tabs === 4 && !r.clipped && r.oneRow, 'phone tabs: ' + JSON.stringify(r));
     check(!r.wide, 'the page scrolls sideways on a phone');
     check(!d.errors.length, d.errors.join(' | '));
   },
