@@ -127,6 +127,28 @@ const CASES = {
     check(s.repairs === 1, 'no repair opened for the failed check');
     check(!d.errors.length, d.errors.join(' | '));
   },
+  // Engine hours (QA Dec 18): a negative number is refused; lower than the last reading asks first, Cancel goes back.
+  async engine_hours(browser, base) {
+    const d = await open(browser, base + '?demo'), p = d.page;
+    const truck = await p.locator(TRUCKS).first().getAttribute('data-rk-truck');
+    await p.evaluate(() => { window.__saved = []; const o = window.truckSaveInspection; window.truckSaveInspection = async r => { const x = await o(r); window.__saved.push(x); return x; }; });
+    await p.locator('#hq-trucks-root .rk-tools').getByRole('button', { name: /New inspection/ }).click();
+    await p.waitForTimeout(500);
+    await p.locator('#rk-truck').selectOption(truck);
+    await p.locator('#rk-odo').fill('-5');
+    await p.locator('#rk-submit').click(); await p.waitForTimeout(300);
+    const neg = await p.locator('.rk-layer .rc-err').innerText().catch(() => '');
+    await p.locator('#rk-odo').fill('1');
+    await p.locator('#rk-submit').click(); await p.waitForTimeout(600);
+    const ask = await p.locator('.hqc').innerText().catch(() => '');
+    await p.locator('.hqc').getByRole('button', { name: 'Cancel' }).click(); await p.waitForTimeout(400);
+    const s = await p.evaluate(() => ({ saved: window.__saved.length, sheet: !!document.querySelector('.rk-layer'), focus: document.activeElement && document.activeElement.id }));
+    await d.close();
+    check(/can\u2019t be negative/.test(neg), 'negative hours said: ' + neg);
+    check(/lower than the last reading/.test(ask), 'lower reading asked: ' + ask);
+    check(s.saved === 0 && s.sheet && s.focus === 'rk-odo', 'after Cancel: ' + JSON.stringify(s));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
   // Submitting with checks unanswered asks first, inside the sheet; "Keep checking" goes back.
   async unanswered(browser, base) {
     const d = await open(browser, base + '?demo'), p = d.page;

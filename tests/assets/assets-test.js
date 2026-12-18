@@ -145,6 +145,19 @@ const CASES = {
     check(!d.errors.length, d.errors.join(' | '));
   },
 
+  // Tags (QA Dec 18): only letters, numbers and dashes go in; spaces turn into dashes, emoji and symbols drop out.
+  async tag_chars(browser, base) {
+    const d = await open(browser, base + '?demo'), p = d.page;
+    await p.click('[data-rx-add]');
+    await dialog(p, 'add');
+    const tagBox = p.locator('.rx-layer [data-rx-dialog="add"] [data-rx-tag]');
+    await tagBox.fill('');
+    await tagBox.pressSequentially('sq 9 \u{1F9FD}"x;');
+    const tag = await tagBox.inputValue();
+    await d.close();
+    check(tag === 'SQ-9-X', 'tag typed as: ' + tag);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
   // The manager tool sheet: edit, put on a truck and log maintenance all save.
   async manager_actions(browser, base) {
     const d = await open(browser, base + '?demo'), p = d.page;
