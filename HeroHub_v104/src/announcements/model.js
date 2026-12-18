@@ -54,7 +54,7 @@ export function filters(list, me, admin, now = Date.now()) {
   const live = list.filter(a => !isExpired(a, now));
   const out = [
     { id: 'all', label: 'All', keep: a => admin ? true : !isExpired(a, now) },
-    { id: 'confirm', label: 'To confirm', keep: a => needsMe(a, me, now) },
+    { id: 'confirm', label: 'Confirm', keep: a => needsMe(a, me, now) },
     { id: 'urgent', label: 'Urgent', keep: a => a.priority === 'urgent' && !isExpired(a, now) }
   ];
   if (admin && list.some(a => isExpired(a, now))) out.push({ id: 'hidden', label: 'Hidden', keep: a => isExpired(a, now) });

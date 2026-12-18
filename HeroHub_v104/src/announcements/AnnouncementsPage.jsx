@@ -2,7 +2,7 @@
 // managers and admins post, everyone reads, reacts and, when a post asks for it, confirms they read it.
 //
 //   the pending strip: sticks to the top while any post still needs you to confirm it, with a jump to the next one;
-//   toolbar: live line, what needs you, and a switch for All / To confirm / Urgent (and Hidden for managers);
+//   toolbar: live line, what needs you, and a switch for All / Confirm / Urgent (and Hidden for managers);
 //   a one-line offer to turn on notifications on this device;
 //   the feed: one reading column (820px measure) split by hairlines, no boxed cards. Pinned first, then the latest.
 //     Each post shows who posted it and when, its tags, the text (long ones fold), reactions, "X / Y confirmed" and
@@ -185,17 +185,8 @@ function BulletinView({ s, phone, list, opts, cur, setFilter, shown, mine, selId
       </header>
 
       {list.length > 0 && (
-        <div className="rap-filters" role="tablist" aria-label="Show">
-          {opts.map(o => {
-            const on = o.id === cur.id;
-            return (
-              <button key={o.id} type="button" role="tab" data-rap-f={o.id} aria-selected={on} className={'rap-f' + (on ? ' is-on' : '')} onClick={() => setFilter(o.id)}>
-                {on && <m.span layoutId="rap-f-pill" className="rap-f-pill" transition={SPRING} aria-hidden="true" />}
-                <span>{o.label}</span>
-                <span className="rap-f-n">{o.n}</span>
-              </button>
-            );
-          })}
+        <div className="rap-filters">
+          <Pills id="ra-filter" label="Show" value={cur.id} onChange={setFilter} options={opts.map(o => ({ id: o.id, label: o.label, n: o.n }))} />
         </div>
       )}
 

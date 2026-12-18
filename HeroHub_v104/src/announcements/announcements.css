@@ -394,3 +394,14 @@ html:not([data-theme="dark"]) .rap-card { background: linear-gradient(#fff, #fff
   .rap.is-desk .ra-work { border-top: 1px solid transparent; }
 }
 @media (min-width: 1024px) { .rap.is-desk .rap-row-h .rap-tools { margin: 0 -8px 0 4px; } }
+
+/* The filter: the app's sliding toggle group (HaloToggleGroup), 8px corners, a solid thumb. Full width on phones. */
+.rap-filters .rh-pills { display: inline-flex; }
+.rap-filters .rh-pill { min-height: 32px; padding: 0 14px; font-size: 13.5px; }
+.rap-filters .rh-pill-t i { font-variant-numeric: tabular-nums; }
+@media (max-width: 1023px) {
+  .rap-filters .rh-pills { display: flex; width: 100%; }
+  .rap-filters .rh-pill { flex: 1; padding: 0 8px; }
+}
+@media (pointer: coarse) { .rap-filters .rh-pill { min-height: 38px; } }
+#hq-ann-root .rap-filters .rh-pill .rh-pill-t i { color: inherit; opacity: .6; }

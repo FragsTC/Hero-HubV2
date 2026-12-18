@@ -67,7 +67,7 @@ const CASES = {
         urgentTag: !!root.querySelector('[data-ra-post="ann-1"] .ra-tag.is-urgent'),
         edited: /edited/.test(root.querySelector('[data-ra-post="ann-2"] .rap-by small').textContent),
         hidden: !!root.querySelector('[data-ra-post="ann-7"].is-expired'),
-        filter: [...root.querySelectorAll('[data-rap-f]')].map(b => b.getAttribute('data-rap-f')),
+        filter: [...root.querySelectorAll('[data-rh-toggle="ra-filter"] [data-rh-opt]')].map(b => b.getAttribute('data-rh-opt')),
         strip: !!root.querySelector('.ra-strip'), newHere: !!root.querySelector('.ra-newbtn')
       };
     });
@@ -232,17 +232,17 @@ const CASES = {
     check(!d.errors.length, d.errors.join(' | '));
   },
 
-  // A tech: no tools or receipts, expired posts hidden, Got it confirms, and the To confirm filter empties.
+  // A tech: no tools or receipts, expired posts hidden, Got it confirms, and the Confirm filter empties.
   async tech_page(browser, base) {
     const d = await open(browser, base + '?demo=tech');
     const r = await d.page.evaluate(() => {
       const root = document.getElementById('hq-ann-root');
       return { n: root.querySelectorAll('[data-ra-post]').length, cards: root.querySelectorAll('.rap-card').length, tools: root.querySelectorAll('.rap-tools, .ra-nudge, .ra-newbtn').length,
         expired: !!root.querySelector('[data-ra-post="ann-7"]'), btn: !document.getElementById('ann-new-btn').hidden,
-        filter: [...root.querySelectorAll('[data-rap-f]')].map(b => b.getAttribute('data-rap-f')),
+        filter: [...root.querySelectorAll('[data-rh-toggle="ra-filter"] [data-rh-opt]')].map(b => b.getAttribute('data-rh-opt')),
         head: (root.querySelector('.rap-deck-head') || {}).textContent };
     });
-    await d.page.click('#hq-ann-root [data-rap-f="confirm"]');
+    await d.page.click('#hq-ann-root [data-rh-toggle="ra-filter"] [data-rh-opt="confirm"]');
     await d.page.waitForTimeout(300);
     const rows = await d.page.$$eval('#hq-ann-root .rap-row', l => l.length);
     await shot(d.page, 'tech-confirm');
@@ -253,7 +253,7 @@ const CASES = {
     check(r.n === 5 && r.cards === 2 && !r.tools && !r.expired && !r.btn, 'tech view ' + JSON.stringify(r));
     check(r.filter.join() === 'all,confirm,urgent', 'filters ' + r.filter.join());
     check(/2 need/.test(r.head || ''), 'deck head ' + r.head);
-    check(rows === 0, 'To confirm shows only the deck: ' + rows + ' rows');
+    check(rows === 0, 'Confirm shows only the deck: ' + rows + ' rows');
     check(after.cards === 0 && /Nothing to confirm/.test(after.none || ''), 'after confirming both ' + JSON.stringify(after));
     check(!d.errors.length, d.errors.join(' | '));
   },
@@ -298,7 +298,7 @@ const CASES = {
     const look = () => d.page.evaluate(() => ({
       hero: !!document.querySelector('#hq-ann-root .pgh'), topbar: getComputedStyle(document.getElementById('m-topbar')).display,
       h: (document.querySelector('#hq-ann-root .rap-h') || {}).textContent, live: (document.querySelector('#hq-ann-root .rap-live') || {}).textContent,
-      pills: [...document.querySelectorAll('#hq-ann-root .rap-f')].map(b => b.textContent), cards: document.querySelectorAll('#hq-ann-root .rap-card').length,
+      pills: [...document.querySelectorAll('#hq-ann-root [data-rh-toggle="ra-filter"] [data-rh-opt]')].map(b => b.textContent), cards: document.querySelectorAll('#hq-ann-root .rap-card').length,
       front: (document.querySelector('#hq-ann-root .rap-card.is-front') || {}).dataset ? document.querySelector('#hq-ann-root .rap-card.is-front').dataset.raPost : null,
       rows: document.querySelectorAll('#hq-ann-root .rap-row').length, seen: (document.querySelector('#hq-ann-root .rap-seen') || {}).textContent }));
     const before = await look();
@@ -314,7 +314,7 @@ const CASES = {
     const after = await look();
     await d.close();
     check(!before.hero && before.topbar === 'none' && before.h === 'Announcements' && /^Live/.test(before.live), 'header ' + JSON.stringify(before));
-    check(before.pills.length === 3 && /To confirm\s*2/.test(before.pills[1]) && before.cards === 2 && /Seen by \d+ of \d+/.test(before.seen), 'start ' + JSON.stringify(before));
+    check(before.pills.length === 3 && /^Confirm\s*2$/.test(before.pills[1]) && before.cards === 2 && /Seen by \d+ of \d+/.test(before.seen), 'start ' + JSON.stringify(before));
     check(!(tapped && tapped.acked), 'a tap confirmed: ' + JSON.stringify(tapped));
     check(held && held.acked && held.v === 1, 'hold saved ' + JSON.stringify(held));
     check(mid.cards === 1 && mid.front && mid.front !== first, 'next card ' + JSON.stringify(mid));
