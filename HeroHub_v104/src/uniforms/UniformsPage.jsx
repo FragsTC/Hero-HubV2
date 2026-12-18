@@ -13,7 +13,7 @@ import { U, isAdmin, useVersion } from './data.js';
 
 function Hero({ html }) {
   if (!html) return null;
-  return <div className="ru-hero" dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div className="uf-hero" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 export function UniformsPage({ open }) {
@@ -42,31 +42,31 @@ export function UniformsPage({ open }) {
   const adminPart = admin ? <AdminPanel tab={tab} setTab={setTab} focusStaff={focusStaff} onFocused={() => setFocusStaff('')} itemSheet={itemSheet} setItemSheet={setItemSheet} /> : null;
   const sheets = <>
     {u && <ReviewSheet snap={snap} />}
-    {u && phone && <Sheet open={open && !!S.sheetOpen && !snap} title="Your order" onClose={() => u.setSheet(false)} className="ru-layer"
-      footer={<div className="rc-acts ru-foot"><PlaceButton lines={lines} /></div>}>
+    {u && phone && <Sheet open={open && !!S.sheetOpen && !snap} title="Your order" onClose={() => u.setSheet(false)} className="uf-layer"
+      footer={<div className="rc-acts uf-foot"><PlaceButton lines={lines} /></div>}>
       <CartBody S={S} lines={lines} total={total} />
     </Sheet>}
   </>;
   if (!open || !u) return sheets;
 
   if (!S.loaded) {
-    return <div className="rh ru" data-no-tc data-ru-page="loading"><p className="ru-wait" role="status">Loading uniforms…</p>{sheets}</div>;
+    return <div className="rh uf" data-no-tc data-uf-page="loading"><p className="uf-wait" role="status">Loading uniforms…</p>{sheets}</div>;
   }
   return (
-    <div className={'rh ru' + (phone ? ' is-phone' : '')} data-no-tc data-ru-page="ok">
+    <div className={'rh uf' + (phone ? ' is-phone' : '')} data-no-tc data-uf-page="ok">
       {phone && <Hero html={heroHtml(S, total)} />}
-      <h1 className="ru-h1">Uniforms</h1>
-      {S.loadErr && S.items.length > 0 && <div className="ru-loaderr" role="alert"><Icon name="alert-triangle" size={16} /><span>Couldn’t refresh uniforms: {S.loadErr}</span><button type="button" className="ru-link" onClick={() => u.reload()}>Try again</button></div>}
+      <h1 className="uf-h1">Uniforms</h1>
+      {S.loadErr && S.items.length > 0 && <div className="uf-loaderr" role="alert"><Icon name="alert-triangle" size={16} /><span>Couldn’t refresh uniforms: {S.loadErr}</span><button type="button" className="uf-link" onClick={() => u.reload()}>Try again</button></div>}
       {!phone && <Allotment S={S} total={total} />}
       {phone && !S.bal && <Allotment S={S} total={total} />}
-      <div className="ru-layout">
-        <div className="ru-mainc">
-          <h2 className="ru-h2">Catalog</h2>
+      <div className="uf-layout">
+        <div className="uf-mainc">
+          <h2 className="uf-h2">Catalog</h2>
           <Catalog S={S} phone={phone} admin={admin} onAddFirst={() => { setTab('catalog'); setItemSheet({ item: null }); }} />
           <MyOrders S={S} />
         </div>
-        {!phone && <aside className="ru-cart" aria-label="Your order" data-ru-cart>
-          <div className="ru-cart-head"><h2 className="ru-h2">Your order</h2><span className="ru-mut">{count} {count === 1 ? 'item' : 'items'}</span></div>
+        {!phone && <aside className="uf-cart" aria-label="Your order" data-uf-cart>
+          <div className="uf-cart-head"><h2 className="uf-h2">Your order</h2><span className="uf-mut">{count} {count === 1 ? 'item' : 'items'}</span></div>
           <CartBody S={S} lines={lines} total={total} />
           <PlaceButton lines={lines} />
         </aside>}

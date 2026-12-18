@@ -27,12 +27,12 @@ export function NoteSheet({ o, onClose }) {
     catch (e) { setBusy(false); setErr(errText(e)); }
   }
   return (
-    <Sheet open={!!o} title={o ? o.title : ''} onClose={close} className="ru-layer"
-      footer={<div className="rc-acts ru-foot"><Button kind="ghost" onClick={close}>Back</Button><span className={o && o.danger ? 'ru-danger' : ''} data-ru-note-go><Button busy={busy} onClick={run}>{busy ? 'Saving…' : o ? o.confirm : ''}</Button></span></div>}>
-      {o && <form className="rc-form ru-form" noValidate onSubmit={e => { e.preventDefault(); run(); }} data-ru-form="note">
-        <p className="ru-lead2">{o.lead}</p>
-        <Field label={<>{o.label} <span className="ru-mut">(optional)</span></>} htmlFor="ru-note">
-          <textarea id="ru-note" rows={3} maxLength={500} placeholder={o.placeholder} value={note} disabled={busy} onChange={e => { setErr(''); setNote(e.target.value); }} data-rc-autofocus />
+    <Sheet open={!!o} title={o ? o.title : ''} onClose={close} className="uf-layer"
+      footer={<div className="rc-acts uf-foot"><Button kind="ghost" onClick={close}>Back</Button><span className={o && o.danger ? 'uf-danger' : ''} data-uf-note-go><Button busy={busy} onClick={run}>{busy ? 'Saving…' : o ? o.confirm : ''}</Button></span></div>}>
+      {o && <form className="rc-form uf-form" noValidate onSubmit={e => { e.preventDefault(); run(); }} data-uf-form="note">
+        <p className="uf-lead2">{o.lead}</p>
+        <Field label={<>{o.label} <span className="uf-mut">(optional)</span></>} htmlFor="uf-note">
+          <textarea id="uf-note" rows={3} maxLength={500} placeholder={o.placeholder} value={note} disabled={busy} onChange={e => { setErr(''); setNote(e.target.value); }} data-rc-autofocus />
         </Field>
         <Err text={err} />
       </form>}
@@ -45,17 +45,17 @@ export function NoteSheet({ o, onClose }) {
 function Picker({ id, label, none, url, onPick, onRemove, err }) {
   const input = useRef(null);
   return (
-    <div className="ru-pick" data-ru-pick={id}>
-      <span className="ru-fl" id={id + '-lab'}>{label}</span>
-      <div className={'ru-preview' + (url ? ' has-img' : '')}>
+    <div className="uf-pick" data-uf-pick={id}>
+      <span className="uf-fl" id={id + '-lab'}>{label}</span>
+      <div className={'uf-preview' + (url ? ' has-img' : '')}>
         <AnimatePresence initial={false} mode="wait">
           {url ? <m.img key={url} src={url} alt="" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={SOFT} />
             : <m.span key="none" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Icon name="shirt" size={32} /><em>{none}</em></m.span>}
         </AnimatePresence>
       </div>
-      <div className="ru-pick-acts">
-        <label className="ru-pickbtn" htmlFor={id}><Icon name="camera" size={16} /><span>{url ? 'Replace' : 'Choose'}</span>
-          <input ref={input} id={id} type="file" accept="image/*" className="ru-file" aria-labelledby={id + '-lab'} onChange={e => { const f = e.target.files && e.target.files[0]; if (f) onPick(f); e.target.value = ''; }} />
+      <div className="uf-pick-acts">
+        <label className="uf-pickbtn" htmlFor={id}><Icon name="camera" size={16} /><span>{url ? 'Replace' : 'Choose'}</span>
+          <input ref={input} id={id} type="file" accept="image/*" className="uf-file" aria-labelledby={id + '-lab'} onChange={e => { const f = e.target.files && e.target.files[0]; if (f) onPick(f); e.target.value = ''; }} />
         </label>
         {onRemove && url && <Button kind="ghost" icon="trash" onClick={onRemove} label="Remove back image">Remove</Button>}
       </div>
@@ -122,7 +122,7 @@ export function ItemSheet({ o, onClose }) {
       if (r.errors) {
         setErrs(r.errors); setBusy(false);
         const first = ['name', 'category', 'desc', 'price', 'sizes'].find(k => r.errors[k]);
-        const el = first && document.getElementById('ru-f-' + first); if (el) el.focus();
+        const el = first && document.getElementById('uf-f-' + first); if (el) el.focus();
         return;
       }
       snack((v.name || '').trim() + (it ? ' saved' : ' added'));
@@ -130,42 +130,42 @@ export function ItemSheet({ o, onClose }) {
     } catch (e) { setBusy(false); setErr('Couldn’t save: ' + errText(e)); }
   }
   const close = () => { if (!busy) onClose(); };
-  const inv = k => errs[k] ? { 'aria-invalid': true, 'aria-errormessage': 'ru-f-' + k + '-err' } : {};
+  const inv = k => errs[k] ? { 'aria-invalid': true, 'aria-errormessage': 'uf-f-' + k + '-err' } : {};
   return (
-    <Sheet open={!!o} wide title={it ? 'Edit item' : 'Add item'} sub={it ? it.name : ''} onClose={close} className="ru-layer" footer={<Foot onClose={close} busy={busy} label={it ? 'Save' : 'Add item'} onSave={save} />}>
-      {o && <form className="rc-form ru-form" noValidate onSubmit={e => { e.preventDefault(); save(); }} data-ru-form="item">
-        <div className="ru-pickpair" role="group" aria-label="Mockup images">
-          <Picker id="ru-f-front" label="Front" none="No mockup yet" url={frontUrl} err={errs.image} onPick={f => pick('front', f)} />
-          <Picker id="ru-f-back" label="Back (optional)" none="No back image" url={backUrl} err={errs.back} onPick={f => pick('back', f)}
+    <Sheet open={!!o} wide title={it ? 'Edit item' : 'Add item'} sub={it ? it.name : ''} onClose={close} className="uf-layer" footer={<Foot onClose={close} busy={busy} label={it ? 'Save' : 'Add item'} onSave={save} />}>
+      {o && <form className="rc-form uf-form" noValidate onSubmit={e => { e.preventDefault(); save(); }} data-uf-form="item">
+        <div className="uf-pickpair" role="group" aria-label="Mockup images">
+          <Picker id="uf-f-front" label="Front" none="No mockup yet" url={frontUrl} err={errs.image} onPick={f => pick('front', f)} />
+          <Picker id="uf-f-back" label="Back (optional)" none="No back image" url={backUrl} err={errs.back} onPick={f => pick('back', f)}
             onRemove={() => setBack({ blob: null, url: '', cleared: true })} />
         </div>
-        <small className="ru-hint">JPG or PNG. Resized to 1200 px on the long side.</small>
-        <Field label="Name" htmlFor="ru-f-name" error={errs.name}>
-          <input id="ru-f-name" maxLength={80} autoComplete="off" value={v.name || ''} onChange={e => set('name', e.target.value)} data-rc-autofocus {...inv('name')} />
+        <small className="uf-hint">JPG or PNG. Resized to 1200 px on the long side.</small>
+        <Field label="Name" htmlFor="uf-f-name" error={errs.name}>
+          <input id="uf-f-name" maxLength={80} autoComplete="off" value={v.name || ''} onChange={e => set('name', e.target.value)} data-rc-autofocus {...inv('name')} />
         </Field>
-        <Field label="Category" htmlFor="ru-f-category" error={errs.category} hint="Optional. Staff browse the catalog by category.">
-          <select id="ru-f-category" className="ru-select" value={newCat != null ? NEW : match} onChange={e => { setErrs(x => Object.assign({}, x, { category: '' })); if (e.target.value === NEW) setNewCat(''); else { setNewCat(null); set('category', e.target.value); } }} {...inv('category')}>
+        <Field label="Category" htmlFor="uf-f-category" error={errs.category} hint="Optional. Staff browse the catalog by category.">
+          <select id="uf-f-category" className="uf-select" value={newCat != null ? NEW : match} onChange={e => { setErrs(x => Object.assign({}, x, { category: '' })); if (e.target.value === NEW) setNewCat(''); else { setNewCat(null); set('category', e.target.value); } }} {...inv('category')}>
             <option value="">No category</option>
             {list.map(c => <option key={c} value={c}>{c}</option>)}
             <option value={NEW}>＋ New category…</option>
           </select>
           <AnimatePresence initial={false}>
-            {newCat != null && <m.div key="n" className="ru-catnew" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={SOFT}>
-              <input id="ru-f-catname" maxLength={a.MAX_CAT} autoComplete="off" placeholder="New category name" aria-label="New category name" value={newCat} autoFocus
+            {newCat != null && <m.div key="n" className="uf-catnew" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={SOFT}>
+              <input id="uf-f-catname" maxLength={a.MAX_CAT} autoComplete="off" placeholder="New category name" aria-label="New category name" value={newCat} autoFocus
                 onChange={e => { setErrs(x => Object.assign({}, x, { category: '' })); setNewCat(e.target.value); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addCat(); } }} />
               <Button kind="ghost" busy={catBusy} onClick={addCat}>Add</Button>
             </m.div>}
           </AnimatePresence>
         </Field>
-        <Field label="Description" htmlFor="ru-f-desc" error={errs.desc} hint="Optional. Up to 300 characters.">
-          <textarea id="ru-f-desc" rows={3} maxLength={300} value={v.description || ''} onChange={e => set('description', e.target.value)} {...inv('desc')} />
+        <Field label="Description" htmlFor="uf-f-desc" error={errs.desc} hint="Optional. Up to 300 characters.">
+          <textarea id="uf-f-desc" rows={3} maxLength={300} value={v.description || ''} onChange={e => set('description', e.target.value)} {...inv('desc')} />
         </Field>
-        <div className="ru-two">
-          <Field label="Price" htmlFor="ru-f-price" error={errs.price} hint="Including tax. Sizes without their own price use this.">
-            <span className="ru-money"><i aria-hidden="true">$</i><input id="ru-f-price" type="number" min="0" step="0.01" inputMode="decimal" value={v.price || ''} onChange={e => set('price', e.target.value)} {...inv('price')} /></span>
+        <div className="uf-two">
+          <Field label="Price" htmlFor="uf-f-price" error={errs.price} hint="Including tax. Sizes without their own price use this.">
+            <span className="uf-money"><i aria-hidden="true">$</i><input id="uf-f-price" type="number" min="0" step="0.01" inputMode="decimal" value={v.price || ''} onChange={e => set('price', e.target.value)} {...inv('price')} /></span>
           </Field>
-          <Field label="Sizes" htmlFor="ru-f-sizes" error={errs.sizes} hint="Separate with commas. Add :price to a size that costs more, like 2XL:21. Leave empty for one size.">
-            <input id="ru-f-sizes" autoComplete="off" placeholder="S, M, L, XL, 2XL:21" value={v.sizes || ''} onChange={e => set('sizes', e.target.value)} {...inv('sizes')} />
+          <Field label="Sizes" htmlFor="uf-f-sizes" error={errs.sizes} hint="Separate with commas. Add :price to a size that costs more, like 2XL:21. Leave empty for one size.">
+            <input id="uf-f-sizes" autoComplete="off" placeholder="S, M, L, XL, 2XL:21" value={v.sizes || ''} onChange={e => set('sizes', e.target.value)} {...inv('sizes')} />
           </Field>
         </div>
         <Err text={err} />
@@ -229,15 +229,15 @@ export function CategoriesSheet({ open, onClose }) {
   }
   const close = () => { if (!busy) onClose(); };
   return (
-    <Sheet open={open} title="Categories" onClose={close} className="ru-layer" footer={<Foot onClose={close} busy={busy} label="Save" onSave={save} />}>
-      {mm && <div className="rc-form ru-form" data-ru-form="cats">
-        <p className="ru-hint">Staff see the catalog tabs in this order. Renaming a category renames it on its items.</p>
+    <Sheet open={open} title="Categories" onClose={close} className="uf-layer" footer={<Foot onClose={close} busy={busy} label="Save" onSave={save} />}>
+      {mm && <div className="rc-form uf-form" data-uf-form="cats">
+        <p className="uf-hint">Staff see the catalog tabs in this order. Renaming a category renames it on its items.</p>
         {rows.length
-          ? <ul className="ru-catlist">
+          ? <ul className="uf-catlist">
             <AnimatePresence initial={false}>
               {rows.map((r, i) => (
-                <m.li key={r.k} className="ru-catrow" data-ru-cat={i} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 16, transition: { duration: 0.14 } }} transition={SPRING}>
-                  <input className="ru-catname" maxLength={a.MAX_CAT} autoComplete="off" aria-label={'Category ' + (i + 1) + ' name'} value={r.name} aria-invalid={r.bad || undefined}
+                <m.li key={r.k} className="uf-catrow" data-uf-cat={i} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 16, transition: { duration: 0.14 } }} transition={SPRING}>
+                  <input className="uf-catname" maxLength={a.MAX_CAT} autoComplete="off" aria-label={'Category ' + (i + 1) + ' name'} value={r.name} aria-invalid={r.bad || undefined}
                     onChange={e => { const val = e.target.value; setErr(''); upd(n => { n.rows[i] = Object.assign({}, n.rows[i], { name: val, bad: false }); }); }} />
                   <IconBtn icon="chevron-down" className="is-up" label={'Move ' + (r.name.trim() || 'category') + ' up'} disabled={i === 0 || busy} onClick={() => move(i, -1)} />
                   <IconBtn icon="chevron-down" label={'Move ' + (r.name.trim() || 'category') + ' down'} disabled={i === rows.length - 1 || busy} onClick={() => move(i, 1)} />
@@ -246,9 +246,9 @@ export function CategoriesSheet({ open, onClose }) {
               ))}
             </AnimatePresence>
           </ul>
-          : <p className="ru-mut">No categories yet.</p>}
-        <div className="ru-catadd">
-          <input ref={addEl} id="ru-cat-new" maxLength={a.MAX_CAT} autoComplete="off" placeholder="New category" aria-label="New category name" value={add}
+          : <p className="uf-mut">No categories yet.</p>}
+        <div className="uf-catadd">
+          <input ref={addEl} id="uf-cat-new" maxLength={a.MAX_CAT} autoComplete="off" placeholder="New category" aria-label="New category name" value={add}
             onChange={e => { setErr(''); setAdd(e.target.value); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addRow(); } }} />
           <Button kind="ghost" icon="plus" onClick={addRow}>Add category</Button>
         </div>
