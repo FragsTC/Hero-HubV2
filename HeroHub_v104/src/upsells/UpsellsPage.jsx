@@ -261,41 +261,72 @@ function Summary({ mgr, earn, sold, nAppr, nWait, prods, children }) {
 // ---------- what's selling: bubbles ----------
 // Bubble area is proportional to dollars (diameter = sqrt), so a bubble twice the size means twice the money.
 const TYPE_BUBBLES = 8;
-const bubbleIn = { hidden: { opacity: 0, scale: 0.7 }, show: { opacity: 1, scale: 1 } };
+const bubbleIn = { hidden: { opacity: 0, scale: 0.94 }, show: { opacity: 1, scale: 1 } };
+// Squarified tile map: each tile's area is its share of approved dollars, so the box fills edge to edge (no bars).
+function squarify(items, x, y, w, h) {
+  const out = [], rest = items.slice(), total = rest.reduce((a, t) => a + t.v, 0) || 1;
+  const scale = (w * h) / total;
+  let row = [], X = x, Y = y, W = w, H = h;
+  const worst = (r, side) => { const s = r.reduce((a, t) => a + t.v * scale, 0), mx = Math.max(...r.map(t => t.v * scale)), mn = Math.min(...r.map(t => t.v * scale));
+    return Math.max((side * side * mx) / (s * s), (s * s) / (side * side * mn)); };
+  const lay = r => {
+    const s = r.reduce((a, t) => a + t.v * scale, 0);
+    if (W >= H) { const cw = s / H; let cy = Y; r.forEach(t => { const ch = (t.v * scale) / cw; out.push({ ...t, x: X, y: cy, w: cw, h: ch }); cy += ch; }); X += cw; W -= cw; }
+    else { const ch = s / W; let cx = X; r.forEach(t => { const tw = (t.v * scale) / ch; out.push({ ...t, x: cx, y: Y, w: tw, h: ch }); cx += tw; }); Y += ch; H -= ch; }
+  };
+  while (rest.length) {
+    const t = rest[0], side = Math.min(W, H);
+    if (!row.length || worst(row.concat(t), side) <= worst(row, side)) { row.push(t); rest.shift(); }
+    else { lay(row); row = []; }
+  }
+  if (row.length) lay(row);
+  return out;
+}
 function ByType({ appr, month, mgr, picked, onPick }) {
   const [all, setAll] = useState(false);
   const reduce = useReducedMotion();
   const list = byType(appr);
   if (!list.length) return <Empty title={'Nothing approved in ' + monthName(month) + ' yet'} text={mgr ? 'Approved upsells show here by service.' : 'Once a manager approves your upsells, they show here by service.'} />;
-  const tot = sum(list, t => t.amt) || 1, mx = list[0].amt || 1;
-  const shown = all ? list : list.slice(0, TYPE_BUBBLES), more = list.length - TYPE_BUBBLES;
+  const tot = sum(list, t => t.amt) || 1;
+  const top = all ? list : list.slice(0, TYPE_BUBBLES), others = all ? [] : list.slice(TYPE_BUBBLES);
+  const items = top.map(t => ({ key: t.name, v: t.amt, t }));
+  if (others.length) items.push({ key: '__more', v: Math.max(sum(others, o => o.amt), tot * 0.04), more: others });
+  // Laid out on a 160 x 100 box (about the shape of the cell), then placed with percentages so it stretches.
+  const tiles = squarify(items, 0, 0, 160, 100);
   return (
-    <>
-      <m.div className="ru-bubbles" role="group" aria-label="Approved dollars by service. Pick one to filter the list." initial="hidden" animate="show"
-        transition={{ staggerChildren: reduce ? 0 : 0.03 }}>
-        {shown.map((t, i) => {
-          const d = Math.round(Math.max(68, 150 * Math.sqrt(t.amt / mx))), on = picked === t.name, share = Math.round((t.amt / tot) * 100);
+    <m.div className="ru-tiles" role="group" aria-label="Approved dollars by service. Pick one to filter the list." initial="hidden" animate="show"
+      transition={{ staggerChildren: reduce ? 0 : 0.025 }}>
+      {tiles.map((b, i) => {
+        const pos = { left: (b.x / 160) * 100 + '%', top: b.y + '%', width: (b.w / 160) * 100 + '%', height: b.h + '%' };
+        const area = (b.w * b.h) / 16000, size = area > 0.12 ? ' is-l' : area > 0.06 ? '' : area > 0.03 ? ' is-s' : ' is-xs';
+        if (b.more) {
+          const amt = sum(b.more, o => o.amt);
           return (
-            <m.button key={t.name} type="button" variants={bubbleIn} transition={SPRING}
-              className={'ru-bub' + (i === 0 ? ' is-lead' : '') + (on ? ' is-on' : '') + (picked && !on ? ' is-dim' : '') + (d < 96 ? ' is-sm' : '')}
-              style={{ width: d, height: d }} onClick={() => onPick(on ? null : t.name)} aria-pressed={on}
-              whileHover={reduce ? undefined : { scale: 1.05, y: -2 }} whileTap={reduce ? undefined : { scale: 0.96 }}
-              aria-label={svcTitle(t.name) + ', ' + money(t.amt) + ', ' + share + '% of approved, ' + plural(t.n, 'upsell') + (on ? '. Showing only these; tap to clear.' : '. Tap to filter the list.')}
-              title={svcTitle(t.name) + ', ' + plural(t.n, 'upsell') + ', ' + money(t.amt)} data-ru-bub={t.name}>
+            <m.button key="more" type="button" variants={bubbleIn} transition={SPRING} className={'ru-tile is-more' + size} style={pos} onClick={() => setAll(true)}
+              aria-label={'Show ' + plural(b.more.length, 'more service') + ', ' + money(amt)}>
+              <span className="ru-tile-in"><b>+{b.more.length} more</b><em>{kMoney(amt)}</em></span>
+            </m.button>
+          );
+        }
+        const t = b.t, on = picked === t.name, share = Math.round((t.amt / tot) * 100);
+        return (
+          <m.button key={t.name} type="button" variants={bubbleIn} transition={SPRING}
+            className={'ru-tile' + (i === 0 ? ' is-lead' : '') + (on ? ' is-on' : '') + (picked && !on ? ' is-dim' : '') + size}
+            style={pos} onClick={() => onPick(on ? null : t.name)} aria-pressed={on}
+            whileTap={reduce ? undefined : { scale: 0.97 }}
+            aria-label={svcTitle(t.name) + ', ' + money(t.amt) + ', ' + share + '% of approved, ' + plural(t.n, 'upsell') + (on ? '. Showing only these; tap to clear.' : '. Tap to filter the list.')}
+            title={svcTitle(t.name) + ', ' + plural(t.n, 'upsell') + ', ' + money(t.amt)} data-ru-bub={t.name}>
+            <span className="ru-tile-in">
               <b>{share}%</b>
               <span>{svcTitle(t.name)}</span>
               <em>{kMoney(t.amt)}</em>
-              <span className="ru-tip" role="presentation" aria-hidden="true">{on ? 'Click to show every upsell' : 'Click to see these ' + plural(t.n, 'upsell')}</span>
-            </m.button>
-          );
-        })}
-        {more > 0 && (
-          <button type="button" className="ru-bub is-more" onClick={() => setAll(!all)} aria-expanded={all}>
-            <span>{all ? 'Top ' + TYPE_BUBBLES : '+' + more + ' more'}</span>
-          </button>
-        )}
-      </m.div>
-    </>
+            </span>
+            <span className="ru-tip" role="presentation" aria-hidden="true">{on ? 'Click to show every upsell' : 'Click to see these ' + plural(t.n, 'upsell')}</span>
+          </m.button>
+        );
+      })}
+      {all && list.length > TYPE_BUBBLES && <button type="button" className="ru-link ru-tiles-less" onClick={() => setAll(false)}>Show top {TYPE_BUBBLES}</button>}
+    </m.div>
   );
 }
 // The 6 months ending with the one on view. Each month is a bubble sized by approved dollars; a dashed orbit marks its
