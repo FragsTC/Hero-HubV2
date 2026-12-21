@@ -443,6 +443,13 @@ html.pairing #mo,html.expired #mo,html.pairing #hd,html.pairing #main,html.pairi
 #ch{will-change:transform}
 /* Low-power mode: a slow TV box keeps the light but stops it drifting, and drops the sheens, spinning rings, breathing
    spotlight, ripples and the chart's line draw. Moves between places (rows, cards, slides, tabs) still animate. */
+/* The animated background (src/lib/aurora.js, started by src/tv/aurora-start.js) takes the blobs' place while it runs.
+   Low-power mode hides it, which also stops it, and the still blobs are back. */
+#st #aur{position:absolute!important;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+.aur-on:not(.lite) #st #aur{display:block}
+html.pairing #st #aur,html.expired #st #aur{display:none!important}
+html.rec #st #aur{visibility:hidden}
+.aur-on:not(.lite) #st .blob{display:none}
 .lite #st .blob{animation:none!important}
 .lite #st .b3{display:none}
 .lite #st .ln.draw{animation:none!important;stroke-dasharray:none!important}

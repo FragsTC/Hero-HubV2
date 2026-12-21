@@ -39,6 +39,7 @@ import { startProfiles } from './profiles/start.js';
 import { startAdmin } from './admin/start.js';
 import { startChrome } from './chrome/start.js';
 import { startMembers } from './members/start.js';
+import { startGalaxy } from './galaxy/start.js';
 
 const shell = window.hqShell = {
   ready: false,
@@ -152,6 +153,7 @@ function start() {
     startProfiles(shell);
     startAdmin(shell);
     startMembers(shell);
+    startGalaxy(shell);
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);

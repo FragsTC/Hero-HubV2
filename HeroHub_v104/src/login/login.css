@@ -65,3 +65,9 @@ html.hq-login-old #hq-login-root { display: none !important; }
 #hq-login-root .lg-scan.is-bad { color: var(--m-error); }
 #hq-login-root .lg-scan svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 #hq-login-root .lg-sweep { position: absolute; left: 20%; right: 20%; top: 18%; height: 2px; border-radius: 2px; background: currentColor; opacity: 0; }
+
+/* The animated background on the brand panel (src/lib/aurora.js). Desktop only: the panel is hidden under 960px.
+   While it runs, the panel's decorative ring steps aside; if WebGL is missing the canvas hides and the ring is back. */
+#hq-login-root .lg-aurora { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+#hq-login-root .lg-art:not(.has-aurora) .lg-aurora { display: none; }
+#hq-login-root .lg-art.has-aurora::before { display: none; }

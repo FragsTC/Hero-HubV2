@@ -446,6 +446,35 @@
     else add(ctx, 'hub_content', stamp(ctx, { id: 'dash.priority', data: { body: a.p_body } }));
     return null;
   };
+
+  // ---------- Customer galaxy (src/galaxy) ----------
+  // hub_customer_galaxy(): one compact row per customer, the shape the real function returns:
+  // [acct, contact_id, name, city, last_done, done_jobs, done_spend, next_booked, commercial, tier].
+  // 1,400 made-up customers with a few Hero Club tiers, so the demo shows every colour. Nobody here is real.
+  var GX = null;
+  D.rpcs.hub_customer_galaxy = function(args, ctx){
+    if(GX) return clone(GX);
+    var R = mulberry(20261221), now = new Date(ctx.now || Date.now());
+    var F = ['Alex', 'Jordan', 'Sam', 'Casey', 'Morgan', 'Taylor', 'Riley', 'Jamie', 'Drew', 'Avery', 'Quinn', 'Reese', 'Dana', 'Kerry', 'Robin', 'Pat'];
+    var L = ['Sample', 'Example', 'Placeholder', 'Testerson', 'Demo', 'Mockley', 'Specimen', 'Tryout'];
+    var C = [['Durham', .36], ['Chapel Hill', .5], ['Hillsborough', .54], ['Cary', .74], ['Apex', .8], ['Raleigh', .93], ['Wake Forest', .96], ['Sanford', 1]];
+    function iso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function daysFrom(n){ var d = new Date(now); d.setDate(d.getDate() + n); return iso(d); }
+    var out = [];
+    for(var i = 0; i < 1400; i++){
+      var a = R(), city = C[C.length - 1][0]; for(var k = 0; k < C.length; k++) if(a < C[k][1]){ city = C[k][0]; break; }
+      var b = R(), tier = b < .03 ? 'gold' : b < .08 ? 'silver' : b < .15 ? 'bronze' : null;
+      var kind = tier ? 'active' : (b < .5 ? 'active' : b < .57 ? 'due' : 'lapsed');
+      var months = kind === 'lapsed' ? 14.3 + R() * 20 : kind === 'due' ? 11.2 + R() * 2.5 : (tier ? R() * R() * 8 : R() * 10.5);
+      var spend = round(Math.exp(5.6 + R() * 2.9 + (tier === 'gold' ? .8 : tier ? .4 : 0)), 5), jobs = 1 + Math.round(spend / 520);
+      var booked = kind === 'active' && R() < .12 ? daysFrom(3 + Math.floor(R() * 60)) : null;
+      out.push([i % 3 === 0 ? 'c' : 'd', 900000 + i, F[Math.floor(R() * F.length)] + ' ' + L[Math.floor(R() * L.length)], city,
+        daysFrom(-Math.round(months * 30.4375)), jobs, spend, booked, R() < .06, tier]);
+    }
+    GX = out;
+    return clone(GX);
+  };
+
   // ---------- Hero Club members (src/members) ----------
   // The four functions the Members page calls, with the shapes the real ones return
   // (docs/migrations/20261221200000_hero_club_members.sql). Everyone here is made up.
