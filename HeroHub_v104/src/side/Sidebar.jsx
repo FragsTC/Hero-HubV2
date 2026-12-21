@@ -8,8 +8,9 @@ import * as m from 'motion/react-m';
 import { useAuth } from '../shell/AuthContext.jsx';
 import { usePresence } from '../shell/hooks.js';
 import { NotifyPanel } from './NotifyPanel.jsx';
+import { KIT } from '../lib/motion-kit.jsx';
 
-const SPRING = { type: 'spring', stiffness: 420, damping: 36, mass: 0.9 };
+const SPRING = KIT.move;
 const nav = () => window.hqNav;
 
 function Icon({ name, size = 20 }) {
@@ -84,7 +85,7 @@ function Unfold({ show, y, onExpand }) {
     <m.button type="button" className="sd-unfold" onClick={onExpand} onFocus={e => setFocus(e.target.matches(':focus-visible'))} onBlur={() => setFocus(false)}
       aria-label="Expand sidebar" aria-expanded={false} aria-keyshortcuts={MAC ? 'Meta+\\' : 'Control+\\'} title="Expand sidebar"
       initial={false} animate={on ? { opacity: 1, x: 0 } : { opacity: 0, x: -12 }} whileTap={{ scale: 0.94 }}
-      transition={on ? { x: { type: 'spring', stiffness: 210, damping: 26, mass: 1 }, opacity: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } } : { duration: 0.24, ease: [0.4, 0, 0.6, 1] }} style={{ top: y, pointerEvents: on ? 'auto' : 'none' }}>
+      transition={on ? { x: { type: 'spring', stiffness: 210, damping: 26, mass: 1 }, opacity: { duration: 0.25, ease: [0.22, 1, 0.36, 1] } } : { duration: 0.25, ease: [0.4, 0, 0.6, 1] }} style={{ top: y, pointerEvents: on ? 'auto' : 'none' }}>
       <svg viewBox="0 0 12 12" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
     </m.button>
   );
@@ -207,7 +208,7 @@ export function Sidebar() {
           )}
           <AnimatePresence initial={false}>
             {all && !mini && (
-              <m.div key="all" className="sd-allbox" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
+              <m.div key="all" className="sd-allbox" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
                 {groups.map(g => (
                   <div key={g.name}>
                     <p className="sd-cap">{g.name}</p>
@@ -245,7 +246,7 @@ export function Sidebar() {
       </AnimatePresence>
       <AnimatePresence>
         {tip && mini && !bell && (
-          <m.div key={tip.text + tip.y} className="sd-tip" role="tooltip" style={{ left: tip.x, top: tip.y }} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.12 }}>
+          <m.div key={tip.text + tip.y} className="sd-tip" role="tooltip" style={{ left: tip.x, top: tip.y }} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15 }}>
             <b>{tip.text}</b>{tip.sub && <small>{tip.sub}</small>}
           </m.div>
         )}

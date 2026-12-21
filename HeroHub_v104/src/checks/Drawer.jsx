@@ -4,7 +4,7 @@
 import React, { useEffect, useRef } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { KIT, useKit } from '../lib/motion-kit.jsx';
+import { KIT } from '../lib/motion-kit.jsx';
 import { Icon } from '../home/ui/index.jsx';
 import { Detail } from './Detail.jsx';
 
@@ -22,7 +22,6 @@ function Tool({ icon, label, onClick, href, danger, disabled }) {
 
 export function Drawer({ sel, tabs, t, mgr, busy, canEdit, onPick, onCloseTab, onClose, onReceive, onRemind, onEdit, onDelete }) {
   const ref = useRef(null);
-  const kit = useKit();
   useEffect(() => {
     const k = e => { if (e.key === 'Escape' && !document.documentElement.classList.contains('rc-sheet-open')) onClose(); };
     document.addEventListener('keydown', k);
@@ -33,14 +32,14 @@ export function Drawer({ sel, tabs, t, mgr, busy, canEdit, onPick, onCloseTab, o
   const jump = id => { const el = document.getElementById(id); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   return (
     <m.aside className="rc-card rc-drawer" aria-label={'Check from ' + sel.customer} data-rc-drawer={sel.id}
-      initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%', transition: kit ? KIT.sheet.close : { duration: 0.2, ease: 'easeIn' } }}
-      transition={kit ? KIT.sheet.open : { type: 'spring', stiffness: 420, damping: 40 }}>
+      initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%', transition: KIT.sheet.close }}
+      transition={KIT.sheet.open}>
       <div className="rc-tabs" role="tablist" aria-label="Checks you opened">
         {tabs.map(r => (
           <div key={r.id} className={'rc-tab' + (r.id === sel.id ? ' is-on' : '')}>
             <button type="button" role="tab" aria-selected={r.id === sel.id} onClick={() => onPick(r.id)}><Icon name="cheque" size={15} /><span>{r.customer}</span></button>
             <button type="button" className="rc-tab-x" onClick={() => onCloseTab(r.id)} aria-label={'Close ' + r.customer}><Icon name="x" size={13} /></button>
-            {kit && r.id === sel.id && <m.i className="rc-tab-ink" layoutId="rc-tab-ink" transition={KIT.tabs} aria-hidden="true" />}
+            {r.id === sel.id && <m.i className="rc-tab-ink" layoutId="rc-tab-ink" transition={KIT.tabs} aria-hidden="true" />}
           </div>
         ))}
         <button type="button" className="rc-tool rc-collapse" onClick={onClose} aria-label="Close the check panel" title="Close"><Icon name="sidebar" size={18} /></button>
@@ -54,17 +53,12 @@ export function Drawer({ sel, tabs, t, mgr, busy, canEdit, onPick, onCloseTab, o
         {canEdit && <><i className="rc-sep" /><Tool icon="trash" label="Delete" onClick={onDelete} danger /></>}
       </div>
       <div className="rc-drawer-body" ref={ref}>
-        {kit ? (
-          <AnimatePresence mode="wait" initial={false}>
-            <m.div key={sel.id} {...KIT.page}>
-              <h2 className="rc-d-title">{sel.customer}</h2>
-              <Detail r={sel} t={t} mgr={mgr} busy={busy} onRemind={onRemind} onReceive={onReceive} />
-            </m.div>
-          </AnimatePresence>
-        ) : <>
-          <h2 className="rc-d-title">{sel.customer}</h2>
-          <Detail r={sel} t={t} mgr={mgr} busy={busy} onRemind={onRemind} onReceive={onReceive} />
-        </>}
+        <AnimatePresence mode="wait" initial={false}>
+          <m.div key={sel.id} {...KIT.page}>
+            <h2 className="rc-d-title">{sel.customer}</h2>
+            <Detail r={sel} t={t} mgr={mgr} busy={busy} onRemind={onRemind} onReceive={onReceive} />
+          </m.div>
+        </AnimatePresence>
       </div>
     </m.aside>
   );

@@ -150,11 +150,11 @@
 @keyframes dg-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
 @keyframes dg-growx { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes dg-ring { from { stroke-dashoffset: var(--c); } to { stroke-dashoffset: var(--o); } }
-.dg-anim .dg-rise, .dg-pw.dg-rise { animation: dg-rise .45s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.dg-anim .dg-rise, .dg-pw.dg-rise { animation: dg-rise .45s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
 .dg-pw.dg-rise { animation-delay: 0ms; }
 .dg-anim .dg-h8 i { animation: dg-pop .3s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(var(--i, 0) * 12ms + 220ms); }
-.dg-anim .dg-bar { animation: dg-growx .7s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
-.dg-anim .dg-ring .v, .dg-pw.dg-rise .dg-ring .v { animation: dg-ring .9s cubic-bezier(.2, .8, .2, 1) both; animation-delay: 150ms; }
+.dg-anim .dg-bar { animation: dg-growx .7s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.dg-anim .dg-ring .v, .dg-pw.dg-rise .dg-ring .v { animation: dg-ring .9s cubic-bezier(.22, 1, .36, 1) both; animation-delay: 150ms; }
 
 @container dg (max-width: 519.98px) {
   .dg-head { margin-bottom: 14px; }

@@ -246,7 +246,7 @@ function Composer({ it }) {
           onChange={e => onType(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); post(); } else if (e.key === 'Escape' && at != null) { e.stopPropagation(); setAt(null); } }} />
         <button type="button" className="rh-btn is-primary" data-rb-post disabled={busy || (!txt.trim() && !files.length)} onClick={post}><span>{busy ? 'Posting…' : 'Post'}</span></button>
       </div>
-      <AnimatePresence>{people.length ? <m.ul className="rb-mentions" role="listbox" aria-label="Mention someone" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }}>
+      <AnimatePresence>{people.length ? <m.ul className="rb-mentions" role="listbox" aria-label="Mention someone" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
         {people.map(s => <li key={s.user_id}><button type="button" role="option" aria-selected="false" onMouseDown={e => e.preventDefault()} onClick={() => mention(s)}><span className="bd-av" aria-hidden="true">{d.initials(s.display_name)}</span>{s.display_name}</button></li>)}
       </m.ul> : null}</AnimatePresence>
       <Err text={err} />

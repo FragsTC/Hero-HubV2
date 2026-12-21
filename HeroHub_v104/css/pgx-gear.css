@@ -84,8 +84,8 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #fi-root .in-form-h .gx-x { margin-left: auto; }
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
-  #fi-root .gx-fleet i { transform-origin: left center; animation: gx-fill .5s cubic-bezier(.2,.8,.2,1) both; }
-  #fi-root.gx-sheet #fi-form { animation: gx-sheet .36s cubic-bezier(.2,.8,.2,1); }
+  #fi-root .gx-fleet i { transform-origin: left center; animation: gx-fill .5s cubic-bezier(.22, 1, .36, 1) both; }
+  #fi-root.gx-sheet #fi-form { animation: gx-sheet .36s cubic-bezier(.22, 1, .36, 1); }
   #fi-root.gx-sheet .gx-scrim { animation: gx-fade .3s; }
 }
 
@@ -99,7 +99,7 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #gx-eq-hero .gx-seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(255,255,255,.16); border-radius: 99px; padding: 4px; margin-top: 16px; }
   #gx-eq-hero .gx-seg button { position: relative; z-index: 1; height: 36px; border: 0; background: none; font: 700 14px var(--m-font, Inter, sans-serif); color: #fff; cursor: pointer; transition: color .2s; }
   #gx-eq-hero .gx-seg button.on { color: #0B4F80; }
-  #gx-eq-hero .gx-seg .gx-th { position: absolute; top: 4px; left: 4px; height: 36px; width: calc((100% - 8px) / 3); border-radius: 99px; background: #fff; transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+  #gx-eq-hero .gx-seg .gx-th { position: absolute; top: 4px; left: 4px; height: 36px; width: calc((100% - 8px) / 3); border-radius: 99px; background: #fff; transition: transform .32s cubic-bezier(.22, 1, .36, 1), opacity .2s; }
   /* Under the hero: just the list. Tabs, sync line, search, filters and the "With you today" strip move behind the More sheet. */
   #assets #asset-sync-status, #assets #asset-tabs { display: none !important; }
   #asset-all.fd #fd-tl-mine, #asset-all.fd .tl-chips, #asset-all.fd .tl-mgr, #asset-all.fd .tl-head, #asset-all.fd .tl-foot { display: none; }
@@ -129,11 +129,11 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #asset-all .gx-msheet .gx-more { padding: 0; margin: 0; }
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
-  #asset-all.fd .gx-in .tl-row { animation: gx-row .42s cubic-bezier(.2,.8,.2,1) both; }
+  #asset-all.fd .gx-in .tl-row { animation: gx-row .42s cubic-bezier(.22, 1, .36, 1) both; }
   #asset-all.fd .gx-in .tl-row:nth-child(2) { animation-delay: 50ms; } #asset-all.fd .gx-in .tl-row:nth-child(3) { animation-delay: 100ms; }
   #asset-all.fd .gx-in .tl-row:nth-child(4) { animation-delay: 150ms; } #asset-all.fd .gx-in .tl-row:nth-child(5) { animation-delay: 200ms; }
   #asset-all.fd .gx-in .tl-row:nth-child(n+6) { animation-delay: 250ms; }
-  #asset-all.gx-msheet-open .gx-msheet { animation: gx-sheet .36s cubic-bezier(.2,.8,.2,1); }
+  #asset-all.gx-msheet-open .gx-msheet { animation: gx-sheet .36s cubic-bezier(.22, 1, .36, 1); }
   #asset-all.gx-msheet-open .gx-scrim { animation: gx-fade .3s; }
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
@@ -188,7 +188,7 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #forms-root .gx-morebtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; border: 0; border-radius: 22px; background: none; color: var(--gx-ink3); font: 600 14px var(--m-font, Inter, sans-serif); cursor: pointer; }
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
-  #forms-root .gx-sig.gx-drawn i { transform-origin: right center; animation: gx-sigin .6s cubic-bezier(.2,.8,.2,1) both; }
+  #forms-root .gx-sig.gx-drawn i { transform-origin: right center; animation: gx-sigin .6s cubic-bezier(.22, 1, .36, 1) both; }
   @keyframes gx-sigin { from { opacity: 0; transform: translateX(-6px) scaleX(.9); } }
 }
 
@@ -205,7 +205,7 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #uni-root .gx-ring { width: 72px; height: 72px; flex: none; }
   #uni-root .gx-ring circle { fill: none; stroke-width: 7; }
   #uni-root .gx-ring .tr { stroke: rgba(255,255,255,.22); }
-  #uni-root .gx-ring .fg { stroke: #fff; stroke-linecap: round; transition: stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1); }
+  #uni-root .gx-ring .fg { stroke: #fff; stroke-linecap: round; transition: stroke-dashoffset .6s cubic-bezier(.22, 1, .36, 1); }
   #uni-root .gx-al-n { margin-top: 0; font-size: 40px; }
   #uni-root .gx-al .pgh-sub { margin-top: 4px; }
   #uni-root .uni-item-media:has(> .uni-item-ph) { aspect-ratio: auto; height: 96px; margin: 10px 10px 0; border-radius: 16px; overflow: hidden; }
@@ -259,14 +259,14 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #uni-root .uni-page.gx-open > .gx-scrim { display: block; border: 0; padding: 0; width: 100%; }
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
-  #uni-root .gx-ring .fg { animation: gx-ring 1s cubic-bezier(.2,.8,.2,1) both; }
+  #uni-root .gx-ring .fg { animation: gx-ring 1s cubic-bezier(.22, 1, .36, 1) both; }
   @keyframes gx-ring { from { stroke-dashoffset: 182.21; } }
-  #uni-root .uni-cart.is-open { animation: gx-sheet .36s cubic-bezier(.2,.8,.2,1); }
+  #uni-root .uni-cart.is-open { animation: gx-sheet .36s cubic-bezier(.22, 1, .36, 1); }
   #uni-root .uni-page.gx-open > .gx-scrim { animation: gx-fade .3s; }
   .m3-fab.gx-bump { animation: gx-bump .34s cubic-bezier(.3,1.6,.5,1); }
   @keyframes gx-up { from { transform: translateY(24px); opacity: 0; } }
   @keyframes gx-bump { 50% { transform: scale(1.05); } }
-  #uni-root .uni-grid > .uni-item { animation: gx-row .42s cubic-bezier(.2,.8,.2,1) both; }
+  #uni-root .uni-grid > .uni-item { animation: gx-row .42s cubic-bezier(.22, 1, .36, 1) both; }
   #uni-root .uni-grid > .uni-item:nth-child(2) { animation-delay: 60ms; } #uni-root .uni-grid > .uni-item:nth-child(3) { animation-delay: 120ms; } #uni-root .uni-grid > .uni-item:nth-child(n+4) { animation-delay: 180ms; }
   @keyframes gx-row { from { opacity: 0; transform: translateY(8px); } }
 }

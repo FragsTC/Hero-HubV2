@@ -201,7 +201,7 @@ export function PhoneHours({ f, onHours }) {
   function bump(d) {
     const n = num(f.hours), base = f.hours !== '' && isFinite(n) ? n : (lr ? lr.value : 0);
     onHours(Math.max(0, base + d).toFixed(1));
-    if (!reduce && scope.current) animate(scope.current, { scale: [1, 1.12, 1] }, { duration: 0.3, ease: [0.3, 1.6, 0.5, 1] });
+    if (!reduce && scope.current) animate(scope.current, { scale: [1, 1.12, 1] }, { duration: 0.35, ease: [0.3, 1.6, 0.5, 1] });
   }
   return <>
     <div className="pc-top myd-ch"><h3 className="pc-l">Engine hours, {t}</h3><span>{lr ? 'last ' + fmtH(lr.value) : 'no reading yet'}</span></div>
@@ -292,7 +292,7 @@ export function GearCheck({ f, me, compact, onGear, onCond, onGo }) {
           {gear.map(i => {
             const busy = f.gearBusy[i.tag], cond = f.cond[i.tag] || 'Good', name = i.asset || i.tag;
             return (
-              <m.li key={i.tag} className="gc-row" exit={{ opacity: 0, x: 40, transition: { duration: 0.2 } }}>
+              <m.li key={i.tag} className="gc-row" exit={{ opacity: 0, x: 40, transition: { duration: 0.25 } }}>
                 <span className="gr-ic"><Icon name={fd ? fd.itemIcon(i) : 'tool'} size={22} /></span>
                 <span className="gc-name"><strong>{name}</strong><small>{i.tag}{i.status === 'Needs Repair' ? ', reported for repair' : ''}</small></span>
                 <span className="gc-acts">

@@ -6,7 +6,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 #tv{position:fixed;inset:0;overflow:hidden;background:#04070C}
 
 /* ---------- TV stage ---------- */
-#st{--e:cubic-bezier(.2,.8,.2,1);--gold:#E3B65B;--gold2:#F1D08E;--silver:#C9D2DC;--bronze:#D09466;--t1:#EEF3F8;--t2:#9AACBF;--t3:#6A7D92;--blue:#0074BA;--blue2:#3BA3E6;--up:#4FE3C4;--dn:#FF7FA2;--warm:#FFC65C;
+#st{--e:cubic-bezier(.22, 1, .36, 1);--gold:#E3B65B;--gold2:#F1D08E;--silver:#C9D2DC;--bronze:#D09466;--t1:#EEF3F8;--t2:#9AACBF;--t3:#6A7D92;--blue:#0074BA;--blue2:#3BA3E6;--up:#4FE3C4;--dn:#FF7FA2;--warm:#FFC65C;
   position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;color:var(--t1);font-family:Inter,system-ui,sans-serif;font-feature-settings:'tnum' 1,'cv11' 1;background:linear-gradient(180deg,#070C14,#04070C)}
 #st *{position:relative}
 .abs{position:absolute!important}

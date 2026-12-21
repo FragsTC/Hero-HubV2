@@ -1,4 +1,5 @@
-// The motion kit trial on the Checks page (HeroHub_v104/src/lib/motion-kit.jsx), on the built app in demo mode.
+// The motion kit (HeroHub_v104/src/lib/motion-kit.jsx), checked on the Checks page of the built app in demo mode,
+// plus a source check that pages do not set up their own springs or easing again.
 // Run:  (cd HeroHub_v104 && npm run build) && node tests/motion-kit/motion-kit-test.js [case,...]
 // Motion is left on here (the other suites run with reduced motion), so the moves themselves are checked.
 const { chromium } = require('playwright');
@@ -44,7 +45,6 @@ const CASES = {
   // The kit is on by default; the drawer comes in over 400ms and leaves in 250ms, on transform alone.
   async drawer_timing(browser, base) {
     const d = await open(browser, base + '?demo');
-    const on = await d.page.evaluate(() => document.documentElement.classList.contains('hq-motion-kit'));
     await d.page.locator(ROWS).first().click();
     await d.page.waitForTimeout(120);
     const mid = await d.page.evaluate(() => { const e = document.querySelector('#hq-checks-root .rc-drawer'); return e ? new DOMMatrix(getComputedStyle(e).transform).m41 : -1; });
@@ -59,7 +59,6 @@ const CASES = {
     await d.page.waitForTimeout(350);
     const gone = await d.page.evaluate(() => !document.querySelector('#hq-checks-root .rc-drawer'));
     await d.close();
-    check(on, 'html.hq-motion-kit is not set');
     check(mid > 0 && done === 0, 'drawer not mid-slide at 120ms (x ' + mid + ') or not home at the end (x ' + done + ')');
     check(leaving && gone, 'drawer leave: still there at 120ms ' + leaving + ', gone by 470ms ' + gone);
     const bad = anims.filter(a => Object.keys(a.props).some(p => !OK_PROPS.test(p)) || a.loops === Infinity);
@@ -137,18 +136,21 @@ const CASES = {
     check(mid > 0 && done === 0, 'sheet not mid-rise at 120ms (y ' + mid + ') or not home (y ' + done + ')');
     check(!d.errors.length, d.errors.join(' | '));
   },
-  // ?motion=old puts the previous motion back on this device; ?motion=new turns the kit on again.
-  async fallback(browser, base) {
-    const d = await open(browser, base + '?demo&motion=old');
-    await d.page.locator(ROWS).first().click(); await d.page.waitForTimeout(700);
-    const s = await d.page.evaluate(() => ({ on: document.documentElement.classList.contains('hq-motion-kit'), ink: document.querySelectorAll('.rc-tab-ink').length, drawer: !!document.querySelector('#hq-checks-root .rc-drawer'),
-      line: getComputedStyle(document.querySelector('#hq-checks-root .rc-tab.is-on')).boxShadow !== 'none' }));
-    await d.page.goto(base + '?demo&motion=new'); await d.page.waitForTimeout(1500);
-    const back = await d.page.evaluate(() => document.documentElement.classList.contains('hq-motion-kit'));
-    await d.close();
-    check(!s.on && !s.ink && s.drawer && s.line, 'old motion: ' + JSON.stringify(s));
-    check(back, '?motion=new did not turn the kit back on');
-    check(!d.errors.length, d.errors.join(' | '));
+  // One source: no page defines its own spring constant or the old easing; they come from the kit.
+  // (A few named, on-purpose moves stay: the Announcements stamp and press, the Upsells tile morph.)
+  async one_source() {
+    const SRC = path.join(__dirname, '..', '..', 'HeroHub_v104', 'src'), ALLOW = /^(PRESS|STAMP|TILE_MORPH)$/, bad = [];
+    (function walk(dir) {
+      fs.readdirSync(dir, { withFileTypes: true }).forEach(e => {
+        const f = path.join(dir, e.name);
+        if (e.isDirectory()) return walk(f);
+        if (!/\.(jsx?|css)$/.test(e.name)) return;
+        const s = fs.readFileSync(f, 'utf8'), rel = path.relative(SRC, f);
+        (s.match(/^(?:export )?const [A-Z_]+ = \{ type: 'spring'/gm) || []).forEach(x => { if (!ALLOW.test(x.replace(/^(?:export )?const ([A-Z_]+).*/, '$1'))) bad.push(rel + ': ' + x); });
+        if (/\[0\.2, 0\.8, 0\.2, 1\]|cubic-bezier\(\s*\.2,\s*\.8,\s*\.2,\s*1\s*\)/.test(s)) bad.push(rel + ': old easing');
+      });
+    })(SRC);
+    check(!bad.length, bad.slice(0, 6).join(' | '));
   },
   // Reduced motion: nothing slides; the drawer is simply there.
   async reduced(browser, base) {

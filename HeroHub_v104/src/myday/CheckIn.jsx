@@ -124,7 +124,7 @@ export function CheckIn({ onPass, onLeave, onHero }) {
     <section className={'ot-card' + (tone ? ' is-' + tone : '')} aria-live="polite" data-myr-checkin={s.k}>
       <TestBar />
       <AnimatePresence mode="wait" initial={false}>
-        <m.div key={s.k} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.12 } }} transition={SPRING}>{body}</m.div>
+        <m.div key={s.k} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }} transition={SPRING}>{body}</m.div>
       </AnimatePresence>
     </section>
   );

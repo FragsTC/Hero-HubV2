@@ -23,7 +23,7 @@
 .pr-prod { padding: 12px 0 16px; border-bottom: 1px solid var(--m-border); }
 .pr-prod:last-of-type { border-bottom: 0; }
 .pr-prod.is-off .pr-ph, .pr-prod.is-off .pr-cnts { opacity: .62; }
-.pr-ph { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 6px 8px; margin: 0 -8px; width: calc(100% + 16px); border: 0; border-radius: var(--m-radius-md, 12px); background: transparent; color: var(--m-text); font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms cubic-bezier(.2,.8,.2,1); }
+.pr-ph { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 6px 8px; margin: 0 -8px; width: calc(100% + 16px); border: 0; border-radius: var(--m-radius-md, 12px); background: transparent; color: var(--m-text); font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms cubic-bezier(.22, 1, .36, 1); }
 @media (hover: hover) and (pointer: fine) { .pr-ph:hover { background: var(--m-hover); transition-duration: 150ms; } }
 .pr-ph:focus-visible, .pr-cnt:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 .pr-ph > svg, .pr-ph > .hh-icon { flex: none; color: var(--m-text-3); }
@@ -40,7 +40,7 @@
 .pr-tot b { font-size: 22px; font-weight: 800; letter-spacing: -.02em; font-feature-settings: 'tnum' 1; }
 .pr-tot small { font-size: 13px; color: var(--m-text-3); }
 .pr-cnts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-left: 62px; }
-.pr-cnt { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 6px 0 12px; border: 1px solid var(--m-border-strong); border-radius: 10px; background: var(--m-surface); color: var(--m-text-2); font: 600 13px/1 var(--m-font, inherit); cursor: pointer; transition: background-color 120ms cubic-bezier(.2,.8,.2,1), transform 90ms; }
+.pr-cnt { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 6px 0 12px; border: 1px solid var(--m-border-strong); border-radius: 10px; background: var(--m-surface); color: var(--m-text-2); font: 600 13px/1 var(--m-font, inherit); cursor: pointer; transition: background-color 120ms cubic-bezier(.22, 1, .36, 1), transform 90ms; }
 .pr-cnt b { min-width: 28px; height: 28px; padding: 0 7px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--m-surface-2); color: var(--m-text); font-size: 14px; font-weight: 700; font-feature-settings: 'tnum' 1; }
 .pr-cnt.is-shop { border-color: color-mix(in srgb, var(--m-primary) 35%, var(--m-border-strong)); }
 .pr-cnt.is-shop b { background: var(--m-primary-light); color: var(--m-on-tint-primary); }

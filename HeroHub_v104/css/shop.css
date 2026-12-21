@@ -17,7 +17,7 @@ html[data-skin="shop"] {
   --shop-line: rgba(255,255,255,.08);
   --shop-gold: #E3B65B; --shop-gold2: #F1D08E; --shop-silver: #C9D2DC; --shop-bronze: #D09466;
   --shop-blue2: #3BA3E6; --shop-up: #4FE3C4; --shop-down: #FF7FA2;
-  --shop-ease: cubic-bezier(.2,.8,.2,1);
+  --shop-ease: cubic-bezier(.22, 1, .36, 1);
   background: #05090F;
 }
 /* The ground: near-black with two soft blue lights that drift (like the TV). Body goes clear so they show. */

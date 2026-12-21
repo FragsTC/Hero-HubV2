@@ -6,10 +6,11 @@ import * as m from 'motion/react-m';
 import { Button, SPRING } from '../home/ui/index.jsx';
 import { Sheet } from '../checks/Sheet.jsx';
 import { Btn, Ic, Note, Row, Section, Switch, snack } from './parts.jsx';
+import { KIT } from '../lib/motion-kit.jsx';
 
 const H = () => window.hqSettings || null;
 const PK = () => window.hqPasskey || null;
-const THUMB = { type: 'spring', stiffness: 520, damping: 40, mass: 0.7 };
+const THUMB = KIT.move;
 
 // ---------- Appearance ----------
 const THEMES = [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['shop', 'Shop', 'trophy'], ['system', 'System', 'settings']];
@@ -147,7 +148,7 @@ export function SignIn({ phone }) {
             <ul className="rst-devs">
               <AnimatePresence initial={false}>
                 {s.list.map(r => (
-                  <m.li key={r.id} className="pk-dev" layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 16, transition: { duration: 0.16 } }} transition={SPRING}>
+                  <m.li key={r.id} className="pk-dev" layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 16, transition: { duration: 0.15 } }} transition={SPRING}>
                     <span className="pk-dev-ic" aria-hidden="true">{devIcon(r.device_name)}</span>
                     <div className="pk-dev-l"><strong>{r.device_name}{r.credential_id === s.mine && <em> This device</em>}</strong><span>Added {pk.day(r.created_at)}{r.last_used_at ? ', used ' + pk.day(r.last_used_at) : ''}</span></div>
                     <button type="button" className="pk-rm" aria-label={'Remove ' + r.device_name} onClick={() => setRm(r)}>Remove</button>
@@ -324,7 +325,7 @@ export function Errors({ phone, st }) {
               <m.li key={g.fp} className="st-err" layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={SPRING}>
                 <div className="st-err-l"><p className="st-err-msg" title={g.message}>{g.message}</p><p className="st-err-meta">{meta.join(', ')}</p></div>
                 <Btn className="st-err-copy" onClick={() => copy(g, i)}>
-                  <AnimatePresence mode="wait" initial={false}><m.span key={copied === i ? 'y' : 'n'} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.14 }}>{copied === i ? 'Copied' : 'Copy details'}</m.span></AnimatePresence>
+                  <AnimatePresence mode="wait" initial={false}><m.span key={copied === i ? 'y' : 'n'} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }}>{copied === i ? 'Copied' : 'Copy details'}</m.span></AnimatePresence>
                 </Btn>
               </m.li>
             );

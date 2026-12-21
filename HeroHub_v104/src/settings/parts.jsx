@@ -63,7 +63,7 @@ export function Btn({ children, onClick, kind, icon, disabled, label, type = 'bu
 export function Note({ text, className, role }) {
   return (
     <AnimatePresence initial={false}>
-      {text && <m.p key={text} className={className} role={role} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>{text}</m.p>}
+      {text && <m.p key={text} className={className} role={role} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>{text}</m.p>}
     </AnimatePresence>
   );
 }

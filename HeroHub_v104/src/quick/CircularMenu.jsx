@@ -120,7 +120,7 @@ function Item({ children, className = '', destructive = false, label, showLabel 
       initial={reduce ? false : { opacity: 0, scale: 0.72, x: __anchor.x - half, y: __anchor.y - half }}
       animate={{ opacity: 1, scale: 1, x: __anchor.x - half + __point.x, y: __anchor.y - half + __point.y,
         transition: reduce ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 34, mass: 0.7, delay: i * 0.035 } }}
-      exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.72, x: __anchor.x - half, y: __anchor.y - half, transition: { duration: 0.16 } }}
+      exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.72, x: __anchor.x - half, y: __anchor.y - half, transition: { duration: 0.15 } }}
       whileHover={reduce ? undefined : { scale: 1.06 }} whileTap={reduce ? undefined : { scale: 0.94 }}
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)} onBlur={() => setHovered(false)}
@@ -140,7 +140,7 @@ function Item({ children, className = '', destructive = false, label, showLabel 
           {(hovered || showLabel) && (
             <m.span className="ccm-label" initial={reduce ? false : { opacity: 0, y: 4, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 3, scale: 0.96 }}
-              transition={reduce ? { duration: 0 } : { duration: 0.14, ease: [0.22, 1, 0.36, 1] }}>{label}</m.span>
+              transition={reduce ? { duration: 0 } : { duration: 0.15, ease: [0.22, 1, 0.36, 1] }}>{label}</m.span>
           )}
         </AnimatePresence></span>
       )}

@@ -25,7 +25,7 @@ function Entry({ e, open, pinned, onToggle, onPin, onError }) {
   const acts = e.actions && e.actions.length ? e.actions : [{ label: e.openLabel, run: e.onOpen }];
   return (
     <m.li className={'rh-nrow' + (open ? ' is-open' : '') + (pinned ? ' is-pinned' : '')} layout="position" transition={SPRING} data-rh-row={e.id}
-      initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.16 } }}>
+      initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }}>
       <span className={'rh-nrow-age' + (e.dateTone ? ' is-' + e.dateTone : '')}>{e.date}</span>
       <i className="rh-tl-dot" aria-hidden="true" />
       <div className="rh-nrow-top">
@@ -38,7 +38,7 @@ function Entry({ e, open, pinned, onToggle, onPin, onError }) {
       </div>
       <AnimatePresence initial={false}>
         {open && (
-          <m.div className="rh-drawer" data-rh-drawer initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>
+          <m.div className="rh-drawer" data-rh-drawer initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15, ease: 'easeOut' }}>
             {e.meta && e.meta.length > 0 && <dl className="rh-kv">{e.meta.map(d => <div key={d[0]}><dt>{d[0]}</dt><dd>{d[1]}</dd></div>)}</dl>}
             <div className="rh-acts">
               {acts.map(a => <Button key={a.label} kind={a.wait ? 'primary' : 'link'} busy={busy} onClick={() => run(a)}>{a.label}</Button>)}

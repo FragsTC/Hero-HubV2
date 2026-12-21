@@ -76,7 +76,7 @@ export function BoardsPage() {
             <div className="ws-tabrow"><Seg items={TABS} cur={tab} onPick={t => D.show(t)} label="Workspace" attr="data-ws-tab" /></div>
             <button type="button" hidden data-ws-new aria-label="New task" onClick={() => setSheet({ kind: 'new' })} /></>}
       <AnimatePresence mode="wait" initial={false}>
-        <m.div key={tab} className="ws-body" data-ws-view={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={SPRING}>{body}</m.div>
+        <m.div key={tab} className="ws-body" data-ws-view={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={SPRING}>{body}</m.div>
       </AnimatePresence>
       <WsSheet s={sheet} close={() => setSheet(null)} />
       {item ? <ItemPanel key={item} id={item} close={() => setItem(null)} /> : null}

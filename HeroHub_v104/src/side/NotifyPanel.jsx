@@ -4,8 +4,9 @@
 // Opening the list reads what is in it, as before; those rows stay marked "New" until it closes.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as m from 'motion/react-m';
+import { KIT } from '../lib/motion-kit.jsx';
 
-const SPRING = { type: 'spring', stiffness: 380, damping: 32, mass: 0.9 };
+const SPRING = KIT.move;
 const N = () => window.hhNotify;
 
 function Icon({ name, size = 20 }) {
@@ -70,7 +71,7 @@ export function NotifyPanel({ anchor, onClose }) {
   return (
     <m.div ref={box} className="sd-np" role="dialog" aria-label="Notifications" tabIndex={-1} data-sd-np
       style={{ left: pos.left, top: pos.top, maxHeight: pos.maxH, transformOrigin: '0px ' + pos.ay + 'px', '--np-ay': pos.ay + 'px' }}
-      initial={{ opacity: 0, scale: 0.94, x: -14 }} animate={{ opacity: 1, scale: 1, x: 0 }} exit={{ opacity: 0, scale: 0.97, x: -8, transition: { duration: 0.13, ease: 'easeIn' } }} transition={SPRING}>
+      initial={{ opacity: 0, scale: 0.94, x: -14 }} animate={{ opacity: 1, scale: 1, x: 0 }} exit={{ opacity: 0, scale: 0.97, x: -8, transition: { duration: 0.15, ease: 'easeIn' } }} transition={SPRING}>
       <header className="np-head">
         <h2>Notifications</h2>
         {freshN > 0 && <m.b className="np-count" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...SPRING, delay: 0.12 }}>{freshN} new</m.b>}

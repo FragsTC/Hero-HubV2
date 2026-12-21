@@ -55,7 +55,7 @@ export function OnTimePage() {
       <Tabs label="On-Time" tabs={tabs} value={tab} onChange={setTab} />
       <AnimatePresence mode="wait" initial={false}>
         <m.section key={tab} id="ro-panel" role="tabpanel" aria-labelledby={'ro-tab-' + tab} className="ro-panel" data-ro-panel={tab}
-          initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.1 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>
+          initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.08 } }} transition={{ duration: 0.15, ease: 'easeOut' }}>
           {tab === 'today' && <Today board={board} settings={s} day={day} setDay={setDay} test={test} setTest={setTest} />}
           {tab === 'score' && <Score />}
           {tab === 'jobs' && <FirstJobs settings={s} />}

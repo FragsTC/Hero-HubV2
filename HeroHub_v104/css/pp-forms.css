@@ -36,7 +36,7 @@
   display: block; width: 100%; height: auto; min-height: 56px; margin: 0; padding: 26px 14px 8px;
   border: 1px solid var(--m-border-strong); border-radius: 14px; background-color: var(--m-surface);
   color: var(--m-text); font: 400 16px/20px var(--m-font, Inter, sans-serif); box-shadow: none;
-  transition: border-color var(--hq-t-out, 150ms) var(--hq-ease, cubic-bezier(.2, .8, .2, 1)), box-shadow var(--hq-t-out, 150ms) var(--hq-ease, cubic-bezier(.2, .8, .2, 1));
+  transition: border-color var(--hq-t-out, 150ms) var(--hq-ease, cubic-bezier(.22, 1, .36, 1)), box-shadow var(--hq-t-out, 150ms) var(--hq-ease, cubic-bezier(.22, 1, .36, 1));
 }
 .field-row > .field-label:not(.m-sr):first-child + select.field-input:not([multiple], [size]),
 #pricing .rqp-form .field-row > .field-label:not(.m-sr):first-child + select.field-input,
@@ -144,7 +144,7 @@
   #calendar .hq-cal-card.is-page .hq-cal-day:is(.t-ev, .t-hol, .t-wx, .t-out, .is-past) .hq-cal-num {
     flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: 2px 0 0; border-radius: 50%; background: transparent;
     font: 500 15px/1 var(--m-font, Inter, sans-serif); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; color: var(--m-text);
-    transition: transform 150ms cubic-bezier(.2, .8, .2, 1), background-color 150ms cubic-bezier(.2, .8, .2, 1);
+    transition: transform 150ms cubic-bezier(.22, 1, .36, 1), background-color 150ms cubic-bezier(.22, 1, .36, 1);
   }
   #calendar .hq-cal-card.is-page .hq-cal-day.is-past:not(.is-today) .hq-cal-num { color: var(--m-text-2); }
   /* selected (not today): a 1.5px blue ring */

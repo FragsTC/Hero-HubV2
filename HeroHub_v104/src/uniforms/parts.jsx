@@ -11,7 +11,7 @@ export function Tag({ tone, children }) {
 export function Err({ text, id }) {
   return (
     <AnimatePresence initial={false}>
-      {text && <m.p key={text} id={id} className="rc-err uf-err" role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}><Icon name="alert-triangle" size={16} />{text}</m.p>}
+      {text && <m.p key={text} id={id} className="rc-err uf-err" role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}><Icon name="alert-triangle" size={16} />{text}</m.p>}
     </AnimatePresence>
   );
 }
@@ -62,4 +62,4 @@ export function Roll({ value, className }) {
     </span>
   );
 }
-export const rowIn = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.12 } } };
+export const rowIn = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.15 } } };

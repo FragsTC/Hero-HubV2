@@ -7,7 +7,7 @@
    - focus rings never animate; nothing smaller than 13px */
 
 :root {
-  --hq-ease: cubic-bezier(.2, .8, .2, 1);
+  --hq-ease: cubic-bezier(.22, 1, .36, 1);
   --hq-ease-enter: cubic-bezier(.22, 1, .36, 1);
   --hq-ease-travel: cubic-bezier(.65, 0, .35, 1);
   --hq-t-in: 150ms; --hq-t-out: 120ms; --hq-t-press: 90ms; --hq-t-panel: 200ms; --hq-t-slide: 240ms;

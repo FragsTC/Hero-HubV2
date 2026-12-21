@@ -36,7 +36,7 @@
   html body.m-topbar-on .screen.active:has(.pgh):not(#login) { padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important; }
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
-  .pgh { animation: pgh-in .34s cubic-bezier(.2,.8,.2,1) both; }
+  .pgh { animation: pgh-in .34s cubic-bezier(.22, 1, .36, 1) both; }
   .pgh.pgh-still { animation: none; }
   @keyframes pgh-in { from { opacity: 0; transform: translateY(8px); } }
 }
@@ -172,7 +172,7 @@
   html[data-theme="dark"] #fi-root .fi-ar:focus-visible { outline-color: var(--hq-blue-text-dk, #5AB8F0); }
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
-  #fi-root .fi-htrack i { transform-origin: left center; animation: gx-fill .6s cubic-bezier(.2,.8,.2,1) both; }
+  #fi-root .fi-htrack i { transform-origin: left center; animation: gx-fill .6s cubic-bezier(.22, 1, .36, 1) both; }
 }
 /* Duo inner screen: the count, track and pills sit at the foot of the blue card, level with the side card's rows. */
 @media (min-width: 720px) and (max-width: 1023px) {
@@ -192,7 +192,7 @@
   #profiles .pgx-tm-eh + .pgx-hsub { margin-top: 6px; }
   #profiles .pgx-team-hero .pgx-faces { margin-top: 14px; }
   #profiles .pgh .pgx-faces .pgx-face.pgx-is-off { background: #5A9FD0; color: #fff; }
-  #profiles .pgx-tm-split .pgh-ar { cursor: pointer; border-radius: 0; -webkit-tap-highlight-color: transparent; transition: background-color .15s cubic-bezier(.2,.8,.2,1); }
+  #profiles .pgx-tm-split .pgh-ar { cursor: pointer; border-radius: 0; -webkit-tap-highlight-color: transparent; transition: background-color .15s cubic-bezier(.22, 1, .36, 1); }
   #profiles .pgx-tm-split .pgh-ar:focus-visible { outline: 2px solid var(--hq-blue, #0074BA); outline-offset: -2px; border-radius: 12px; }
   #profiles .pgx-tm-split .pgh-am b { color: var(--m-text, #111C2D); }
   #profiles .pgx-tm-split .pgh-am small { color: var(--m-text-3, #5F6B76); }
@@ -224,7 +224,7 @@
   #forms-root .fmh-big { margin-top: 20px; font-feature-settings: 'tnum' 1; }
   #forms-root .fmh-zero { margin-top: 20px; font-size: 27px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
   #forms-root .fmh-sub { margin-top: 6px; font-size: 14px; line-height: 1.4; }
-  #forms-root .fmh-split .pgh-aside button.pgh-ar { cursor: pointer; border-radius: 12px; transition: background .15s cubic-bezier(.2,.8,.2,1); }
+  #forms-root .fmh-split .pgh-aside button.pgh-ar { cursor: pointer; border-radius: 12px; transition: background .15s cubic-bezier(.22, 1, .36, 1); }
   #forms-root .fmh-split .pgh-aside button.pgh-ar:focus-visible { outline: 2px solid var(--hq-blue, #0074BA); outline-offset: 2px; }
   #forms-root .fmh-split .pgh-aav svg { width: 16px; height: 16px; }
   #forms-root .fmh-none { display: flex; flex-direction: column; justify-content: center; flex: 1; padding: 8px 0 6px; }
@@ -289,7 +289,7 @@
   .pgx-hc .hc-htiles { container-type: inline-size; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
   .pgx-hc .hc-ht { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 44px; margin: 0; padding: 12px 12px 11px; border: 0; border-radius: 18px;
     background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); color: #fff; font: inherit; text-align: left; cursor: pointer;
-    font-feature-settings: 'tnum' 1; -webkit-tap-highlight-color: transparent; transition: background-color .15s cubic-bezier(.2,.8,.2,1), color .15s cubic-bezier(.2,.8,.2,1), transform .09s cubic-bezier(.2,.8,.2,1); }
+    font-feature-settings: 'tnum' 1; -webkit-tap-highlight-color: transparent; transition: background-color .15s cubic-bezier(.22, 1, .36, 1), color .15s cubic-bezier(.22, 1, .36, 1), transform .09s cubic-bezier(.22, 1, .36, 1); }
   .pgx-hc .hc-ht > * { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pgx-hc .hc-htn { font-size: 14px; font-weight: 700; line-height: 1.2; }
   .pgx-hc .hc-htp { margin-top: 8px; font-size: 26px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }

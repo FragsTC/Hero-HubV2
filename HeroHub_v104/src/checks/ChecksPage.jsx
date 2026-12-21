@@ -15,14 +15,14 @@ import * as m from 'motion/react-m';
 import { useAuth } from '../shell/AuthContext.jsx';
 import { mutate, reload, useResource } from '../home/data/resource.js';
 import { snack } from '../home/data/legacy.js';
-import { Button, Icon, SPRING } from '../home/ui/index.jsx';
+import { Button, Icon } from '../home/ui/index.jsx';
 import { Sheet } from './Sheet.jsx';
 import { Avatar, Detail, Status } from './Detail.jsx';
 import { Drawer } from './Drawer.jsx';
 import { CheckForm } from './CheckForm.jsx';
 import { SummarySheet } from './SummarySheet.jsx';
 import { useMedia } from './useMedia.js';
-import { KIT, Swap, useKit } from '../lib/motion-kit.jsx';
+import { KIT, Swap } from '../lib/motion-kit.jsx';
 import { bridge } from './bridge.js';
 import {
   PERIODS, cap, checkSettings, checksAll, errText, first, fmtDate, fmtShort, key, money, moneyShort,
@@ -59,7 +59,6 @@ export function ChecksPage() {
   const [summary, setSummary] = useState(false);
   const [gone, setGone] = useState(() => new Set(deleting.keys()));
   const [busy, setBusy] = useState(null);
-  const kit = useKit();   // the motion kit trial (src/lib/motion-kit.jsx); off with ?motion=old
 
   // New user on this device: start from scratch.
   const who = useRef(uid);
@@ -203,11 +202,11 @@ export function ChecksPage() {
           ) : first_ ? (
             <div className="rc-state" aria-busy="true"><div className="rh-loading" aria-label="Loading checks"><span style={{ width: '60%' }} /><span style={{ width: '80%' }} /><span style={{ width: '45%' }} /></div></div>
           ) : !shown.length ? <Empty mgr={mgr} period={period} /> : (
-            <m.div className="rc-table" {...(kit ? KIT.reveal : {})}>
+            <m.div className="rc-table" {...KIT.reveal}>
               <div className={'rc-row rc-th' + (mgr ? '' : ' no-by')} aria-hidden="true">{mgr && <span>Collected by</span>}<span>Check</span><span>Status</span><span className="rc-amt">Amount</span><span className="rc-when">Logged</span></div>
               <LayoutGroup>
               {groups.map(g => (
-                <m.div key={g.id} className={'rc-group is-' + g.id} data-rc-group={g.id} role="group" aria-label={g.label} layout={kit ? 'position' : false} transition={KIT.row.layout}>
+                <m.div key={g.id} className={'rc-group is-' + g.id} data-rc-group={g.id} role="group" aria-label={g.label} layout="position" transition={KIT.row.layout}>
                   <button type="button" className="rc-gh" aria-expanded={!folded[g.id]} onClick={() => setFolded(f => Object.assign({}, f, { [g.id]: !f[g.id] }))}>
                     <Icon name="chevron-down" size={16} className="rc-chev" />
                     <i className="rc-gdot" />
@@ -217,7 +216,7 @@ export function ChecksPage() {
                   </button>
                   <AnimatePresence initial={false}>
                   {!folded[g.id] && (
-                    <m.div role="list" key="list" {...(kit ? KIT.fold : {})}>
+                    <m.div role="list" key="list" {...KIT.fold}>
                       {!g.rows.length && <p className="rc-gempty">{g.empty}</p>}
                       <AnimatePresence initial={false}>
                         {g.rows.map(r => {
@@ -225,9 +224,7 @@ export function ChecksPage() {
                           const logged = cap(fmtShort(key(new Date(r.created_at))));
                           const sub = ['#' + r.check_no, r.address || ''].filter(Boolean).join(', ');
                           return (
-                            <m.div key={r.id} role="listitem" layout="position" {...(kit
-                              ? { initial: KIT.row.initial, animate: KIT.row.animate, exit: KIT.row.exit, transition: KIT.row.layout }
-                              : { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, x: 24, transition: { duration: 0.16 } }, transition: SPRING })}>
+                            <m.div key={r.id} role="listitem" layout="position" initial={KIT.row.initial} animate={KIT.row.animate} exit={KIT.row.exit} transition={KIT.row.layout}>
                               <button type="button" className={'rc-row' + (mgr ? '' : ' no-by') + (on ? ' is-on' : '') + ' is-' + stateOf(r, t)} data-rc-row={r.id} aria-pressed={on}
                                 onClick={() => choose(r)} aria-label={[r.customer, money(r.amount), mgr ? shortName(r.created_by_name) : '', sub, 'logged ' + logged.toLowerCase(), stateOf(r, t) === 'out' ? 'still out' : stateOf(r, t)].filter(Boolean).join(', ')}>
                                 {mgr && <span className="rc-by"><Avatar name={r.created_by_name} /><span>{shortName(r.created_by_name)}</span></span>}

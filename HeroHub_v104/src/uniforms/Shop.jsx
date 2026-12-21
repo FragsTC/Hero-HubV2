@@ -62,7 +62,7 @@ function Photo({ it, idx, face }) {
     <div className="uf-media">
       <AnimatePresence initial={false} mode="wait">
         {url
-          ? <m.img key={face + url} src={url} alt={alt} loading="lazy" decoding="async" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} exit={{ scaleX: 0, transition: { duration: 0.12, ease: 'easeIn' } }} transition={{ duration: 0.18, ease: 'easeOut' }} />
+          ? <m.img key={face + url} src={url} alt={alt} loading="lazy" decoding="async" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} exit={{ scaleX: 0, transition: { duration: 0.15, ease: 'easeIn' } }} transition={{ duration: 0.15, ease: 'easeOut' }} />
           : <m.span key={'ph' + face} className={'uf-ph is-' + SWATCH[idx % 4]} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Icon name="shirt" size={44} /></m.span>}
       </AnimatePresence>
     </div>
@@ -115,7 +115,7 @@ function ItemCard({ it, idx, pick, setPick, face, setFace, phone }) {
     const b = e.currentTarget.querySelector('[data-v="' + f + '"]'); if (b) b.focus();
   };
   return (
-    <m.article layout="position" className="uf-card" data-uf-item={it.id} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }} transition={SOFT}>
+    <m.article layout="position" className="uf-card" data-uf-item={it.id} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }} transition={SOFT}>
       <Photo it={it} idx={idx} face={face} />
       {it.back_image_path && <Seg id={'fb-' + it.id} className="uf-fb" label={'Photo of ' + it.name} value={face} onPick={setFace} keys={faceKeys} list={[{ id: 'front', label: 'Front' }, { id: 'back', label: 'Back' }]} />}
       <div className="uf-card-body">
@@ -139,7 +139,7 @@ function ItemCard({ it, idx, pick, setPick, face, setFace, phone }) {
             {added
               ? <m.span key={'a' + added} className="uf-add-in" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={SPRING}>
                 <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <m.path d="M3.5 8.5l3 3 6-6.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.3, delay: 0.05 }} />
+                  <m.path d="M3.5 8.5l3 3 6-6.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.35, delay: 0.05 }} />
                 </svg>Added</m.span>
               : <m.span key="add" className="uf-add-in" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={SPRING}>Add</m.span>}
           </AnimatePresence>
@@ -200,7 +200,7 @@ export function CartBody({ S, lines, total }) {
         ? <ul className="uf-lines" aria-label="Your order">
           <AnimatePresence initial={false}>
             {lines.map((l, i) => (
-              <m.li key={l.item_id + '|' + l.size} className="uf-line" data-uf-line={l.item_id + '|' + l.size} layout="position" initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 14, transition: { duration: 0.14 } }} transition={SPRING}>
+              <m.li key={l.item_id + '|' + l.size} className="uf-line" data-uf-line={l.item_id + '|' + l.size} layout="position" initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 14, transition: { duration: 0.15 } }} transition={SPRING}>
                 <div className="uf-line-main"><b>{l.name}</b><small>{(l.size ? l.size + ', ' : '') + fmt(l.unit) + ' each'}</small></div>
                 <div className="uf-qty" role="group" aria-label={'Quantity of ' + l.name}>
                   <IconBtn text="−" label="One fewer" disabled={l.qty <= 1} onClick={() => u.cart.set(i, l.qty - 1)} />

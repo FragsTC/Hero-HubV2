@@ -115,7 +115,7 @@
   .bq-top { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; align-items: stretch; position: relative; margin: 0 0 14px; }
   /* the row plays the header's entrance, so the cut-out can be placed against the row's corner */
   #bids-root .bq-top > .pgh { position: static; margin: 0; min-width: 0; animation: none; }
-  .bq-top { animation: pgh-in .34s cubic-bezier(.2,.8,.2,1) both; }
+  .bq-top { animation: pgh-in .34s cubic-bezier(.22, 1, .36, 1) both; }
   /* the header card: the account button sits in a cut-out at its top left corner (a mirror of the search and bell one) */
   .bq-top > .pgh { display: flex; flex-direction: column; border-top-left-radius: 0; }
   .bq-top > .pgh .pgh-who { padding: 0 0 0 64px; min-height: 40px; margin-top: -4px; }

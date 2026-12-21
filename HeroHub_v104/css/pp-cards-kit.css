@@ -45,7 +45,7 @@ html[data-theme="dark"] #asset-requests .eq-row .md-ra { filter: saturate(.9) br
 html[data-theme="dark"] #asset-all.fd .tl-list.pc { background: var(--m-surface); border-color: var(--m-border); box-shadow: var(--m-shadow); }
 #asset-all .tl-rows { margin-top: 14px; }
 /* Each tool a soft panel. Laptops keep the four columns inside it. */
-#asset-all.fd .tl-rows > .tl-row { min-height: 60px; padding: 10px 12px; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); transition: transform .18s cubic-bezier(.2,.8,.2,1), background-color .18s; }
+#asset-all.fd .tl-rows > .tl-row { min-height: 60px; padding: 10px 12px; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); transition: transform .18s cubic-bezier(.22, 1, .36, 1), background-color .18s; }
 #asset-all.fd .tl-rows > .tl-row:active { transform: scale(.985); }
 @media (hover: hover) and (pointer: fine) { #asset-all.fd .tl-rows > .tl-row:hover { background: rgba(232,240,248,.95); } }
 #asset-all.fd .tl-rows > .tl-row.sel { background: color-mix(in srgb, var(--m-primary-light, #E5F1F8) 80%, transparent); border-color: color-mix(in srgb, var(--m-primary, var(--hq-blue, #0074BA)) 35%, transparent); }
@@ -163,7 +163,7 @@ html[data-theme="dark"] #uni-root .uni-order .uni-order-note { background: rgba(
 #uni-admin-root .uni-op-history > summary { cursor: pointer; list-style: none; }
 #uni-admin-root .uni-op-history > summary::-webkit-details-marker { display: none; }
 #uni-admin-root .uni-op-history .kc-sum { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--m-text-2); font-variant-numeric: tabular-nums; }
-#uni-admin-root .uni-op-history .kc-sum svg { transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+#uni-admin-root .uni-op-history .kc-sum svg { transition: transform .2s cubic-bezier(.22, 1, .36, 1); }
 #uni-admin-root .uni-op-history[open] .kc-sum svg { transform: rotate(90deg); }
 #uni-admin-root .uni-op-history > summary:focus-visible { outline: 2px solid var(--m-primary, var(--hq-blue, #0074BA)); outline-offset: 2px; border-radius: 12px; }
 #uni-admin-root .uni-op-default.pc, #uni-admin-root .uni-op-people.pc { padding: 18px; border-radius: 30px; }

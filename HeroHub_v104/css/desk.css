@@ -29,7 +29,7 @@
 .hq-nav-ind { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 30px; background: var(--m-primary-light); opacity: 0; pointer-events: none; will-change: transform; }
 .hq-nav-ind::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--m-primary); }
 .hq-nav-ind.is-on { opacity: 1; }
-.hq-nav-ind.is-ready { transition: transform var(--hq-t-slide, 240ms) var(--hq-ease, cubic-bezier(.2, .8, .2, 1)), opacity var(--hq-t-in, 150ms) var(--hq-ease, ease); }
+.hq-nav-ind.is-ready { transition: transform var(--hq-t-slide, 240ms) var(--hq-ease, cubic-bezier(.22, 1, .36, 1)), opacity var(--hq-t-in, 150ms) var(--hq-ease, ease); }
 .hh-desktop-nav.has-ind .m-nav-item > button[data-go].active { background: transparent; }
 .hh-desktop-nav .m-nav-item > button[data-go] { position: relative; z-index: 1; transition: color var(--hq-t-out, 120ms) var(--hq-ease, ease), background-color var(--hq-t-out, 120ms) var(--hq-ease, ease); }
 @media (hover: hover) and (pointer: fine) {

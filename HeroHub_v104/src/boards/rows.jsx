@@ -7,7 +7,7 @@ import { CheckBtn, StBadge, Av, Icon } from './parts.jsx';
 import { W, snack } from './store.js';
 
 const LIM = 80;
-const rowExit = { opacity: 0, x: 24, transition: { duration: 0.18 } };
+const rowExit = { opacity: 0, x: 24, transition: { duration: 0.15 } };
 
 function useSwipe({ on, ro, isNew, onRight, onLeft }) {
   const moved = useRef(false);

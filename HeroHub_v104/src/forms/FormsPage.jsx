@@ -15,8 +15,8 @@ import { Kiosk } from './Kiosk.jsx';
 import { Ic, Tiles, Zoom } from './parts.jsx';
 import { F, fn, isMgr, need, snapshot, useVersion } from './data.js';
 
-const EASE = [0.2, 0.8, 0.2, 1];
-const rise = (i = 0) => ({ initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.28, ease: EASE, delay: Math.min(i, 8) * 0.03 } });
+const EASE = [0.22, 1, 0.36, 1];
+const rise = (i = 0) => ({ initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.25, ease: EASE, delay: Math.min(i, 8) * 0.03 } });
 
 function Back({ label, onClick }) {
   return <m.button type="button" className="fx-link fm-back" onClick={onClick} {...rise()}><Ic n="chevron-left" s={16} /><span>{label}</span></m.button>;
@@ -159,7 +159,7 @@ function Field({ k, label, type, req, d, err, extra, onEdit }) {
       <input className="fx-input" id={'fm-f-' + k} data-k={k} type={type} value={d.fields[k] || ''} required={req || undefined} aria-required={req || undefined} aria-invalid={err[k] ? true : undefined}
         onChange={e => { onEdit(k); H.setField(k, e.target.value); }} {...(extra || {})} />
       <AnimatePresence initial={false}>
-        {err[k] && <m.small key="e" className="fm-err" id={'fm-e-' + k} initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>{err[k]}</m.small>}
+        {err[k] && <m.small key="e" className="fm-err" id={'fm-e-' + k} initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>{err[k]}</m.small>}
       </AnimatePresence>
     </div>
   );
@@ -206,7 +206,7 @@ function Fill({ S, onHand }) {
         <div className="fm-photos is-edit" id="fm-photos">
           <AnimatePresence initial={false}>
             {d.photos.map((p, i) => (
-              <m.div key={p.url} className="fm-phe" layout="position" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.14 } }} transition={{ duration: 0.22, ease: EASE }}>
+              <m.div key={p.url} className="fm-phe" layout="position" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.15 } }} transition={{ duration: 0.25, ease: EASE }}>
                 <span className="fm-ph"><img src={p.url} alt={'Photo ' + (i + 1)} loading="lazy" decoding="async" /><button type="button" className="fm-ph-x" aria-label={'Remove photo ' + (i + 1)} onClick={() => H.removePhoto(i)}><Ic n="x" s={16} /></button></span>
                 <input className="fx-input fm-ph-label" data-lbl={i} maxLength={120} placeholder="Where and what, e.g. back bedroom, cracked lower pane" aria-label={'Label for photo ' + (i + 1)} value={p.label || ''} onChange={e => H.setPhotoLabel(i, e.target.value)} />
               </m.div>
@@ -254,7 +254,7 @@ function Detail({ S, onVoid, onZoom }) {
   return <>
     <Back label="Forms" onClick={() => H.home()} />
     <m.div className="fm-head" {...rise()}>
-      <div><h2 className="fx-h2">{fl.customerName || 'Signed form'} <AnimatePresence mode="popLayout" initial={false}><m.span key={isVoid ? 'v' : r.waiting ? 'w' : 's'} style={{ display: 'inline-flex' }} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }}>{pill}</m.span></AnimatePresence></h2>
+      <div><h2 className="fx-h2">{fl.customerName || 'Signed form'} <AnimatePresence mode="popLayout" initial={false}><m.span key={isVoid ? 'v' : r.waiting ? 'w' : 's'} style={{ display: 'inline-flex' }} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.25 }}>{pill}</m.span></AnimatePresence></h2>
         <p className="fx-help">{(r.templateTitle || 'Form') + ', signed ' + f.fmtWhen(r.signedAt)}</p></div>
       {mgr && !r.waiting && (
         <div className="fm-actions">
@@ -304,7 +304,7 @@ function VoidSheet({ open, onClose }) {
           <p className="fm-dlg-msg">The form stays in Hero HQ, marked void with your reason. It can’t be undone.</p>
           <label className="m3-field"><span>Reason</span><textarea id="fm-void-r" rows={3} maxLength={500} value={reason} data-rc-autofocus onChange={e => { setErr(''); setReason(e.target.value); }} /></label>
           <AnimatePresence initial={false}>
-            {err && <m.p key={err} className="rc-err" role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}><Ic n="alert-triangle" s={16} />{err}</m.p>}
+            {err && <m.p key={err} className="rc-err" role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}><Ic n="alert-triangle" s={16} />{err}</m.p>}
           </AnimatePresence>
         </div>
       )}
@@ -356,7 +356,7 @@ function Edit({ S }) {
     try { await H.putTemplate(t, { title, intro, clause, fields: v.fields }); }
     catch (x) { setBusy(false); setErr({ save: 'Couldn’t save. ' + f.errText(x) }); }
   }
-  const E = ({ k }) => <AnimatePresence initial={false}>{err[k] && <m.small key="e" className="fm-err" id={'fm-t-e-' + k} initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>{err[k]}</m.small>}</AnimatePresence>;
+  const E = ({ k }) => <AnimatePresence initial={false}>{err[k] && <m.small key="e" className="fm-err" id={'fm-t-e-' + k} initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>{err[k]}</m.small>}</AnimatePresence>;
   return <>
     <Back label="Manage forms" onClick={() => H.manage()} />
     <Head title={isNew ? 'New form' : 'Edit ' + (t.title || 'form')} help={isNew ? 'A title, the wording the customer agrees to, and the standard customer details.' : 'Saving makes version ' + nextV + '. Forms already signed keep the wording they were signed with.'} />

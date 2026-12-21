@@ -32,7 +32,7 @@ function Files({ paths, label }) {
     </div>
   );
 }
-const rowIn = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.12 } }, transition: SOFT };
+const rowIn = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.15 } }, transition: SOFT };
 
 function Row({ id, icon, tone, title, status, meta, amount, children, acts }) {
   return (
@@ -208,7 +208,7 @@ export function ReportsPage({ open }) {
       {sub && <p className="rrp-sub">{sub}</p>}
       {summary}
       <AnimatePresence mode="wait" initial={false}>
-        <m.div key={tab} className="rrp-body" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>
+        <m.div key={tab} className="rrp-body" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15, ease: 'easeOut' }}>
           {body}
         </m.div>
       </AnimatePresence>

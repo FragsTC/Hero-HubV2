@@ -6,7 +6,7 @@ import * as m from 'motion/react-m';
 import { Sheet } from '../checks/Sheet.jsx';
 import { Button } from '../home/ui/index.jsx';
 
-const FADE = { initial: { opacity: 0, y: -4 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: 0.16 } };
+const FADE = { initial: { opacity: 0, y: -4 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: 0.15 } };
 
 export function Err({ text }) {
   return <AnimatePresence initial={false}>{text ? <m.p key={text} className="rc-err" role="alert" {...FADE}>{text}</m.p> : null}</AnimatePresence>;

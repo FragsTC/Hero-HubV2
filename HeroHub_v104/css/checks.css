@@ -3,7 +3,7 @@
    card and a column with Received by Week and Who's Holding Checks. Tokens only, so light, dark and Shop all work.
    Under 1024px phones open on the blue hero (css/pgx-money.css); "All checks" there opens the list card alone. On the
    Duo's inner screen the list and the chart sit two across under the hero and its side card. */
-#checks-root { container-type: inline-size; --ck-bar: var(--m-border-strong); --ck-ease: var(--hq-ease, cubic-bezier(.2, .8, .2, 1)); }
+#checks-root { container-type: inline-size; --ck-bar: var(--m-border-strong); --ck-ease: var(--hq-ease, cubic-bezier(.22, 1, .36, 1)); }
 .ck-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 22px; align-items: start; margin: 4px 0 8px; font-feature-settings: 'tnum' 1; }
 .ck-card { min-width: 0; position: relative; border-radius: var(--m-radius, 24px); background: var(--m-surface); border: 1px solid var(--m-border); box-shadow: var(--m-shadow); color: var(--m-text); }
 .ck-ch { display: flex; align-items: baseline; gap: 10px; min-width: 0; }

@@ -8,8 +8,8 @@ import { AnimatePresence, useReducedMotion, useSpring } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useSizes } from '../sizes.jsx';
 
-export const SPRING = { type: 'spring', stiffness: 380, damping: 32, mass: 0.9 };
-export const SOFT = { type: 'spring', stiffness: 170, damping: 24 };
+export const SPRING = KIT.move;
+export const SOFT = KIT.settle;
 
 export function Icon({ name, size = 20, className }) {
   const html = typeof window.hhIcon === 'function' ? window.hhIcon(name, size) : '';
@@ -48,7 +48,7 @@ export function LinkButton({ children, onClick, icon }) {
 }
 export function Button({ children, onClick, kind = 'primary', busy, icon, label }) {
   return (
-    <m.button type="button" className={'rh-btn is-' + kind} onClick={onClick} disabled={busy} aria-label={label} whileTap={{ scale: 0.97 }} transition={SPRING}>
+    <m.button type="button" className={'rh-btn is-' + kind} onClick={onClick} disabled={busy} aria-label={label} whileTap={{ scale: 0.97 }} transition={KIT.press}>
       {icon && <Icon name={icon} size={15} />}<span>{children}</span>{kind === 'link' && <Icon name="chevron-right" size={15} />}
     </m.button>
   );
@@ -84,6 +84,7 @@ export function Ticker({ value, format, className }) {
 // Segmented choice. The highlight is one element that slides between the options (a shared layoutId).
 export { HaloToggleGroup, HaloToggleGroup as Pills } from './HaloToggleGroup.jsx';
 import { HaloToggleGroup as Pills } from './HaloToggleGroup.jsx';
+import { KIT } from '../../lib/motion-kit.jsx';
 
 // The part of a row that opens underneath it.
 // It fades and settles in (opacity and transform); the rows below slide down by their own layout transform, so no
@@ -92,7 +93,7 @@ export function Reveal({ open, children }) {
   return (
     <AnimatePresence initial={false}>
       {open && (
-        <m.div className="rh-reveal" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>
+        <m.div className="rh-reveal" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15, ease: 'easeOut' }}>
           <div className="rh-reveal-in">{children}</div>
         </m.div>
       )}
@@ -103,7 +104,7 @@ export function Reveal({ open, children }) {
 export function Row({ id, open, onToggle, lead, title, meta, end, tone, children }) {
   return (
     <m.li className={'rh-row' + (open ? ' is-open' : '') + (tone ? ' is-' + tone : '')} layout="position" transition={SPRING}
-      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.18 } }} data-rh-row={id}>
+      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }} data-rh-row={id}>
       <button type="button" className="rh-row-top" onClick={onToggle} aria-expanded={children ? !!open : undefined}>
         {lead}
         <span className="rh-row-text"><b>{title}</b>{meta && <small>{meta}</small>}</span>

@@ -17,7 +17,7 @@ export function Rich({ text }) {
 }
 
 const IN = { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 } };
-const step = n => ({ duration: 0.2, ease: 'easeOut', delay: 0.04 * n });
+const step = n => ({ duration: 0.25, ease: 'easeOut', delay: 0.04 * n });
 
 export function JobSheet({ job, onClose }) {
   const j = job;

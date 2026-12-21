@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 
-const EASE = [0.2, 0.8, 0.2, 1];
+const EASE = [0.22, 1, 0.36, 1];
 // The app's icons as the legacy page drew them (the svg sits straight in its parent's layout).
 export function Ic({ n, s = 20 }) {
   const html = typeof window.hhIcon === 'function' ? window.hhIcon(n, s) : '';
@@ -18,7 +18,7 @@ export function Tiles({ list, onZoom }) {
       {list.map((p, i) => (
         <li key={i}>
           <button type="button" className="fm-tile" data-zoom={i} aria-label={'Show photo ' + (i + 1) + (p.label ? ': ' + p.label : '') + ' larger'} onClick={() => { if (p.url) onZoom({ url: p.url, label: p.label, i }); }}>
-            {p.url ? <m.img src={p.url} alt="" decoding="async" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} /> : <span className="fm-ph-load">Photo {i + 1}</span>}
+            {p.url ? <m.img src={p.url} alt="" decoding="async" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} /> : <span className="fm-ph-load">Photo {i + 1}</span>}
           </button>
           <span className="fm-tile-l">{p.label ? p.label : <span className="fx-muted">Photo {i + 1}</span>}</span>
         </li>
@@ -41,9 +41,9 @@ export function Zoom({ z, onClose }) {
     <AnimatePresence>
       {z && (
         <m.div key="z" className="fm-zoom" role="dialog" aria-modal="true" aria-label={'Photo ' + (z.i + 1)} onClick={onClose} onTouchStart={stop} onTouchEnd={stop}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
           <button ref={btn} type="button" className="fm-zoom-x" aria-label="Close photo"><Ic n="x" s={26} /></button>
-          <m.figure initial={{ scale: 0.96 }} animate={{ scale: 1 }} exit={{ scale: 0.98 }} transition={{ duration: 0.22, ease: EASE }}>
+          <m.figure initial={{ scale: 0.96 }} animate={{ scale: 1 }} exit={{ scale: 0.98 }} transition={{ duration: 0.25, ease: EASE }}>
             <img src={z.url} alt={'Photo ' + (z.i + 1)} /><figcaption>{z.label || ('Photo ' + (z.i + 1))}</figcaption>
           </m.figure>
         </m.div>
