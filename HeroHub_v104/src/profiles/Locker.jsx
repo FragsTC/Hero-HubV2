@@ -1,5 +1,5 @@
 // Under the card on a computer: the person's locker. Their real details, shown as the things they are: the shirt and
-// jacket hang on the rail with the size on a tag at the collar, the birthday is a wall calendar, time on the crew is a ring
+// jacket hang on the rail with the size on a small tag tied to the hanger, the birthday is a wall calendar, time on the crew is a ring
 // filling toward the next anniversary, shout outs are notes taped to the back wall, and the numbers to call sit on the
 // shelf at the bottom. Nothing here is made up: a thing we don't know says so.
 //
@@ -76,52 +76,57 @@ function useBalance(x) {
   return b;
 }
 
-const SWING = { rotate: [0, 6, -4.5, 2.8, -1.4, 0], transition: { duration: 1.3, ease: 'easeInOut' } };
-function Hang({ still, delay, label, children }) {
-  const c = useAnimationControls();
-  useEffect(() => { if (!still) c.start({ ...SWING, transition: { ...SWING.transition, delay } }); }, []);
+// A garment on its hanger, drawn back to front: the inside of the collar, the hanger, the front of the garment (so the
+// arms of the hanger disappear into the shoulders), then the size tag, tied to the hanger and hanging out over the front.
+// The tag is on its own string, so it swings a little further and settles a little later than the garment.
+const SWING = { rotate: [0, 6, -4.5, 2.8, -1.4, 0] }, TAG = { rotate: [0, -10, 8, -5, 2.5, 0] };
+function Hang({ still, delay, label, size, back, children }) {
+  const c = useAnimationControls(), t = useAnimationControls();
+  const go = d => { if (still) return; c.start({ ...SWING, transition: { duration: 1.3, ease: 'easeInOut', delay: d } }); t.start({ ...TAG, transition: { duration: 1.7, ease: 'easeInOut', delay: d + 0.08 } }); };
+  useEffect(() => { go(delay); }, []);
+  const v = size || '?';
   return (
-    <m.div className="lk-hang" animate={c} style={{ originX: 0.5, originY: 0.075 }} onPointerEnter={() => { if (!still) c.start(SWING); }} role="img" aria-label={label}>
+    <m.div className="lk-hang" animate={c} style={{ originX: 0.5, originY: 0.075 }} onPointerEnter={() => go(0)} role="img" aria-label={label}>
       <svg viewBox="0 0 160 198" aria-hidden="true">
+        <g transform="translate(0 14)">{back}</g>
         {/* The pole (.lk-rail::before) runs from y 14 to y 23. The hook comes up in front of it, rests on top, and goes down
             behind: the hidden stretch is simply not drawn, and its tip shows again underneath. */}
-        <path className="lk-wire is-back" d="M71.3 24.5 A9 9 0 0 0 74.5 28.7" />
-        <path className="lk-wire" d="M80 40V37C80 31 89 29 89 21.5A9 9 0 0 0 75 14M80 40 34 62M80 40l46 22" />
+        <path className="lk-wire is-back" d="M71.3 24.5A9 9 0 0 0 74.5 28.7" />
+        <path className="lk-wire" d="M80 45V37C80 31 89 29 89 21.5A9 9 0 0 0 75 14M38 64 80 45l42 19" />
         <g transform="translate(0 14)">{children}</g>
+        <m.g animate={t} style={{ originX: 0.72, originY: 0 }}>
+          <path className="lk-string" d="M81.5 42C78 50 74 62 73 76M78.5 42C75 48 72 62 73 76" />
+          <rect className="lk-tag" x="59" y="75" width="28" height="19" rx="5" />
+          <text x="73" y="89.2" textAnchor="middle" className="lk-size" fontSize={v.length > 3 ? 10 : v.length > 2 ? 12 : 13}>{v}</text>
+        </m.g>
       </svg>
     </m.div>
   );
 }
-// The size, on a white tag tied at the collar: the same tag in the same place on both, clear of the zip and the logo.
-const Size = ({ v, y }) => (
-  <g>
-    <path className="lk-string" d={'M80 ' + y + 'V84'} />
-    <path className="lk-tag" d="M68 80H92L104 91V121a4 4 0 0 1-4 4H60a4 4 0 0 1-4-4V91Z" />
-    <circle className="lk-hole" cx="80" cy="87" r="2.6" />
-    <text x="80" y={v.length > 3 ? 112 : 116} textAnchor="middle" className="lk-size" fontSize={v.length > 3 ? 15 : v.length > 2 ? 21 : 27}>{v}</text>
-  </g>
-);
 function Shirt({ size, ...p }) {
   return (
-    <Hang {...p} label={size ? 'Shirt size ' + size : 'Shirt size not added'}>
-      <path className="lk-tee" d="M56 38Q80 56 104 38L130 50 152 88 128 100 120 86V172Q80 179 40 172V86L32 100 8 88 30 50Z" />
-      <path className="lk-shade" d="M120 86V172Q108 174.5 98 175.5 112 140 106 92ZM40 86V172L50 173.5Q44 130 50 96Z" />
-      <path className="lk-seam" d="M56 38Q80 64 104 38M30 50 40 86M130 50 120 86" />
-      <image href="assets/hero-hq-mark-white.svg" x="97" y="60" width="20" height="12" />
-      <Size v={size || '?'} y={52} />
+    <Hang {...p} size={size} label={size ? 'Shirt size ' + size : 'Shirt size not added'}
+      back={<><path className="lk-tee-in" d="M59 35Q80 42 101 35L98 54H62Z" /><path className="lk-tee-rib" d="M60 36.5Q80 43 100 36.5" /></>}>
+      <path className="lk-tee" d="M60 35 34 46.5C28 49 25 54 22 60L8 88Q18 97 31 100L41 83C43 112 41 142 40 171Q51 176 62 174T84 175T104 174Q112 176 120 171C119 142 117 112 119 83L129 100Q142 97 152 88L138 60C135 54 132 49 126 46.5L100 35Q93 53 80 53T60 35Z" />
+      <path className="lk-fold" d="M41 53Q56 80 47 122Q46 80 41 53ZM119 53Q114 80 113 122Q104 80 119 53ZM61 112Q63 145 62 171Q53 145 61 112ZM98 118Q106 148 104 171Q96 148 98 118ZM24 64Q35 78 32 92Q25 78 24 64ZM136 64Q135 78 128 92Q125 78 136 64Z" />
+      <path className="lk-lit" d="M52 60Q63 88 54 130Q53 88 52 60ZM88 122Q95 150 86 171Q85 150 88 122Z" />
+      <path className="lk-seam" d="M10.5 84Q20 92 33 95.5M149.5 84Q140 92 127 95.5M41 166.5Q51 171 62 169.5T84 170.5T104 169.5Q112 171 119.5 166.5" />
+      <path className="lk-tee-rib" d="M61 36Q68 54.5 80 54.5T99 36" />
+      <image href="assets/hero-hq-mark-white.svg" x="93" y="66" width="20" height="12" />
     </Hang>
   );
 }
 function Jacket({ size, ...p }) {
   return (
-    <Hang {...p} label={size ? 'Jacket size ' + size : 'Jacket size not added'}>
-      <path className="lk-coat" d="M58 36H102L130 49Q146 96 152 150L130 156 119 98V174H41V98L30 156 8 150Q14 96 30 49Z" />
-      <path className="lk-shade" d="M119 98V174H106Q114 130 108 92ZM30 156 8 150 9 142 32 148ZM130 156 152 150 151 142 128 148Z" />
-      <path className="lk-collar" d="M58 36 66 30H94L102 36 80 60Z" />
-      <path className="lk-seam" d="M41 164H119M30 49 41 98M130 49 119 98M50 132l12 18M110 132l-12 18" />
-      <path className="lk-zip" d="M80 60V174" />
-      <image href="assets/hero-hq-mark-white.svg" x="97" y="62" width="20" height="12" />
-      <Size v={size || '?'} y={58} />
+    <Hang {...p} size={size} label={size ? 'Jacket size ' + size : 'Jacket size not added'}
+      back={<path className="lk-coat-in" d="M61 32Q80 38 99 32L104 40 80 68 56 40Z" />}>
+      <path className="lk-coat" d="M58 36 34 46.5C27 50 24 60 21 74L8 146Q18 153 31 154L42 100C43 122 42 144 41 164H119C118 144 117 122 118 100L129 154Q142 153 152 146L139 74C136 60 133 50 126 46.5L102 36 80 66Z" />
+      <path className="lk-fold" d="M41 53Q57 84 47 134Q47 84 41 53ZM119 53Q113 84 113 134Q103 84 119 53ZM27 78Q31 110 22 138Q21 110 27 78ZM133 78Q139 110 138 138Q129 110 133 78Z" />
+      <path className="lk-coat-band" d="M41 163H119V174Q80 177 41 174ZM9.5 138Q20 145 33 146L31 154.5Q18 153.5 8 146.5ZM150.5 138Q140 145 127 146L129 154.5Q142 153.5 152 146.5Z" />
+      <path className="lk-seam" d="M51 130l10 18M109 130l-10 18" />
+      <path className="lk-zip" d="M80 66V174" />
+      <path className="lk-coat-lapel" d="M61 32C56 34 52 38 51 42L68 63 80 67Q67 51 61 32ZM99 32C104 34 108 38 109 42L92 63 80 67Q93 51 99 32Z" />
+      <image href="assets/hero-hq-mark-white.svg" x="94" y="72" width="20" height="12" />
     </Hang>
   );
 }

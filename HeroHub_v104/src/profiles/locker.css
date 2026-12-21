@@ -24,12 +24,14 @@
 .lk-hang svg { display: block; width: 160px; height: 198px; overflow: visible; filter: drop-shadow(0 10px 10px rgba(5, 12, 22, .4)); }
 .lk-wire { fill: none; stroke: #C8D4E2; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .lk-wire.is-back { stroke: #8093A9; }
-.lk-tee { fill: #0A84CF; } .lk-coat { fill: #3D5F87; } .lk-collar { fill: #2C4767; }
-.lk-shade { fill: rgba(5, 20, 40, .18); }
-.lk-seam { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: 1.5; stroke-linecap: round; }
+.lk-tee { fill: #0A84CF; } .lk-tee-in { fill: #064F80; } .lk-tee-rib { fill: none; stroke: #0871B4; stroke-width: 4; }
+.lk-coat { fill: #3D5F87; } .lk-coat-in { fill: #1B3049; } .lk-coat-band { fill: #2F4C6E; } .lk-coat-lapel { fill: #4C719C; }
+.lk-fold { fill: rgba(5, 20, 40, .2); } .lk-lit { fill: rgba(255, 255, 255, .1); }
+.lk-seam { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: 1.2; stroke-linecap: round; }
 .lk-zip { fill: none; stroke: #47D7BC; stroke-width: 2.5; stroke-dasharray: 3 2; }
-.lk-tag { fill: #fff; filter: drop-shadow(0 2px 2px rgba(5, 12, 22, .35)); } .lk-hole { fill: #7D92AB; } .lk-string { fill: none; stroke: #DCE4EE; stroke-width: 1.5; }
-.lk-size { fill: #111C2D; font-family: var(--m-font, inherit); font-weight: 800; letter-spacing: -.02em; }
+.lk-string { fill: none; stroke: #EAEFF4; stroke-width: 1; }
+.lk-tag { fill: #47D7BC; filter: drop-shadow(0 2px 2px rgba(5, 12, 22, .4)); }
+.lk-size { fill: #0D1B2D; font-family: var(--m-font, inherit); font-weight: 800; }
 .lk-money { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; color: var(--lk-dim); font-variant-numeric: tabular-nums; }
 .lk-money b { font-size: 18px; color: #fff; }
 .lk-link, .lk .rpf-copyt { flex: none; padding: 4px 0; border: 0; background: none; font: 600 13px var(--m-font, inherit); color: var(--lk-dim); cursor: pointer; }
