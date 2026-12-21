@@ -10,6 +10,7 @@ import { LazyMotion, MotionConfig, domMax } from 'motion/react';
 import { AuthProvider } from '../shell/AuthContext.jsx';
 import { ChecksPage } from './ChecksPage.jsx';
 import { bridge } from './bridge.js';
+import { MotionKit } from '../lib/motion-kit.jsx';
 import '../home/home.css';
 import './checks.css';
 
@@ -19,7 +20,7 @@ function App() {
   return (
     <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user">
-        <ChecksPage />
+        <MotionKit><ChecksPage /></MotionKit>
       </MotionConfig>
     </LazyMotion>
   );

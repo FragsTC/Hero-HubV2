@@ -222,3 +222,14 @@ html.rc-sheet-open { overflow: hidden; }
 .rc-person { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; border-top: 1px solid var(--rh-line); font-size: 15px; cursor: pointer; }
 .rc-people li:first-child .rc-person { border-top: 0; }
 .rc-person input { width: 20px; height: 20px; accent-color: var(--m-primary); }
+
+/* Motion kit trial (src/lib/motion-kit.jsx): Checks only. ?motion=old takes html.hq-motion-kit off. */
+.mk-swap { position: relative; display: inline-block; }
+.mk-swap-in { display: inline-block; white-space: nowrap; }
+html.hq-motion-kit .rc-shell { transition: padding-right .25s cubic-bezier(.22, 1, .36, 1); }
+html.hq-motion-kit .rc-shell.has-drawer { transition-duration: .4s; }
+html.hq-motion-kit .rc-chev { transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
+html.hq-motion-kit .rc-tab { position: relative; }
+html.hq-motion-kit .rc-tab.is-on { box-shadow: none; }
+.rc-tab-ink { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--m-primary); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { html.hq-motion-kit .rc-shell, html.hq-motion-kit .rc-chev { transition: none; } }
