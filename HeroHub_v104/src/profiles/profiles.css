@@ -138,6 +138,8 @@ a.rpf-phone:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rpf-rail { position: relative; display: flex; gap: 4px; max-width: 100%; padding: 4px; overflow-x: auto; scrollbar-width: none; }
 .rpf-rail::-webkit-scrollbar { display: none; }
 .rpf-railb { position: relative; flex: none; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.rpf-count { position: relative; font-size: 14px; font-weight: 600; color: var(--m-text-3); font-variant-numeric: tabular-nums; }
+.rpf-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .rpf-rail-on { position: absolute; inset: 0; border-radius: 12px; border: 2px solid var(--m-primary); }
 .rpf-panel { width: 100%; max-width: 620px; padding: 18px 0 32px; }
 .rpf-reach { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

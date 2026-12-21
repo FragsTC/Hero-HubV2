@@ -105,14 +105,17 @@ const CASES = {
   },
   // Phones: the same cards, swiped, flat.
   async phone(browser, base) {
-    const d = await open(browser, base + '?demo', { viewport: { width: 390, height: 844 }, mobile: true }), p = d.page, names = await order(p);
+    const d = await open(browser, base + '?demo', { viewport: { width: 390, height: 844 }, mobile: true }), p = d.page, first = await nameOf(p);
+    const count = () => p.locator(ROOT + ' [data-rpf-count]').innerText();
+    check(await p.locator(ROOT + ' .rpf-railb').count() === 0, 'faces drawn on a phone');
+    check(/^1 of \d+$/.test(await count()), 'count: ' + await count());
     await p.locator(ROOT + ' .rpf-stage').scrollIntoViewIfNeeded();
     await shot(p, 'deck-phone');
     const s = await p.locator(ROOT + ' .rpf-stage').boundingBox(), cdp = await d.ctx.newCDPSession(p), y = s.y + 150;
     const t = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     await t('touchStart', 300); for (let x = 290; x >= 130; x -= 16) { await t('touchMove', x); await p.waitForTimeout(16); } await t('touchEnd');
     await p.waitForTimeout(700);
-    check(await nameOf(p) === names[1], 'swipe: ' + await nameOf(p) + ', want ' + names[1]);
+    check(await nameOf(p) !== first && /^2 of /.test(await count()), 'swipe: ' + await nameOf(p) + ', ' + await count());
     check(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'page scrolls sideways');
     await p.locator('#rpf-panel').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(__dirname, 'shots', 'deck-phone-full.png'), fullPage: true });
     await d.close(); check(!d.errors.length, d.errors.join(' | '));

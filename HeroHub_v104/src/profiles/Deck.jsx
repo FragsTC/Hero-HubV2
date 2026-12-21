@@ -2,6 +2,7 @@
 // about; their ways to reach them and their details sit right under the card, with no click to open.
 //
 // Move it with the arrows, a drag or swipe, a click on a card at the side, the row of faces, or the arrow keys.
+// The faces are for computers; phones show "3 of 12" instead (Tim, Dec 21), with buttons only a screen reader finds.
 // The order is this month's points, then names. With six or more people it goes round. Only transform and opacity
 // move, on the motion kit's timing, and nothing moves on its own.
 import React, { useEffect, useRef, useState } from 'react';
@@ -77,7 +78,14 @@ export function Deck({ list, at, onPick, points, desk, phone, face, panel }) {
           <button type="button" className="rpf-nav is-next" onClick={() => go(1)} disabled={!loop && at === n - 1} aria-label="Next person"><Chevron /></button>
         </>}
       </div>
-      {n > 1 && (
+      {n > 1 && phone && (
+        <div className="rpf-count">
+          <button type="button" className="rpf-sr" onClick={() => go(-1)}>Previous person</button>
+          <span aria-live="polite" data-rpf-count>{at + 1} of {n}</span>
+          <button type="button" className="rpf-sr" onClick={() => go(1)}>Next person</button>
+        </div>
+      )}
+      {n > 1 && !phone && (
         <div className="rpf-rail" ref={rail} role="tablist" aria-label="Pick a person">
           {list.map((p, i) => (
             <button key={p.id} type="button" role="tab" aria-selected={i === at} aria-controls="rpf-panel" tabIndex={i === at ? 0 : -1} aria-label={p.name || 'Unnamed'} title={p.name || ''} className="rpf-railb" onClick={() => onPick(p.id)}>
@@ -87,7 +95,7 @@ export function Deck({ list, at, onPick, points, desk, phone, face, panel }) {
           ))}
         </div>
       )}
-      <m.div key={x.id} id="rpf-panel" className="rpf-panel" role={n > 1 ? 'tabpanel' : undefined} aria-label={x.name || 'Unnamed'} initial={ready ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: DUR.fast }}>
+      <m.div key={x.id} id="rpf-panel" className="rpf-panel" role={n > 1 && !phone ? 'tabpanel' : 'group'} aria-label={x.name || 'Unnamed'} initial={ready ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: DUR.fast }}>
         {panel(x)}
       </m.div>
     </section>
