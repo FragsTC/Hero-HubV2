@@ -67,9 +67,10 @@ function sinceOf(d) {
   return y ? 'With Window Hero since ' + y[1] : '';
 }
 
-export function HoloCard({ x, pts, tilt }) {
+// The card itself: tilt, foil and glare around whatever is put inside. The Hero Club Members page uses it too.
+// `top` 1, 2 or 3 gives the gold, silver or bronze edge.
+export function HoloShell({ id, top, tilt, label, children }) {
   const still = useReducedMotion();
-  const photo = usePhoto(x && x.photo);
   // Where the pointer is on the card, 0 to 1 each way. 0.5 is the middle, which is also "not hovering".
   const px = useMotionValue(0.5), py = useMotionValue(0.5), over = useMotionValue(0);
   const sx = useSpring(px, SOFT), sy = useSpring(py, SOFT), so = useSpring(over, SOFT);
@@ -91,6 +92,20 @@ export function HoloCard({ x, pts, tilt }) {
   useEffect(() => { if (!tilt) { px.set(0.5); py.set(0.5); over.set(0); } }, [tilt]);
   const leave = () => { px.set(0.5); py.set(0.5); over.set(0); };
 
+  return (
+    <div className="rpf-holo-wrap" onMouseMove={tilt ? move : undefined} onMouseLeave={leave} data-rpf-holo={id}>
+      <m.div className={'rpf-holo' + (top ? ' is-top' + top : '')} role="img" aria-label={label}
+        style={still ? undefined : { rotateX, rotateY, transformPerspective: 1100 }}>
+        {children}
+        {still ? <i className="rpf-holo-foil is-still" aria-hidden="true" /> : <m.i className="rpf-holo-foil" aria-hidden="true" style={{ x: fx, y: fy, opacity: foil }} />}
+        {!still && <m.i className="rpf-holo-glare" aria-hidden="true" style={{ x: gx, y: gy, opacity: glare }} />}
+      </m.div>
+    </div>
+  );
+}
+
+export function HoloCard({ x, pts, tilt }) {
+  const photo = usePhoto(x && x.photo);
   const top = pts && pts.place <= 3 ? pts.place : 0;
   const sub = [x.role || 'Team member', x.truck].filter(Boolean).join(' · ');
   const since = sinceOf(x.hireDate);
@@ -99,9 +114,7 @@ export function HoloCard({ x, pts, tilt }) {
   const said = (x.name || 'Unnamed') + ', ' + sub + (pts ? ', ' + num(pts.total) + ' points this month, ' + (top ? PLACE[top - 1] : 'number ' + pts.place) + ' on the leaderboard' : '');
 
   return (
-    <div className="rpf-holo-wrap" onMouseMove={tilt ? move : undefined} onMouseLeave={leave} data-rpf-holo={x.id}>
-      <m.div className={'rpf-holo' + (top ? ' is-top' + top : '')} role="img" aria-label={said}
-        style={still ? undefined : { rotateX, rotateY, transformPerspective: 1100 }}>
+    <HoloShell id={x.id} top={top} tilt={tilt} label={said}>
         <div className="rpf-holo-art">
           <i className="rpf-holo-ring is-a" aria-hidden="true" /><i className="rpf-holo-ring is-b" aria-hidden="true" />
           <img className="rpf-holo-mark" src="assets/hero-hq-mark-white.svg" alt="" width="60" height="28" draggable="false" decoding="async" />
@@ -118,9 +131,6 @@ export function HoloCard({ x, pts, tilt }) {
           ) : <span className="rpf-holo-none">{x.inactive ? 'Access is off' : 'No points yet this month'}</span>}
           {skills && <span className="rpf-holo-skills">{skills}</span>}
         </div>
-        {still ? <i className="rpf-holo-foil is-still" aria-hidden="true" /> : <m.i className="rpf-holo-foil" aria-hidden="true" style={{ x: fx, y: fy, opacity: foil }} />}
-        {!still && <m.i className="rpf-holo-glare" aria-hidden="true" style={{ x: gx, y: gy, opacity: glare }} />}
-      </m.div>
-    </div>
+    </HoloShell>
   );
 }

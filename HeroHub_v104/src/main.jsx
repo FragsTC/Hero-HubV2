@@ -38,6 +38,7 @@ import { startSettings } from './settings/start.js';
 import { startProfiles } from './profiles/start.js';
 import { startAdmin } from './admin/start.js';
 import { startChrome } from './chrome/start.js';
+import { startMembers } from './members/start.js';
 import { startGalaxy } from './galaxy/start.js';
 
 const shell = window.hqShell = {
@@ -151,6 +152,7 @@ function start() {
     startSettings(shell);
     startProfiles(shell);
     startAdmin(shell);
+    startMembers(shell);
     startGalaxy(shell);
   } catch (e) {
     shell.error = e;
