@@ -1,5 +1,5 @@
 // The front of the Team Directory: everyone's card in one carousel. The person in the middle is the one the page is
-// about; their ways to reach them and their details sit right under the card, with no click to open.
+// about; the ways to reach them and their details (About.jsx) sit right under the card, with no click to open.
 //
 // Move it with the arrows, a drag or swipe, a click on a card at the side, the row of faces, or the arrow keys.
 // The faces are for computers; phones show "3 of 12" instead (Tim, Dec 21), with buttons only a screen reader finds.
@@ -7,7 +7,6 @@
 // move, on the motion kit's timing, and nothing moves on its own.
 import React, { useEffect, useRef, useState } from 'react';
 import * as m from 'motion/react-m';
-import { Button, Icon } from '../home/ui/index.jsx';
 import { DUR, EASE, KIT } from '../lib/motion-kit.jsx';
 import { HoloCard } from './HoloCard.jsx';
 
@@ -99,18 +98,5 @@ export function Deck({ list, at, onPick, points, desk, phone, face, panel }) {
         {panel(x)}
       </m.div>
     </section>
-  );
-}
-
-// The ways to act on the person in the middle: call and email first, then a shout out, then Edit.
-export function Reach({ x, canEdit, onEdit, mine }) {
-  const tel = String(x.phone || '').replace(/[^0-9+]/g, '');
-  return (
-    <div className="rpf-reach">
-      {tel && <a className="rh-btn is-main" href={'tel:' + tel}><span>Call</span><b>{x.phone}</b></a>}
-      {x.email && <a className="rh-btn is-alt" href={'mailto:' + x.email} title={x.email}>Email</a>}
-      <button type="button" className="rh-btn is-alt" onClick={() => window.hhShoutOpen && window.hhShoutOpen(x.name || '')}><Icon name="star" size={16} />Shout out</button>
-      {canEdit && <Button kind="ghost" icon="edit" onClick={onEdit}>{mine ? 'Edit mine' : 'Edit'}</Button>}
-    </div>
   );
 }
