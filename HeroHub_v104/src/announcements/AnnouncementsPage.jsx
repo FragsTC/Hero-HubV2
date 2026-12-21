@@ -32,7 +32,7 @@ import {
 const STATUS = { live: 'Live', wait: 'Connecting…', off: 'Offline, showing the last update' };
 const PRESS = { type: 'spring', stiffness: 700, damping: 30, mass: 0.6 };      // a crisp press
 const STAMP = { type: 'spring', stiffness: 520, damping: 26, mass: 0.7 };      // the confirmed stamp landing
-const RAIL = { duration: 0.18, ease: [0.22, 1, 0.36, 1] };
+const RAIL = { duration: 0.15, ease: [0.22, 1, 0.36, 1] };
 const SEEN_AFTER = 1200;                                                        // ms on screen before it counts as seen
 
 export function AnnouncementsPage() {
@@ -126,7 +126,7 @@ export function AnnouncementsPage() {
 // deck is empty it fades and the feed slides up. Below it, the rest of the posts as a hairline list with "Seen by".
 // Confirming records the same versioned confirmation as the desktop button (act.ack); the deck reads needsMe.
 const HOLD_MS = 450;
-const FLY = { duration: 0.34, ease: [0.4, 0, 0.2, 1] };
+const FLY = { duration: 0.35, ease: [0.4, 0, 0.2, 1] };
 function unreadBell() { try { return window.hhNotify && typeof window.hhNotify.unread === 'function' ? window.hhNotify.unread() : 0; } catch (e) { return 0; } }
 const deckKey = a => a.id + ':' + (Math.max(1, +a.version || 1));
 
@@ -205,7 +205,7 @@ function BulletinView({ s, phone, list, opts, cur, setFilter, shown, mine, selId
           <AnimatePresence initial={false} mode="popLayout">
             {deck.length > 0 && (
               <m.section key="deck" className="rap-deck" aria-label="Needs your confirmation" layout="position"
-                initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.22 } }} transition={SPRING}>
+                initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.25 } }} transition={SPRING}>
                 <div className="rap-deck-head">
                   <span className="rap-deck-dot" aria-hidden="true" />
                   <span>{left ? <><b>{left}</b> {left === 1 ? 'needs' : 'need'} your confirmation</> : 'All confirmed'}</span>
@@ -292,7 +292,7 @@ function DeckCard({ a, depth, n, s, reduce, heldAt, selected, onConfirm, onSelec
                   <span>Confirmed</span>
                 </m.div>
               ) : (
-                <m.div key="hold" exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.1 } }}>
+                <m.div key="hold" exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.08 } }}>
                   <HoldAck onDone={onConfirm} reduce={reduce} />
                 </m.div>
               )}
@@ -323,7 +323,7 @@ function HoldAck({ onDone, reduce }) {
       onClick={e => { if (e.detail === 0) onDone(); }} onContextMenu={e => e.preventDefault()}
       animate={{ scale: holding ? 0.97 : 1 }} transition={PRESS}>
       <m.span className={'rap-hold-fill' + (reduce ? ' is-fade' : '')} aria-hidden="true" initial={false} animate={fill}
-        transition={holding ? { duration: HOLD_MS / 1000, ease: 'linear' } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }} />
+        transition={holding ? { duration: HOLD_MS / 1000, ease: 'linear' } : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }} />
       <span className="rap-hold-t"><Icon name="check" size={18} />{holding ? 'Keep holding…' : 'Hold to confirm'}</span>
     </m.button>
   );
@@ -417,7 +417,7 @@ function Rail({ a, s, inSheet }) {
       </div>
       <Pills id={'ra-rail' + (inSheet ? '-s' : '')} label="Show people" value={cur.id} onChange={setTab} options={tabs.map(t => ({ id: t.id, label: t.label, n: t.n }))} />
       <AnimatePresence mode="wait" initial={false}>
-        <m.ul key={cur.id} className="ra-people" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }}>
+        <m.ul key={cur.id} className="ra-people" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
           {cur.rows.length ? cur.rows.map(p => (
             <li key={p.name}>
               <span className="ra-av is-sm" aria-hidden="true">{p.initials}</span>
@@ -471,7 +471,7 @@ function Dispatch({ a, r, admin }) {
         <m.button type="button" className={'rh-btn ra-nudge' + (sent ? ' is-sent' : '')} onClick={go} disabled={busy}
           whileTap={busy ? undefined : { scale: 0.97 }} transition={PRESS}>
           <AnimatePresence mode="wait" initial={false}>
-            <m.span key={sent ? 'sent' : 'go'} className="ra-nudge-t" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.14 }}>
+            <m.span key={sent ? 'sent' : 'go'} className="ra-nudge-t" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }}>
               <Icon name={sent ? 'check' : 'bell'} size={16} />
               {sent ? (sent.n ? 'Reminder sent to ' + sent.n : 'Already reminded') : busy ? 'Sending…' : r.ask ? 'Nudge ' + r.toNudge + ' who haven’t confirmed' : 'Nudge ' + r.toNudge + ' who haven’t seen it'}
             </m.span>
@@ -608,7 +608,7 @@ function Composer({ state }) {
           <Toggle id="ra-ack-sw" on={f.requireAck} onChange={v => set('requireAck', v)} label="Requires acknowledgment" help="Everyone taps Confirm. You see who has and can nudge the rest." />
           <AnimatePresence initial={false}>
             {post && post.requireAck && f.requireAck && wordsChanged && (
-              <m.div key="re" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
+              <m.div key="re" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
                 <Toggle id="ra-reconfirm-sw" on={f.reconfirm} onChange={v => set('reconfirm', v)} label="Ask everyone to confirm again" help="Use this when the change matters. Earlier confirmations stop counting." />
               </m.div>
             )}

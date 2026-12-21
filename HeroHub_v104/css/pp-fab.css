@@ -12,7 +12,7 @@
     width: 60px; height: 60px; padding: 0; gap: 0; border-radius: 50%;
     justify-content: center; background: var(--m-primary, var(--hq-blue, #0074BA)); color: #fff;
     box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--m-primary, var(--hq-blue, #0074BA)) 60%, transparent);
-    transition: transform .22s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
+    transition: transform .22s cubic-bezier(.22, 1, .36, 1), opacity .2s ease;
   }
   html[data-theme="dark"] body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab { box-shadow: 0 8px 20px -6px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .08); }
   body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab svg { width: 24px; height: 24px; }

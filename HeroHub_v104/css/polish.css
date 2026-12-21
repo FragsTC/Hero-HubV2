@@ -51,7 +51,7 @@
 
 /* Clarify: in-app notices replace browser alert boxes */
 .hq-notices{position:fixed;z-index:9999;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 32px));pointer-events:none}
-.hq-notice{pointer-events:auto;display:flex;gap:12px;align-items:flex-start;padding:12px 12px 12px 14px;border-radius:12px;background:var(--m-surface,#fff);color:var(--m-text,#1f2937);border:1px solid var(--m-grey100);box-shadow:0 8px 24px rgba(15,23,42,.18);animation:hqNoticeIn var(--hq-t-panel,200ms) var(--hq-ease,cubic-bezier(.2,.8,.2,1))}
+.hq-notice{pointer-events:auto;display:flex;gap:12px;align-items:flex-start;padding:12px 12px 12px 14px;border-radius:12px;background:var(--m-surface,#fff);color:var(--m-text,#1f2937);border:1px solid var(--m-grey100);box-shadow:0 8px 24px rgba(15,23,42,.18);animation:hqNoticeIn var(--hq-t-panel,200ms) var(--hq-ease,cubic-bezier(.22, 1, .36, 1))}
 .hq-notice.is-out{opacity:0;transform:translateY(6px);transition:opacity var(--hq-t-out,120ms) var(--hq-ease,ease),transform var(--hq-t-out,120ms) var(--hq-ease,ease)}
 .hq-notice>svg{flex:none;margin-top:1px}
 .hq-notice.is-error>svg{color:var(--m-error,#dc2626)}
@@ -495,7 +495,7 @@ html body .m3-fab:active, html body.m3-rail .m3-nav-fab:active { transform: tran
 
 /* Search (Ctrl K): the panel opens on the panel token without the overshoot, rows are finger-sized, no tiny text. */
 .m-cmdk { animation: m-cmdk-fade var(--hq-t-panel, 200ms) var(--hq-ease, ease) both; }
-.m-cmdk-panel { animation: hq-cmdk-in var(--hq-t-panel, 200ms) var(--hq-ease, cubic-bezier(.2, .8, .2, 1)) both; }
+.m-cmdk-panel { animation: hq-cmdk-in var(--hq-t-panel, 200ms) var(--hq-ease, cubic-bezier(.22, 1, .36, 1)) both; }
 .m-cmdk.is-closing { animation: m-cmdk-fade var(--hq-t-out, 120ms) var(--hq-ease, ease) reverse both; }
 .m-cmdk.is-closing .m-cmdk-panel { animation: hq-cmdk-out var(--hq-t-out, 120ms) var(--hq-ease, ease) both; }
 @keyframes hq-cmdk-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }

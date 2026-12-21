@@ -35,7 +35,7 @@
 .hh-mo-tile { background: var(--m-surface) !important; border: 1px solid var(--m-border) !important; box-shadow: none !important; }
 
 /* Motion: one strong ease-out for everything that enters or moves (Emil's standard curve). */
-:root { --hq-ease: cubic-bezier(.23, 1, .32, 1); }
+:root { --hq-ease: cubic-bezier(.22, 1, .36, 1); }
 #lb-board { --lb-ease: var(--hq-ease); --lb-out: var(--hq-ease); }
 #upsells { --up-enter: var(--hq-ease); }
 
@@ -161,7 +161,7 @@ body { font-variant-numeric: tabular-nums; }
 html.hq-vt .screen.active, html.hq-vt .pgh, html.hq-vt .bq-top,
 html.hq-vt .screen.active > .tool-body, html.hq-vt .screen.active #employee-dashboard > * { animation: none !important; }
 html.hq-vt-nav::view-transition-old(root), html.hq-vt-nav::view-transition-new(root) {
-  animation-duration: 200ms; animation-timing-function: var(--hq-ease, cubic-bezier(.2, .8, .2, 1));
+  animation-duration: 200ms; animation-timing-function: var(--hq-ease, cubic-bezier(.22, 1, .36, 1));
 }
 /* Taps during the fade go to the page, not the overlay. */
 html.hq-vt-nav::view-transition { pointer-events: none; }

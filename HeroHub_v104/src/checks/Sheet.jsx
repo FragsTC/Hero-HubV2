@@ -7,8 +7,8 @@ import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { Icon } from '../home/ui/index.jsx';
 import { useMedia } from './useMedia.js';
+import { KIT } from '../lib/motion-kit.jsx';
 
-const SLIDE = { type: 'spring', stiffness: 420, damping: 40, mass: 0.9 };
 // Sheets can stack (a checklist editor over the inspection form): only the top one answers Escape.
 const stack = [];
 
@@ -38,9 +38,9 @@ export function Sheet({ open, title, sub, onClose, children, footer, label, wide
     <AnimatePresence>
       {open && (
         <div className={'rh rc-layer' + (phone ? ' is-phone' : ' is-side') + (wide ? ' is-wide' : '') + (className ? ' ' + className : '')} data-no-tc key="layer">
-          <m.div className="rc-scrim" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} />
+          <m.div className="rc-scrim" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: KIT.scrim.close }} transition={KIT.scrim.open} />
           <m.section ref={box} className="rc-sheet" role="dialog" aria-modal="true" aria-label={label || title}
-            initial={from} animate={{ x: 0, y: 0 }} exit={Object.assign({ transition: { duration: 0.18, ease: 'easeIn' } }, from)} transition={SLIDE}>
+            initial={from} animate={{ x: 0, y: 0 }} exit={Object.assign({ transition: KIT.sheet.close }, from)} transition={KIT.sheet.open}>
             {phone && <span className="rc-grab" aria-hidden="true" />}
             <header className="rc-sheet-head">
               <h2 tabIndex={-1}>{title}{sub ? <small className="rc-sheet-sub">{sub}</small> : null}</h2>

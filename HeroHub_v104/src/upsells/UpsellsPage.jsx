@@ -33,12 +33,13 @@ import {
   longMonth, money, money2, monthKey, monthName, monthOf, placeName, plural, prodTotal, removeUpsell, serverSays,
   setStatus, shiftMonth, shortMonth, status, sum, svcAmt, svcTitle, upsellRows, who
 } from './data.js';
+import { KIT } from '../lib/motion-kit.jsx';
 
 const VIEW_KEY = 'hq-up-view';   // shared with the legacy page, so the choice carries over either way
 const snack = (msg, o) => (typeof window.hhSnack === 'function' ? window.hhSnack(msg, o || {}) : null);
 const firstName = n => String(n || '').trim().split(/\s+/)[0] || 'Someone';
 const errSay = (e, fallback) => serverSays(e) || fallback;
-const PRESS = { type: 'spring', stiffness: 460, damping: 34, mass: 0.8 };
+const PRESS = KIT.move;
 const STATUS_WORD = { submitted: 'Waiting', approved: 'Approved', declined: 'Declined' };
 
 // Does an upsell count under a "What's selling" service? Same split as byType: product lines count as "Products", a
@@ -429,7 +430,7 @@ function Selling({ view, setView, appr, vis, month, goals, mgr, setMonth, picked
         <Pills id="ru-view" label="What’s selling view" value={view} onChange={setView} options={[{ id: 'type', label: 'By type' }, { id: 'month', label: 'By month' }]} />
       </header>
       <AnimatePresence mode="wait" initial={false}>
-        <m.div key={view} className="ru-sell-body" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }}>
+        <m.div key={view} className="ru-sell-body" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
           {view === 'month' ? <ByMonth rows={vis} month={month} goals={goals} mgr={mgr} setMonth={setMonth} /> : <ByType appr={appr} month={month} mgr={mgr} picked={picked} onPick={onPick} />}
         </m.div>
       </AnimatePresence>
@@ -521,7 +522,7 @@ function Payroll({ month, appr }) {
         {techs.length > 0 && (
           <Press className={'ru-copy' + (copied ? ' is-done' : '')} onClick={copy} data-ru-copy aria-live="polite">
             <AnimatePresence mode="wait" initial={false}>
-              <m.span key={copied ? 'y' : 'n'} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.12 }}>
+              <m.span key={copied ? 'y' : 'n'} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }}>
                 {copied ? <><Icon name="check" size={14} />Copied</> : 'Copy for payroll'}
               </m.span>
             </AnimatePresence>
@@ -563,7 +564,7 @@ function Item({ x, mgr, uid, open, onToggle, onDecide, onDelete, busy, phone }) 
   const show = open || declining;
   return (
     <m.li className={'ru-item is-' + st + (show ? ' is-open' : '')} layout="position" transition={SPRING} data-ru-item={x.id}
-      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.18 } }}>
+      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }}>
       <button type="button" className="ru-item-top" onClick={onToggle} aria-expanded={show}>
         <span className="ru-item-t"><span className="ru-item-h"><b>{title}</b><i className={'ru-st is-' + st}>{STATUS_WORD[st] || st}</i></span><small>{meta}</small></span>
         <span className="ru-item-amt"><b>{money(x.amount)}</b>
@@ -579,7 +580,7 @@ function Item({ x, mgr, uid, open, onToggle, onDecide, onDelete, busy, phone }) 
       )}
       <AnimatePresence initial={false}>
         {show && (
-          <m.div className="ru-more" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.08 } }} transition={{ duration: 0.16, ease: 'easeOut' }}>
+          <m.div className="ru-more" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.08 } }} transition={{ duration: 0.15, ease: 'easeOut' }}>
             {declining && (
               <form className="ru-decline" onSubmit={e => { e.preventDefault(); onDecide(x, 'declined', note.trim()).then(ok => { if (ok) setDeclining(false); }); }}>
                 <label htmlFor={'ru-why-' + x.id}>Why is it declined? {firstName(who(x))} will see this.</label>

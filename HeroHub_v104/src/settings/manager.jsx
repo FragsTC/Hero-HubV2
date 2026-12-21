@@ -81,7 +81,7 @@ export function ShopTv({ phone }) {
         <div className="stv-conn" aria-live="polite">
           <div className="stv-conn-l">TV</div>
           <AnimatePresence mode="wait" initial={false}>
-            <m.div key={head} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
+            <m.div key={head} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
               <div className="stv-conn-h">{head}</div>
               {sub && <div className="stv-conn-s">{sub}</div>}
               {acts && <div className="stv-conn-a">{acts}</div>}
@@ -129,7 +129,7 @@ function PairSheet({ open, onClose, replacing }) {
       footer={<><Button kind="ghost" onClick={onClose}>Cancel</Button><Button onClick={() => submit()} busy={busy}>Connect</Button></>}>
       <div className={'stv-pair' + (bad ? ' is-bad' : '')}>
         <p>Type the code on the TV screen.</p>
-        <m.div className="stv-boxes" role="group" aria-label="TV code" animate={bad ? { x: [0, -6, 6, -3, 0] } : { x: 0 }} transition={{ duration: 0.3 }}>
+        <m.div className="stv-boxes" role="group" aria-label="TV code" animate={bad ? { x: [0, -6, 6, -3, 0] } : { x: 0 }} transition={{ duration: 0.35 }}>
           {v.map((c, i) => (
             <React.Fragment key={i}>
               {i === 3 && <span className="stv-dash" aria-hidden="true" />}
@@ -210,7 +210,7 @@ export function CrewGoal() {
             {c.r.map((x, i) => {
               const last = i === n - 1, nm = String(x.name || '');
               return (
-                <m.div key={(last ? 'goal' : 'r') + i + ':' + n} className={'stg-r' + (last ? ' is-goal' : '')} layout="position" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={SPRING}>
+                <m.div key={(last ? 'goal' : 'r') + i + ':' + n} className={'stg-r' + (last ? ' is-goal' : '')} layout="position" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={SPRING}>
                   <Num value={last ? c.target : x.at} ro={last} label={'Reward ' + (i + 1) + ' points' + (last ? ', the same as the target' : '')} invalid={isBad('[data-gf="v"][data-gi="' + i + '"]')}
                     onChange={v => G.edit(s => { s[s.p].r[i].at = v; })} />
                   <input type="text" className="fx-input stg-name" data-rst-reward={i} value={nm} maxLength={G.NAME} placeholder="What the crew gets" aria-label={'Reward ' + (i + 1) + ' name'}

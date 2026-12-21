@@ -17,15 +17,15 @@ import { AdjustSheet, EditorSheet, TopupSheet } from './sheets.jsx';
 import { Thumb } from './parts.jsx';
 import { F, P, esc, fmtDay, fmtTime, key, money, num, plural, pluralName, snapshot, useVersion } from './data.js';
 
-const EASE = [0.2, 0.8, 0.2, 1];
-const rowIn = i => ({ initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.14 } }, transition: { duration: 0.3, ease: EASE, delay: Math.min(i, 8) * 0.03 } });
+const EASE = [0.22, 1, 0.36, 1];
+const rowIn = i => ({ initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.15 } }, transition: { duration: 0.35, ease: EASE, delay: Math.min(i, 8) * 0.03 } });
 
 // A figure that settles in when it changes (a count saved, a truck loaded).
 function Fig({ v }) {
-  return <AnimatePresence initial={false} mode="popLayout"><m.b key={v} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.2, ease: EASE }}>{v}</m.b></AnimatePresence>;
+  return <AnimatePresence initial={false} mode="popLayout"><m.b key={v} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.25, ease: EASE }}>{v}</m.b></AnimatePresence>;
 }
 function Card({ children, className, label }) {
-  return <m.section className={'pr-card' + (className ? ' ' + className : '')} aria-label={label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: EASE }}>{children}</m.section>;
+  return <m.section className={'pr-card' + (className ? ' ' + className : '')} aria-label={label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: EASE }}>{children}</m.section>;
 }
 function SetupNote() {
   return <Card><HqEmpty title="Products aren’t set up yet" text="The stock tables are still being added. Check back after the next update." /></Card>;
@@ -102,7 +102,7 @@ function Chips({ label, list, value, onPick }) {
         const on = value === c[0];
         return (
           <button key={c[0]} type="button" className="m3-chip" aria-pressed={on} onClick={() => onPick(c[0])}>
-            <AnimatePresence initial={false}>{on && <m.span key="ck" className="m3-chip-ck" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }} transition={{ duration: 0.16 }}><Icon name="check" size={16} /></m.span>}</AnimatePresence>
+            <AnimatePresence initial={false}>{on && <m.span key="ck" className="m3-chip-ck" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }} transition={{ duration: 0.15 }}><Icon name="check" size={16} /></m.span>}</AnimatePresence>
             {c[1]}{c[2] ? <> <span className="m3-chip-n">{c[2]}</span></> : null}
           </button>
         );
@@ -190,7 +190,7 @@ function Topup({ S, f, truck }) {
     <AnimatePresence initial={false}>
       {list.length > 0 && (
         <m.section key="top" className={'pc pr-top is-page' + (short ? ' is-short pc-y' : '')} aria-label={(short ? 'Still missing on ' : 'Top up ') + truck}
-          initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.16 } }} transition={{ duration: 0.28, ease: EASE }}>
+          initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }} transition={{ duration: 0.25, ease: EASE }}>
           <div className="pr-top-h"><span className="pr-top-ic" aria-hidden="true"><Icon name={short ? 'alert-triangle' : 'truck'} size={20} /></span>
             <span className="pr-top-t"><b>{short ? truck + ' is still short' : 'Top up ' + truck}</b><small>{short ? 'The shop ran out. Managers have been told.' : 'Load these from the shop before you head out.'}</small></span></div>
           <ul className="pr-top-l">{list.map(x => <li key={x.p.id}><b>{x.n}</b><span>{(short ? '' : 'Add ') + x.n + ' ' + pluralName(x.p.name, x.n) + (short ? ' still missing' : '')}</span></li>)}</ul>
@@ -280,7 +280,7 @@ export function ProductsPage({ open }) {
       )}
     </div>
     <AnimatePresence mode="wait" initial={false}>
-      <m.div key={S.tab} className="rpr-tab" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>
+      <m.div key={S.tab} className="rpr-tab" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15, ease: 'easeOut' }}>
         {S.tab === 'sm' ? <ServiceMinder S={S} f={f} /> : S.tab === 'history' ? <History S={S} f={f} /> : <Stock S={S} f={f} onEdit={p => setEditing({ p })} onAdjust={(p, place) => setAdjust({ p, place })} onNew={() => setEditing({ p: null })} />}
       </m.div>
     </AnimatePresence>

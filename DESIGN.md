@@ -41,7 +41,7 @@ Hero HQ is the staff app for Window Hero Triangle: techs clock in, check out gea
 
 ## Motion
 
-- Calm and quick: hover in 150ms, out 120ms, press 90ms, panels 200ms, sliding indicators 240ms, easing `cubic-bezier(.2,.8,.2,1)`. Only transform and opacity move; no bounce or overshoot. (The shop TV has its own motion rules; see Shop TV.)
+- Calm and quick, from one kit (`HeroHub_v104/src/lib/motion-kit.jsx`, timings after Transitions.dev): steps of 80, 150, 250, 350 and 400ms on one easing, `cubic-bezier(.22,1,.36,1)`. Opening is slower than closing: sheets and drawers 400ms in and 250ms out, menus and dialogs 250ms in and 150ms out, rows 250ms in and 150ms out. Sliding indicators 250ms, press 150ms. Small things move a small distance (4px for a row or figure, 8px for a panel's content). Only transform and opacity move; no blur, no bounce or overshoot. New React motion uses `KIT` presets, not its own numbers. (The shop TV has its own motion rules; see Shop TV.)
 - Buttons step up 1px on hover and sink 1px on press; hover effects only for a mouse.
 - Changing page is one 200ms crossfade on `--hq-ease` (View Transitions, `js/hq-pagefade.js`). The header, menu and tab bar hold still. No slide, rise or card stagger on top of it. Reduced motion, or a browser without View Transitions, switches at once.
 - Focus rings never animate. Respect `prefers-reduced-motion`.

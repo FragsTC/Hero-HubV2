@@ -46,7 +46,7 @@
 .hr-body { position: relative; z-index: 4; display: flex; flex-direction: column; gap: 18px; padding: 40px 40px 16px; flex: 1; }
 .hr-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 24px; flex-wrap: wrap; }
 .hr-titles { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.hr-santa { display: block; width: 340px; max-width: 100%; height: auto; margin: 0 0 4px 19px; pointer-events: none; animation: hr-glide 1.6s cubic-bezier(.2, .8, .2, 1) .3s 1 both; }
+.hr-santa { display: block; width: 340px; max-width: 100%; height: auto; margin: 0 0 4px 19px; pointer-events: none; animation: hr-glide 1.6s cubic-bezier(.22, 1, .36, 1) .3s 1 both; }
 .hr-eyebrow { font-size: 14px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #F5C542; }
 .rh .hr-h1 { margin: 0; font-family: 'Lilita One', Inter, sans-serif; font-weight: 400; font-size: 68px; line-height: .95; color: #FFFDF8; letter-spacing: 0;
   text-shadow: 0 1px 0 #F2D6DB, 0 2px 0 #DDB2BA, 0 3px 0 #C28C96, 0 4px 0 #9A4655, 0 5px 0 #6E0A1B, 0 10px 18px rgba(30, 0, 6, .55); }
@@ -72,7 +72,7 @@
 .hr-empty { max-width: 560px; padding: 22px 24px; border-radius: 14px; background: linear-gradient(165deg, #FFFEF9 0%, #FBF4E4 55%, #F1E6CE 100%); color: #2A1114; font-size: 15px; box-shadow: 0 12px 24px rgba(40, 0, 8, .3); }
 
 /* Gift tags */
-.hr-tag-wrap { animation: hr-drop .7s cubic-bezier(.2, .8, .2, 1) 1s 1 both; }
+.hr-tag-wrap { animation: hr-drop .7s cubic-bezier(.22, 1, .36, 1) 1s 1 both; }
 .hr-tag { position: relative; max-width: 730px; box-sizing: border-box; color: #2A1114; border-radius: 12px 46px 46px 12px; padding: 10px 50px 10px 16px;
   background: linear-gradient(165deg, #FFFEF9 0%, #FBF4E4 55%, #F1E6CE 100%);
   box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 -1px 0 rgba(120, 80, 40, .12) inset, 0 2px 3px rgba(40, 0, 8, .28), 0 12px 24px rgba(40, 0, 8, .36); }
@@ -113,7 +113,7 @@
 .hr-twine { position: absolute; right: -54px; top: 50%; width: 80px; height: 110px; margin-top: -4px; transform-origin: 9px 4px; pointer-events: none;
   background-repeat: no-repeat; animation: hr-sway 4.5s ease-in-out infinite; }
 
-.hr-tree { position: absolute; z-index: 3; right: -12px; bottom: 25px; width: 370px; pointer-events: none; animation: hr-rise .9s cubic-bezier(.2, .8, .2, 1) .3s 1 both; }
+.hr-tree { position: absolute; z-index: 3; right: -12px; bottom: 25px; width: 370px; pointer-events: none; animation: hr-rise .9s cubic-bezier(.22, 1, .36, 1) .3s 1 both; }
 .hr-tree img { display: block; width: 100%; height: auto; }
 
 .hr-foot { position: relative; z-index: 5; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 40px; font-size: 13px; color: #3E4C5C; }

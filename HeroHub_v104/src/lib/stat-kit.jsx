@@ -12,10 +12,11 @@ import React from 'react';
 import { useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import { Ticker } from '../home/ui/index.jsx';
+import { DUR, EASE, KIT } from './motion-kit.jsx';
 import './stat-kit.css';
 
-const ARC = { type: 'spring', stiffness: 60, damping: 18 };
-const GROW = { type: 'spring', stiffness: 170, damping: 24 };
+// Timings come from the motion kit (src/lib/motion-kit.jsx), the one place the app's motion is set.
+const ARC = KIT.settle, GROW = KIT.settle;
 
 // A progress ring. `value` of `max`; the middle holds whatever is passed (by default the percent).
 export function ProgressRing({ value, max, size = 64, stroke = 7, label, children, tone }) {
@@ -110,7 +111,7 @@ export function FlowChart({ stages, label, format }) {
                   <m.path className={'sk-flow-taper' + (nx.ghost ? ' is-ghost' : '')}
                     d={'M' + x1 + ' ' + (mid - h / 2) + ' C' + cx + ' ' + (mid - h / 2) + ' ' + cx + ' ' + (mid - nh / 2) + ' ' + x2 + ' ' + (mid - nh / 2) +
                       ' L' + x2 + ' ' + (mid + nh / 2) + ' C' + cx + ' ' + (mid + nh / 2) + ' ' + cx + ' ' + (mid + h / 2) + ' ' + x1 + ' ' + (mid + h / 2) + ' Z'}
-                    initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35, delay: 0.12 + i * 0.1, ease: 'easeOut' }} />
+                    initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.medium, delay: 0.12 + i * 0.1, ease: EASE }} />
                 )}
                 <m.rect className={'sk-flow-block is-' + Math.min(i, 3) + (s.ghost ? ' is-ghost' : '')} x={x} y={mid - h / 2} width={B} height={h} rx="2.5"
                   vectorEffect="non-scaling-stroke" initial={reduce ? false : { opacity: 0, scaleY: 0.4 }} animate={{ opacity: 1, scaleY: 1 }} transition={Object.assign({ delay: i * 0.1 }, GROW)} />
@@ -160,7 +161,7 @@ export function SplitFlow({ source, parts, label, format }) {
               <g key={b.p.id} className={'sk-split-g is-' + (b.p.tone || 'ok')}>
                 <m.path className="sk-split-rib" d={'M' + x1 + ' ' + b.ly + ' C' + cx + ' ' + b.ly + ' ' + cx + ' ' + b.ry + ' ' + x2 + ' ' + b.ry + ' L' + x2 + ' ' + (b.ry + b.h) +
                   ' C' + cx + ' ' + (b.ry + b.h) + ' ' + cx + ' ' + (b.ly + b.h) + ' ' + x1 + ' ' + (b.ly + b.h) + ' Z'}
-                  initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: 0.1 + i * 0.08, ease: 'easeOut' }} />
+                  initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.slow, delay: 0.1 + i * 0.08, ease: EASE }} />
                 <rect className="sk-split-end" x={W - BW} y={b.ry} width={BW} height={b.h} rx="2" />
                 <rect className="sk-split-start" x="0" y={b.ly} width={BW} height={b.h} />
               </g>

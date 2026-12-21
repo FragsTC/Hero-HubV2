@@ -2,7 +2,7 @@
    MaterialM tokens only. Two local aliases keep bubbles and hover layers readable in both themes: in dark mode
    surface-2 sits *below* the surface, so bubbles use the hover layer instead. Loaded after materialm.css; selectors
    start at #teamchat / #m-tc-list so they win over the older chat rules there. */
-#teamchat { --hc-bubble: var(--m-surface-2); --hc-hover: var(--m-surface-2); --hc-ease: var(--hq-ease, cubic-bezier(.2, .8, .2, 1)); }
+#teamchat { --hc-bubble: var(--m-surface-2); --hc-hover: var(--m-surface-2); --hc-ease: var(--hq-ease, cubic-bezier(.22, 1, .36, 1)); }
 html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-bubble: var(--m-hover); --hc-hover: rgba(255, 255, 255, .04); }
 .tc-more-menu { --hc-hover: var(--m-surface-2); }
 

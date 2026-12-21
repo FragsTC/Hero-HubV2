@@ -101,7 +101,7 @@ function Deductions({ D, onDeduct, busy }) {
           <m.span className="uf-caret" animate={{ rotate: hist ? 180 : 0 }} transition={SOFT}><Icon name="chevron-down" size={18} /></m.span>
         </button>
         <AnimatePresence initial={false}>
-          {hist && <m.div key="h" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.18 }}>
+          {hist && <m.div key="h" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15 }}>
             {done.length ? <ul className="uf-list">{done.map(o => <OrderRow key={o.id} o={o} kind="done" />)}</ul> : <p className="uf-mut">No deductions marked yet.</p>}
           </m.div>}
         </AnimatePresence>
@@ -304,7 +304,7 @@ export function AdminPanel({ tab, setTab, focusStaff, onFocused, itemSheet, setI
         <HaloToggleGroup id="uf-admin-tab" label="Uniform admin" value={tab} onChange={setTab} options={ADMIN_TABS.map(t => ({ id: t[0], label: t[1], n: counts[t[0]] || 0 }))} />
       </div>
       <AnimatePresence mode="wait" initial={false}>
-        <m.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>
+        <m.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15, ease: 'easeOut' }}>
           {body}
         </m.div>
       </AnimatePresence>

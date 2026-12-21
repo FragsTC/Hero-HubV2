@@ -14,7 +14,7 @@ import { MISS, PSTAT, SRC, T, VERDICT, errText, first, fmtDate, late, money, nam
 function Err({ text }) {
   return (
     <AnimatePresence initial={false}>
-      {text && <m.p key={text} className="rc-err" role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}><Icon name="alert-triangle" size={16} />{text}</m.p>}
+      {text && <m.p key={text} className="rc-err" role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}><Icon name="alert-triangle" size={16} />{text}</m.p>}
     </AnimatePresence>
   );
 }

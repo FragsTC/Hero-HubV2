@@ -30,7 +30,7 @@ function Snack({ item }) {
   const ic = item.kind === 'error' ? 'alert-triangle' : item.kind === 'info' ? 'info' : 'check-circle';
   return (
     <m.div layout className={'m3-snack is-' + item.kind} data-hq-snack={item.kind} onMouseEnter={hold} onMouseLeave={arm} onFocus={hold}
-      initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, transition: { duration: 0.16 } }} transition={SPRING}>
+      initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, transition: { duration: 0.15 } }} transition={SPRING}>
       <span className="m3-snack-ic" dangerouslySetInnerHTML={{ __html: icon(ic, 22) }} />
       <span className="m3-snack-t">{item.text}</span>
       {item.action && <button type="button" className="m3-snack-a" onClick={() => { item.api.dismiss(); if (item.onAction) call(item.onAction); }}>{item.action}</button>}

@@ -74,7 +74,7 @@ function AccountMenu({ a, st }) {
   const mail = String(st.email || '').split('@');
   return (
     <m.div ref={box} className="m-menu is-float" id="m-account-menu" role="menu" style={style} data-hq-account
-      initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.12 } }} transition={POP}>
+      initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.15 } }} transition={POP}>
       <div className="m-menu-title">User Profile</div>
       <div className="m-menu-head">
         <span className="m-avatar is-xl" id="m-menu-initials">{st.ini}</span>
@@ -132,7 +132,7 @@ export function TopBar() {
           <a className="m-crumb-root" href="#" onClick={e => { e.preventDefault(); if (T) T.goHome(); }}>Hero HQ</a>
           <span className="m-crumb-sep" aria-hidden="true">/</span>
           <AnimatePresence mode="popLayout" initial={false}>
-            <m.span key={crumb.id + ':' + crumb.label} className="rch-crumb" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.1 } }} transition={POP}>
+            <m.span key={crumb.id + ':' + crumb.label} className="rch-crumb" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.08 } }} transition={POP}>
               <span className="m-crumb-ic" id="m-crumb-ic" aria-hidden="true" dangerouslySetInnerHTML={{ __html: crumb.icon ? icon(crumb.icon, 20) : '' }} />
               <h1 className="m-crumb-title" id="m-crumb-title">{crumb.label}</h1>
             </m.span>
@@ -150,7 +150,7 @@ export function TopBar() {
             onClick={() => palette.open()} dangerouslySetInnerHTML={{ __html: icon('search', 22) }} />
           <button type="button" className="m-icon-btn" id="m-theme-btn" aria-label={st && st.dark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={e => window.hhToggleTheme(e)}>
             <AnimatePresence mode="wait" initial={false}>
-              <m.i key={st && st.dark ? 'sun' : 'moon'} style={{ display: 'grid' }} initial={{ opacity: 0, rotate: -40, scale: 0.7 }} animate={{ opacity: 1, rotate: 0, scale: 1 }} exit={{ opacity: 0, rotate: 40, scale: 0.7, transition: { duration: 0.1 } }} transition={POP}
+              <m.i key={st && st.dark ? 'sun' : 'moon'} style={{ display: 'grid' }} initial={{ opacity: 0, rotate: -40, scale: 0.7 }} animate={{ opacity: 1, rotate: 0, scale: 1 }} exit={{ opacity: 0, rotate: 40, scale: 0.7, transition: { duration: 0.08 } }} transition={POP}
                 dangerouslySetInnerHTML={{ __html: icon(st && st.dark ? 'sun' : 'moon', 22) }} />
             </AnimatePresence>
           </button>

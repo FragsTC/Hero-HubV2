@@ -103,9 +103,9 @@ function Panel() {
   return (
     <m.div className="m-cmdk" id="m-cmdk" data-hq-palette onKeyDown={key}
       onPointerDown={e => { if (e.target === e.currentTarget) { e.preventDefault(); palette.close(); } }}
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: 0.16 }}>
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ duration: 0.15 }}>
       <m.div className="m-cmdk-panel" role="dialog" aria-modal="true" aria-label="Search and commands" style={{ transformOrigin: '50% 0%' }}
-        initial={{ opacity: 0, scale: 0.97, y: -8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, y: -4, transition: { duration: 0.12 } }} transition={POP}>
+        initial={{ opacity: 0, scale: 0.97, y: -8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, y: -4, transition: { duration: 0.15 } }} transition={POP}>
         <div className="m-cmdk-head">
           <i style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: icon('search', 22) }} />
           <input ref={input} type="text" id="m-cmdk-input" className="m-cmdk-input" placeholder={phone ? 'Search…' : 'Type a command or search…'} autoComplete="off" autoCapitalize="off"

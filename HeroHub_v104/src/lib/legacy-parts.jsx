@@ -25,12 +25,12 @@ export function HqEmpty({ title, text, compact, card, inline, action, id }) {
   );
 }
 
-const EASE = [0.2, 0.8, 0.2, 1];
+const EASE = [0.22, 1, 0.36, 1];
 export function stillHero(html) {
   return String(html || '').replace(/<section class="pgh/, '<section class="pgh pgh-still pgx-still');
 }
 export const PageHero = React.forwardRef(function PageHero({ html, className, onClick }, ref) {
   if (!html) return null;
   return <m.div ref={ref} className={'r-hero' + (className ? ' ' + className : '')} onClick={onClick}
-    initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.34, ease: EASE }} dangerouslySetInnerHTML={{ __html: stillHero(html) }} />;
+    initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} dangerouslySetInnerHTML={{ __html: stillHero(html) }} />;
 });

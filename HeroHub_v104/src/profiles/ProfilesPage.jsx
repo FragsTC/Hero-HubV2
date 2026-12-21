@@ -116,14 +116,14 @@ function Person({ x, open, onToggle, admin, mgr, phone }) {
   const sub = [x.role || 'Team member', x.truck].filter(Boolean).join(', ');
   return (
     <m.li className={'rpf-row' + (open ? ' is-open' : '') + (x.inactive ? ' is-inactive' : '')} layout="position" transition={SPRING}
-      initial={false} exit={{ opacity: 0, x: 24, transition: { duration: 0.18 } }} data-rpf-row={x.id}>
+      initial={false} exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }} data-rpf-row={x.id}>
       <div className="rpf-top">
         <button type="button" className="rpf-main" onClick={onToggle} aria-expanded={open}>
           <Face x={x} tone={tag[1]} dot={st && st.key !== 'none' ? st.key : ''} />
           <span className="rpf-who"><b>{x.name || 'Unnamed'}{mine && <em> You</em>}</b><small>{sub}</small></span>
         </button>
         {!phone && <span className="rpf-mail">{x.email ? <><span className="rpf-mail-t" title={x.email}>{x.email}</span><button type="button" className="rpf-copy" onClick={copy} aria-label={'Copy ' + x.email}>
-          <AnimatePresence mode="wait" initial={false}><m.span key={copied ? 'y' : 'n'} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>{copied ? 'Copied' : 'Copy'}</m.span></AnimatePresence>
+          <AnimatePresence mode="wait" initial={false}><m.span key={copied ? 'y' : 'n'} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>{copied ? 'Copied' : 'Copy'}</m.span></AnimatePresence>
         </button></> : <span className="rpf-muted">No email</span>}</span>}
         {x.phone ? <a className="rpf-phone" href={'tel:' + String(x.phone).replace(/[^0-9+]/g, '')} aria-label={'Call ' + x.name}>{phone ? <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg> : x.phone}</a> : !phone && <span className="rpf-phone rpf-muted">No phone</span>}
         <span className={'rpf-tag is-' + tag[1]}>{tag[0]}</span>

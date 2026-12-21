@@ -62,7 +62,7 @@ function Panel({ s }) {
   const style = pos ? { top: pos.top, right: pos.right, '--np-top': pos.top + 'px', transformOrigin: '100% 0%' } : { visibility: 'hidden' };
   return (
     <m.div ref={box} id="hh-notify-panel" className="hh-notify-panel" role="dialog" aria-label="Notifications" style={style} data-hq-notify
-      initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.12 } }} transition={POP}>
+      initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.15 } }} transition={POP}>
       <div className="hh-np-head"><strong>Notifications</strong>
         {unread && <button type="button" className="hh-np-readall" onClick={e => { e.stopPropagation(); setShown({}); if (n) n.read(null); }}>Mark all read</button>}
       </div>
@@ -95,7 +95,7 @@ function Card({ mode }) {
   const ios = mode === 'ios';
   return (
     <m.div className="hh-notify-card" role="region" aria-label="Notifications" data-hq-notify-card
-      initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10, transition: { duration: 0.14 } }} transition={POP}>
+      initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10, transition: { duration: 0.15 } }} transition={POP}>
       <span className="hh-notify-card-ic" dangerouslySetInnerHTML={{ __html: icon('bell', 22) }} />
       <div className="hh-notify-card-text"><strong>{ios ? 'Get notifications on your iPhone' : 'Turn on notifications'}</strong>
         <span>{ios ? 'Add Hero HQ to your Home Screen to get notifications: tap Share, then “Add to Home Screen”, and open it from there.'

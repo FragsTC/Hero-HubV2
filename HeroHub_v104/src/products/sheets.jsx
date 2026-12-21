@@ -13,7 +13,7 @@ import { F, P, REASONS, num, pluralName } from './data.js';
 function Err({ text }) {
   return (
     <AnimatePresence initial={false}>
-      {text && <m.p key={text} className="rc-err" role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}><Icon name="alert-triangle" size={16} />{text}</m.p>}
+      {text && <m.p key={text} className="rc-err" role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}><Icon name="alert-triangle" size={16} />{text}</m.p>}
     </AnimatePresence>
   );
 }
@@ -76,7 +76,7 @@ export function AdjustSheet({ row, onClose }) {
           <Radios id="pr-rs-l" label="Why" list={REASONS} value={reason} onPick={x => { setErr(''); setReason(x); }} />
           <AnimatePresence initial={false}>
             {reason === 'Other' && (
-              <m.label key="note" className="m3-field" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
+              <m.label key="note" className="m3-field" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
                 <span>What happened</span><input id="pr-adj-note" maxLength={120} placeholder="A few words for the history" value={note} onChange={e => { setErr(''); setNote(e.target.value); }} />
               </m.label>
             )}
@@ -173,7 +173,7 @@ export function TopupSheet({ open, onClose }) {
           }} />
           <div className="pr-lab">Moves from the shop</div>
           <AnimatePresence mode="wait" initial={false}>
-            <m.div key={pick} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.16 }}>
+            <m.div key={pick} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15 }}>
               {!list.length ? <p className="pr-hint">{pick} already carries everything it should.</p> : (
                 <ul className="pr-top-l">{list.map(x => { const have = f.qty(x.p.id, 'shop'); return <li key={x.p.id}><b>{x.n}</b><span>{pluralName(x.p.name, x.n)}{have < x.n ? <> <em>shop has {have}</em></> : null}</span></li>; })}</ul>
               )}

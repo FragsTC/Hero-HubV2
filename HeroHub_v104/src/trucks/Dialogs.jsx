@@ -14,7 +14,7 @@ import { useDialog, closeDialog, openDialog } from './dialogs.js';
 import { Thumb, repairTone } from './Repairs.jsx';
 import { Files } from './Maint.jsx';
 
-const FADE = { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.12 } }, transition: SPRING };
+const FADE = { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.15 } }, transition: SPRING };
 // A sheet keeps drawing while it slides away, so it holds on to the last thing it showed.
 function useKeep(v) { const r = useRef(v); if (v) r.current = v; return r.current; }
 function say(e) { return e && e.plain ? e.message : 'Couldn’t save: ' + errText(e); }
@@ -366,7 +366,7 @@ function Fleet({ d, insp, snack, onDone }) {
       <ul className="rk-fl-ed">
         <AnimatePresence initial={false}>
           {draft.map(t => (
-            <m.li key={t._k} layout="position" className={t.active === false ? 'is-off' : ''} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.14 } }} transition={SPRING}>
+            <m.li key={t._k} layout="position" className={t.active === false ? 'is-off' : ''} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }} transition={SPRING}>
               <span className="rk-fl-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: F().truckArt(t.name, t.kind, 52) }} />
               <div className="rk-fields">
                 <Field label="Name"><input value={t.name || ''} maxLength={40} onChange={e => put(t._k, { name: e.target.value })} data-rk-fl="name" /></Field>
@@ -414,7 +414,7 @@ function Checklist({ d, snack, onDone }) {
       <ul className="rk-cl-ed">
         <AnimatePresence initial={false}>
           {draft.map((c, i) => (
-            <m.li key={c._k} layout="position" className={c.grounding ? 'is-must' : ''} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.14 } }} transition={SPRING}>
+            <m.li key={c._k} layout="position" className={c.grounding ? 'is-must' : ''} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }} transition={SPRING}>
               <span className="rk-cl-move">
                 <button type="button" className="rk-icon" onClick={() => move(i, -1)} disabled={!i} aria-label={'Move ' + c.label + ' up'}><Icon name="chevron-down" size={15} className="rk-flip" /></button>
                 <button type="button" className="rk-icon" onClick={() => move(i, 1)} disabled={i === draft.length - 1} aria-label={'Move ' + c.label + ' down'}><Icon name="chevron-down" size={15} /></button>

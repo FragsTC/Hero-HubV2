@@ -49,7 +49,7 @@ export function Repairs({ list, truck, mgr, onAll }) {
               const title = r.label ? checkName(r.label) : r.note || 'Note on inspection';
               const st = R().stepName(r);
               return (
-                <m.div key={r.id} role="listitem" layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.16 } }} transition={SPRING}>
+                <m.div key={r.id} role="listitem" layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }} transition={SPRING}>
                   <button type="button" className="rk-rrow" data-rk-repair={r.id} onClick={() => open(r.id)}
                     aria-label={[title, r.truck, r.must ? 'must pass' : '', st, r.ownerName ? 'owner ' + r.ownerName : 'no owner', age(r.reportedAt)].filter(Boolean).join(', ')}>
                     <Thumb file={file} icon={r.must ? 'alert-triangle' : 'tool'} />

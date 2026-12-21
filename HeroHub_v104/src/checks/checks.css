@@ -12,7 +12,7 @@ html:not(.hq-rchecks) #hq-checks-root { display: none; }
 .rc-danger { color: var(--m-on-tint-error, var(--rh-bad)) !important; }
 
 /* ---------- layout: list card + drawer card ---------- */
-.rc-shell { display: block; transition: padding-right .28s cubic-bezier(.2, .8, .2, 1); }
+.rc-shell { display: block; transition: padding-right .28s cubic-bezier(.22, 1, .36, 1); }
 /* The list sits straight on the page, no card. */
 .rc .rc-list { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; container: rclist / inline-size; }
 /* The drawer is a real drawer: pinned to the right edge of the screen, full height, sliding in from off-screen.
@@ -222,3 +222,14 @@ html.rc-sheet-open { overflow: hidden; }
 .rc-person { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; border-top: 1px solid var(--rh-line); font-size: 15px; cursor: pointer; }
 .rc-people li:first-child .rc-person { border-top: 0; }
 .rc-person input { width: 20px; height: 20px; accent-color: var(--m-primary); }
+
+/* Motion kit (src/lib/motion-kit.jsx). */
+.mk-swap { position: relative; display: inline-block; }
+.mk-swap-in { display: inline-block; white-space: nowrap; }
+.rc-shell { transition: padding-right .25s cubic-bezier(.22, 1, .36, 1); }
+.rc-shell.has-drawer { transition-duration: .4s; }
+.rc-chev { transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
+.rc-tab { position: relative; }
+.rc-tab.is-on { box-shadow: none; }
+.rc-tab-ink { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--m-primary); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .rc-shell, .rc-chev { transition: none; } }

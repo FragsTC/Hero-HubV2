@@ -156,7 +156,7 @@ export function RevenueWidget({
 
           <div className="rev-hero-row">
             <m.div key={timeframe + '-' + mode + '-' + headline} className="rev-hero-amount tabular-nums" data-rev-headline
-              initial={reduce ? false : { opacity: 0.6, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.2, ease: [0.23, 1, 0.32, 1] }}>
+              initial={reduce ? false : { opacity: 0.6, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.25, ease: [0.23, 1, 0.32, 1] }}>
               {formatCurrency(headline)}
             </m.div>
             {data.paceLabel && (
@@ -214,7 +214,7 @@ export function RevenueWidget({
                     <span className="rev-kpi-label">{k.label}</span>
                     <span className="rev-kpi-value tabular-nums">{k.value}</span>
                     {active && k.note && (
-                      <m.span className="rev-kpi-note" initial={reduce ? false : { opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.18 }}>{k.note}</m.span>
+                      <m.span className="rev-kpi-note" initial={reduce ? false : { opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.15 }}>{k.note}</m.span>
                     )}
                   </m.button>
                 );

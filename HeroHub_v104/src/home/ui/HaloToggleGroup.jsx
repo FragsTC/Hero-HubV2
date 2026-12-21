@@ -8,8 +8,9 @@
 // of slide when the person asks for less motion. `id` must be unique on the page: it names the shared thumb.
 import React, { useRef } from 'react';
 import * as m from 'motion/react-m';
+import { KIT } from '../../lib/motion-kit.jsx';
 
-const THUMB = { type: 'spring', stiffness: 520, damping: 38, mass: 0.7 };
+const THUMB = KIT.move;
 
 export function HaloToggleGroup({ id, options, value, onChange, label }) {
   const box = useRef(null);

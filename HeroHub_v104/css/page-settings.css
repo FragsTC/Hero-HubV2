@@ -94,8 +94,8 @@
 .stg-tv-t b { font-size: 22px; font-weight: 300; color: #fff; font-feature-settings: 'tnum' 1; white-space: nowrap; }
 .stg-tv-t small { font-size: 13px; font-weight: 500; color: #9AACBF; }
 .stg-tv-bar { position: relative; height: 12px; margin: 22px 11px 30px; border-radius: 6px; background: rgba(255,255,255,.08); }
-.stg-tv-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: linear-gradient(90deg, var(--hq-blue, #0074BA), #3BA3E6 55%, #E3B65B); transition: width .3s cubic-bezier(.2,.8,.2,1); }
-.stg-mk { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #1A2A44; border: 1.5px solid rgba(255,255,255,.25); box-sizing: border-box; transition: left .3s cubic-bezier(.2,.8,.2,1); }
+.stg-tv-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: linear-gradient(90deg, var(--hq-blue, #0074BA), #3BA3E6 55%, #E3B65B); transition: width .3s cubic-bezier(.22, 1, .36, 1); }
+.stg-mk { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #1A2A44; border: 1.5px solid rgba(255,255,255,.25); box-sizing: border-box; transition: left .3s cubic-bezier(.22, 1, .36, 1); }
 .stg-mk.on { background: radial-gradient(circle at 35% 30%, #F1D08E, #E3B65B 55%, #8a6420); border-color: #F1D08E; }
 .stg-mk em { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); max-width: 110px; overflow: hidden; text-overflow: ellipsis; font-style: normal; font-size: 13px; font-weight: 600; color: #C9D4E0; white-space: nowrap; }
 .stg-mk.is-l em { left: -4px; transform: none; }

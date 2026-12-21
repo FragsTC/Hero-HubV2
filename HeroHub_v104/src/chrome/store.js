@@ -1,5 +1,6 @@
 // Small helpers the chrome parts share.
 import { useSyncExternalStore, useMemo } from 'react';
+import { KIT } from '../lib/motion-kit.jsx';
 
 // The legacy files say "something changed" with these events; the chrome reads their data again when one fires.
 const EVENTS = ['hq:chrome', 'hq:nav', 'hh-notify-change', 'hh-theme-change', 'hq:auth-changed', 'hq:signed-in'];
@@ -27,8 +28,8 @@ export function useStore(store) { return useSyncExternalStore(store.subscribe, s
 
 export function icon(name, size) { return typeof window.hhIcon === 'function' ? window.hhIcon(name, size || 22) : ''; }
 export function call(fn) { try { return fn(); } catch (e) { if (window.console) console.error(e); return undefined; } }
-export const SPRING = { type: 'spring', stiffness: 460, damping: 36, mass: 0.8 };
-export const POP = { type: 'spring', stiffness: 520, damping: 34, mass: 0.7 };
+export const SPRING = KIT.move;
+export const POP = KIT.move;
 // Focus without scrolling the page (old Safari ignores the option).
 export function focus(el) { if (el && el.focus) try { el.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
 // Takes over a window.* function now and again once the page has loaded (a legacy file that runs after the shell

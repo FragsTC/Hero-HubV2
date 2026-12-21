@@ -1,5 +1,5 @@
 /* Residential Quote (js/page-quote.js): Customer, Services, Review & send. MaterialM tokens only, so dark mode follows. */
-#pricing { --rq-ease: var(--hq-ease, cubic-bezier(.2, .8, .2, 1)); font-variant-numeric: tabular-nums; }
+#pricing { --rq-ease: var(--hq-ease, cubic-bezier(.22, 1, .36, 1)); font-variant-numeric: tabular-nums; }
 #pricing .tool-topbar.rq-topbar { flex-wrap: wrap; row-gap: 12px; }
 #pricing .rq-topbar .tool-topbar-name { flex: 1 1 auto; }
 

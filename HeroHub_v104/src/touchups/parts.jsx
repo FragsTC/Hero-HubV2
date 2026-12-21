@@ -45,7 +45,7 @@ export function Section({ id, title, count, tone, sub, tools, folded, onFold, ch
       </div>
       <AnimatePresence initial={false}>
         {!folded && (
-          <m.div key="b" className="rtu-sec-body" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>
+          <m.div key="b" className="rtu-sec-body" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15, ease: 'easeOut' }}>
             {children}
           </m.div>
         )}
@@ -96,7 +96,7 @@ export function DateField({ id, label, value, onChange, min, max, placeholder, o
       </button>
       <AnimatePresence initial={false}>
         {open && (
-          <m.div key="cal" className="rtu-calbox" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.16, ease: 'easeOut' }}>
+          <m.div key="cal" className="rtu-calbox" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15, ease: 'easeOut' }}>
             <Month value={value} min={min} max={max} onPick={k => {
               if (min && k < min) { if (onBad) onBad('Pick today or a later day.'); return; }
               if (max && k > max) { if (onBad) onBad('The job can’t be in the future.'); return; }
@@ -133,7 +133,7 @@ function Month({ value, min, max, onPick }) {
       </div>
       <div className="rtu-cal-wd" aria-hidden="true">{WD.map(w => <span key={w}>{w}</span>)}</div>
       <AnimatePresence initial={false} mode="popLayout">
-        <m.div key={ym} className="rtu-cal-g" initial={{ opacity: 0, x: dir * 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -16, transition: { duration: 0.1 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>
+        <m.div key={ym} className="rtu-cal-g" initial={{ opacity: 0, x: dir * 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -16, transition: { duration: 0.08 } }} transition={{ duration: 0.15, ease: 'easeOut' }}>
           {cells.map((k, i) => k ? (
             <button key={k} type="button" className={'rtu-day' + (k === value ? ' is-on' : '') + (k === t ? ' is-today' : '')} disabled={(min && k < min) || (max && k > max)}
               aria-pressed={k === value} aria-label={fmtLong(k)} data-rtu-day={k} onClick={() => onPick(k)}>{Number(k.slice(8))}</button>

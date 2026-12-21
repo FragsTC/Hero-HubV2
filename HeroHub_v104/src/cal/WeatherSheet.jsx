@@ -6,10 +6,11 @@ import * as m from 'motion/react-m';
 import { Icon, Pills, Reveal } from '../home/ui/index.jsx';
 import { Sheet } from '../checks/Sheet.jsx';
 import { closeWeather, toast } from './sheets.js';
+import { KIT } from '../lib/motion-kit.jsx';
 
 const W = () => window.hqWeatherData;
 const SCOPES = [{ id: 'full', label: 'Whole day' }, { id: 'half', label: 'Rest of day' }, { id: 'delay', label: 'Delayed start' }];
-const CHIP = { type: 'spring', stiffness: 520, damping: 34, mass: 0.6 };
+const CHIP = KIT.move;
 
 export function WeatherSheet({ state }) {
   const [f, setF] = useState(null);

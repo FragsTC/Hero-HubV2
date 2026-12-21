@@ -21,9 +21,9 @@ export function Confirm({ ask, onCancel, onOk }) {
     <AnimatePresence>
       {ask && (
         <div className="rh myr-ask" key="ask" data-no-tc>
-          <m.div className="myr-ask-scrim" onClick={onCancel} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} />
+          <m.div className="myr-ask-scrim" onClick={onCancel} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} />
           <m.section className="myr-ask-box" role="alertdialog" aria-modal="true" aria-labelledby="myr-ask-t" aria-describedby="myr-ask-msg"
-            initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, y: 8, transition: { duration: 0.12 } }} transition={SPRING}>
+            initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, y: 8, transition: { duration: 0.15 } }} transition={SPRING}>
             <h2 id="myr-ask-t">Check this first</h2>
             <p id="myr-ask-msg" className="myr-ask-msg">{ask.msg}</p>
             <footer>

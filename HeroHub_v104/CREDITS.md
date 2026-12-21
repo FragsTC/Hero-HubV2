@@ -11,6 +11,8 @@
 - **Holiday Rush card font:** Lilita One by Juan Montoreano, SIL Open Font License 1.1 (latin subset from
   @fontsource/lilita-one 5.3.1), bundled with the card in `src/home/holiday/`. Used only on that temporary card.
 
+- **Motion timings:** after the motion tokens of [Transitions.dev](https://transitions.dev) by Jakub Antalik, free for
+  personal and commercial use under the Transitions.dev License. Rebuilt with motion/react in `src/lib/motion-kit.jsx`; none of its code is bundled.
 - **Stat kit ideas:** the stat cards, progress rings and flow charts in `src/lib/stat-kit.jsx` take their ideas from
   BoardUI (free components MIT; its funnel and weather cards are paid and were not used) and Evil Charts (MIT). No code
   from either is in the app: both are Tailwind and shadcn, and these parts are written in the house kit.

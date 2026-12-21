@@ -230,7 +230,7 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
                     <m.path className="pf-wire" d={p.d} initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }}
                       transition={{ pathLength: { duration: 0.42, ease: 'easeInOut', delay: at }, opacity: { duration: 0.01, delay: at } }} />
                     <m.path className="pf-dash" d={p.d} markerEnd="url(#pf-arrow)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25, delay: at }} />
-                    <m.circle className="pf-dot" cx={p.from[0]} cy={p.from[1]} r="3" initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2, delay: Math.max(0, at - 0.06) }} />
+                    <m.circle className="pf-dot" cx={p.from[0]} cy={p.from[1]} r="3" initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.25, delay: Math.max(0, at - 0.06) }} />
                   </g>
                 );
               })}

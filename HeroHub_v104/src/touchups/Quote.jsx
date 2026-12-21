@@ -48,7 +48,7 @@ export function Quote() {
             <span className="rtq-q" id="rtq-full-l">Is the tech’s day full?</span>
             <Seg id="rtq-full" label="Is the tech’s day full?" value={v.full ? 'full' : 'part'} onChange={x => set('full')(x === 'full')} options={[['full', 'Full day'], ['part', 'Partial day']]} />
             <AnimatePresence initial={false}>
-              {!v.full && <m.div key="rev" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18 }}>
+              {!v.full && <m.div key="rev" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15 }}>
                 <Slider id="rtq-rev" label="Revenue an hour displaced" min={100} max={350} step={10} value={v.rev} onChange={set('rev')} show={x => '$' + x + '/hr'} />
               </m.div>}
             </AnimatePresence>
@@ -69,7 +69,7 @@ export function Quote() {
           <div className="rtq-rec">
             <h3>Recommendation</h3>
             <AnimatePresence initial={false} mode="popLayout">
-              <m.p key={q.rec[0]} className={'rtq-recp is-' + q.rec[0]} data-rtq-rec={q.rec[0]} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={SPRING}>
+              <m.p key={q.rec[0]} className={'rtq-recp is-' + q.rec[0]} data-rtq-rec={q.rec[0]} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={SPRING}>
                 <Icon name={q.rec[0] === 'ok' ? 'check-circle' : 'alert-triangle'} size={18} /><span>{q.rec[1]}</span>
               </m.p>
             </AnimatePresence>

@@ -15,8 +15,9 @@ import { useMedia } from '../checks/useMedia.js';
 import { PageHero, esc } from '../lib/PageHero.jsx';
 import { Err, Field } from '../lib/SheetParts.jsx';
 import { H, HOUSES, OFF, P, SIZES, SIZE_LABEL, TIERS, fmt, useVersion } from './data.js';
+import { KIT } from '../lib/motion-kit.jsx';
 
-const SLIDE = { type: 'spring', stiffness: 520, damping: 40, mass: 0.7 };
+const SLIDE = KIT.move;
 
 // A price that counts to its new value. It writes straight to the DOM; reduced motion shows the new value at once.
 function Count({ value, f = fmt }) {

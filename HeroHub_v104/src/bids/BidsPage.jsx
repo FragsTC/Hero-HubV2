@@ -14,7 +14,7 @@ import { bridge } from './bridge.js';
 import { BidSheet, FormSheet } from './sheets.jsx';
 import { B, TABS, TONE, api, counts, daysTo, dueText, errText, fmtDate, label, listFor, money, nextDue, plural, snapshot, sub, useVersion, pastDue } from './data.js';
 
-const rowIn = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.12 } }, transition: SOFT };
+const rowIn = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.15 } }, transition: SOFT };
 
 function Tag({ tone, children }) {
   return <span className={'rbq-st' + (tone ? ' is-' + tone : '')}><i aria-hidden="true" />{children}</span>;
@@ -126,7 +126,7 @@ export function BidsPage({ open }) {
         </p>
       </>}
       <AnimatePresence mode="wait" initial={false}>
-        <m.div key={ready ? filter : 'wait'} className="rbq-body" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>
+        <m.div key={ready ? filter : 'wait'} className="rbq-body" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15, ease: 'easeOut' }}>
           {body}
         </m.div>
       </AnimatePresence>

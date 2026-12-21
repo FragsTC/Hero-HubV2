@@ -9,7 +9,7 @@ import { Val } from './FieldEditor.jsx';
 import { BD, useVersion } from './store.js';
 
 const ST = () => window.hqBoards.state;
-const rowExit = { opacity: 0, x: 24, transition: { duration: 0.18 } };
+const rowExit = { opacity: 0, x: 24, transition: { duration: 0.15 } };
 
 function Tick({ it, cols }) {
   const d = BD(), dl = d.doneLabel(), done = d.isDoneVal(cols, it);
@@ -65,7 +65,7 @@ function Section({ g, cols, open }) {
         <Icon name="chevron-down" size={16} className={shut ? 'rb-shut' : ''} />
       </button>
       <AnimatePresence initial={false}>{shut ? null : (
-        <m.div key="b" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }} transition={SPRING}>
+        <m.div key="b" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }} transition={SPRING}>
           {its.length ? <ul className="rb-blist"><AnimatePresence initial={false}>{its.map(it => <ItemRow key={it.id} it={it} cols={cols} open={open} />)}</AnimatePresence></ul>
             : <p className="rb-muted rb-bempty">Nothing here.</p>}
           {d.canAddTo(g) ? <AddRow g={g} /> : null}
@@ -119,7 +119,7 @@ export function BoardView({ act }) {
         {owner ? <button type="button" className="rh-btn is-ghost" data-rb-settings onClick={() => act.settings()}><Icon name="settings" size={16} /><span>Board settings</span></button> : null}
         {mgrs.length ? <span className="rb-menuwrap">
           <button type="button" className="rh-btn is-ghost" data-rb-addto aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(!menu)}><Icon name="send" size={16} /><span>Add to…</span></button>
-          <AnimatePresence>{menu ? <m.ul className="rb-menu" role="menu" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.14 }}>
+          <AnimatePresence>{menu ? <m.ul className="rb-menu" role="menu" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }}>
             {mgrs.map(s => <li key={s.user_id} role="none"><button type="button" role="menuitem" data-rb-sendto={s.user_id} onClick={() => { setMenu(false); window.hqBoards.sendTo(s.user_id); }}>{s.display_name}</button></li>)}
           </m.ul> : null}</AnimatePresence></span> : null}
       </div>
