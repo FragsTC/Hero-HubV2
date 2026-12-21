@@ -1,5 +1,5 @@
 // Under the card on a computer: the person's locker. Their real details, shown as the things they are: the shirt and
-// jacket hang on the rail with the size printed on them, the birthday is a wall calendar, time on the crew is a ring
+// jacket hang on the rail with the size on a tag at the collar, the birthday is a wall calendar, time on the crew is a ring
 // filling toward the next anniversary, shout outs are notes taped to the back wall, and the numbers to call sit on the
 // shelf at the bottom. Nothing here is made up: a thing we don't know says so.
 //
@@ -81,23 +81,34 @@ function Hang({ still, delay, label, children }) {
   const c = useAnimationControls();
   useEffect(() => { if (!still) c.start({ ...SWING, transition: { ...SWING.transition, delay } }); }, []);
   return (
-    <m.div className="lk-hang" animate={c} style={{ originX: 0.5, originY: 0.03 }} onPointerEnter={() => { if (!still) c.start(SWING); }} role="img" aria-label={label}>
-      <svg viewBox="0 0 160 184" aria-hidden="true">
-        <path className="lk-wire" d="M80 26v-6c0-3 6-4 6-9a6 6 0 0 0-12 0M80 26 34 48M80 26l46 22" />
-        {children}
+    <m.div className="lk-hang" animate={c} style={{ originX: 0.5, originY: 0.075 }} onPointerEnter={() => { if (!still) c.start(SWING); }} role="img" aria-label={label}>
+      <svg viewBox="0 0 160 198" aria-hidden="true">
+        {/* The pole (.lk-rail::before) runs from y 14 to y 23. The hook comes up in front of it, rests on top, and goes down
+            behind: the hidden stretch is simply not drawn, and its tip shows again underneath. */}
+        <path className="lk-wire is-back" d="M71.3 24.5 A9 9 0 0 0 74.5 28.7" />
+        <path className="lk-wire" d="M80 40V37C80 31 89 29 89 21.5A9 9 0 0 0 75 14M80 40 34 62M80 40l46 22" />
+        <g transform="translate(0 14)">{children}</g>
       </svg>
     </m.div>
   );
 }
-const Size = ({ v, x, y, big }) => <text x={x} y={y} textAnchor="middle" className="lk-size" fontSize={v.length > 3 ? big * 0.5 : v.length > 2 ? big * 0.72 : big}>{v}</text>;
+// The size, on a white tag tied at the collar: the same tag in the same place on both, clear of the zip and the logo.
+const Size = ({ v, y }) => (
+  <g>
+    <path className="lk-string" d={'M80 ' + y + 'V84'} />
+    <path className="lk-tag" d="M68 80H92L104 91V121a4 4 0 0 1-4 4H60a4 4 0 0 1-4-4V91Z" />
+    <circle className="lk-hole" cx="80" cy="87" r="2.6" />
+    <text x="80" y={v.length > 3 ? 112 : 116} textAnchor="middle" className="lk-size" fontSize={v.length > 3 ? 15 : v.length > 2 ? 21 : 27}>{v}</text>
+  </g>
+);
 function Shirt({ size, ...p }) {
   return (
     <Hang {...p} label={size ? 'Shirt size ' + size : 'Shirt size not added'}>
       <path className="lk-tee" d="M56 38Q80 56 104 38L130 50 152 88 128 100 120 86V172Q80 179 40 172V86L32 100 8 88 30 50Z" />
       <path className="lk-shade" d="M120 86V172Q108 174.5 98 175.5 112 140 106 92ZM40 86V172L50 173.5Q44 130 50 96Z" />
       <path className="lk-seam" d="M56 38Q80 64 104 38M30 50 40 86M130 50 120 86" />
-      <image href="assets/hero-hq-mark-white.svg" x="90" y="66" width="22" height="14" />
-      <Size v={size || '?'} x={80} y={130} big={42} />
+      <image href="assets/hero-hq-mark-white.svg" x="97" y="60" width="20" height="12" />
+      <Size v={size || '?'} y={52} />
     </Hang>
   );
 }
@@ -109,8 +120,8 @@ function Jacket({ size, ...p }) {
       <path className="lk-collar" d="M58 36 66 30H94L102 36 80 60Z" />
       <path className="lk-seam" d="M41 164H119M30 49 41 98M130 49 119 98M50 132l12 18M110 132l-12 18" />
       <path className="lk-zip" d="M80 60V174" />
-      <image href="assets/hero-hq-mark-white.svg" x="50" y="72" width="22" height="14" />
-      <Size v={size || '?'} x={99} y={112} big={23} />
+      <image href="assets/hero-hq-mark-white.svg" x="97" y="62" width="20" height="12" />
+      <Size v={size || '?'} y={58} />
     </Hang>
   );
 }
@@ -155,7 +166,7 @@ function Notes({ shouts, first, mine, still }) {
   );
 }
 
-export function Locker({ x, status, mine, onEdit }) {
+export function Locker({ x, mine, onEdit }) {
   const still = useReducedMotion(), shouts = useShouts(x), bal = useBalance(x), now = new Date();
   const first = String(x.name || '').trim().split(/\s+/)[0] || 'Them';
   const own = first + (/s$/i.test(first) ? '’' : '’s');
@@ -210,7 +221,6 @@ export function Locker({ x, status, mine, onEdit }) {
             {x.emergencyPhone ? <a className="lk-big" href={'tel:' + etel}>{x.emergencyPhone}</a> : null}
             {x.emergencyEmail ? <a href={'mailto:' + x.emergencyEmail}>{x.emergencyEmail}</a> : null}</p>
         </div>}
-        {status && <p className="lk-sign"><i className={'is-' + status.key} />{status.key === 'none' ? 'No login' : status.label}{status.sub ? ' ' + status.sub : ''}</p>}
       </footer>
       {x.notes && <p className="lk-memo"><b>Notes</b> {x.notes}</p>}
     </section>

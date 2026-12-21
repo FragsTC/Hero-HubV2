@@ -96,6 +96,7 @@ const CASES = {
     const sizes = await p.$$eval(L + ' .lk-size', e => e.map(t => t.textContent));
     check(sizes.join() === [x.shirtSize, x.jacketSize].join(), 'sizes ' + sizes + ' want ' + x.shirtSize + ',' + x.jacketSize);
     check(txt.includes(x.phone) && txt.includes(x.email) && txt.includes(x.emergencyName) && txt.includes(x.emergencyPhone), 'a number is missing: ' + txt);
+    check(!/Active|Hasn.t signed in|No login/.test(txt), 'sign-in line is back');
     check(await p.locator(L + ' .lk-cal b').innerText() === String(+x.birthday.slice(8, 10)), 'calendar day');
     const bal = await p.evaluate(q => window.hqUniformBalanceOf(q), x);
     check(txt.includes('$' + bal.remaining) && txt.includes('left of $' + bal.allotment), 'uniform money: ' + txt);
@@ -108,7 +109,7 @@ const CASES = {
     await p.locator(L).screenshot({ path: path.join(__dirname, 'shots', 'locker.png') });
     for (const w of [1280, 1024]) {
       await p.setViewportSize({ width: w, height: 1000 }); await p.waitForTimeout(500);
-      const out = await p.$eval(L, e => { const r = e.getBoundingClientRect(); return [...e.querySelectorAll('.lk-btn,.lk-rail,.lk-note,.lk-day,.lk-money,.lk-reach,.lk-aid,.lk-sign')].filter(k => { const q = k.getBoundingClientRect(); return q.right > r.right + 1 || q.left < r.left - 1; }).map(k => k.className); });
+      const out = await p.$eval(L, e => { const r = e.getBoundingClientRect(); return [...e.querySelectorAll('.lk-btn,.lk-rail,.lk-note,.lk-day,.lk-money,.lk-reach,.lk-aid')].filter(k => { const q = k.getBoundingClientRect(); return q.right > r.right + 1 || q.left < r.left - 1; }).map(k => k.className); });
       check(!out.length, w + ' spills: ' + out); await p.locator(L).screenshot({ path: path.join(__dirname, 'shots', 'locker-' + w + '.png') });
     }
     await d.close(); check(!d.errors.length, d.errors.join(' | '));
