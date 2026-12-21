@@ -16,6 +16,7 @@ import { WeekPulse } from './widgets/WeekPulse.jsx';
 import { Pipeline } from './widgets/Pipeline.jsx';
 import { QuickLaunch } from './widgets/QuickLaunch.jsx';
 import { HolidayRush } from './widgets/HolidayRush.jsx';
+import { Scorecard } from './widgets/Scorecard.jsx';
 import { useResource } from './data/resource.js';
 import { HOLIDAY_END, boardPriority, checksOut, weekJobs } from './data/loaders.js';
 import { firstName, greeting, ymd } from './util.js';
@@ -91,6 +92,7 @@ export function Home() {
                 {isManager && ymd() <= HOLIDAY_END && <HolidayRush area="holiday" />}
                 {pulse && <WeekPulse area="pulse" />}
                 {isManager && pulse && <Weather area="weather" />}
+                {isManager && <Scorecard area="score" jobsToo={pulse} />}
                 {!isManager && <MyDay area="myday" />}
                 <NeedsYou area="needs" />
                 {!isManager && <QuickLaunch area="launch" />}

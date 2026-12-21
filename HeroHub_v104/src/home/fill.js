@@ -34,7 +34,9 @@ export function useFill(grid) {
       const cs = getComputedStyle(grid);
       const cols = num(cs, '--rh-cols'), span = { s: num(cs, '--rh-s'), m: num(cs, '--rh-m'), l: num(cs, '--rh-l') };
       const wide = cols > 0 && !(cols === 12 && span.s === 4);   // phones, tablets and laptops keep their plain grid
-      const fill = wide ? plan(cards.map(c => c.getAttribute('data-rh-size')), cols, span) : [];
+      // A card marked rh-full (the Scorecard: one short strip of stats) takes the whole row at Large instead of sharing it.
+      span.full = cols;
+      const fill = wide ? plan(cards.map(c => (c.classList.contains('rh-full') && c.getAttribute('data-rh-size') === 'l' ? 'full' : c.getAttribute('data-rh-size'))), cols, span) : [];
       cards.forEach((c, i) => {
         const v = fill[i] ? String(fill[i]) : '';
         if ((c.style.getPropertyValue('--rh-fill') || '') !== v) { if (v) c.style.setProperty('--rh-fill', v); else c.style.removeProperty('--rh-fill'); }

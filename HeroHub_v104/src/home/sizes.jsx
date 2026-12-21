@@ -8,10 +8,10 @@ export const SIZES = ['s', 'm', 'l'];
 export const SIZE_NAME = { s: 'Small', m: 'Medium', l: 'Large' };
 // What each card is when nobody has chosen. Rows of the 12-column grid come out full: 8 + 4.
 const DEFAULTS = {
-  manager: { holiday: 'l', pulse: 'm', weather: 's', needs: 'm', ups: 's', pipe: 'm', launch: 's', sched: 'l', jobs: 'l', checks: 'l' },
+  manager: { holiday: 'l', pulse: 'm', weather: 's', score: 'l', needs: 'm', ups: 's', pipe: 'm', launch: 's', sched: 'l', jobs: 'l', checks: 'l' },
   // Checks is a list beside an inspector, so it gets a full row by default.
   // A manager without Jobs access has no Week Pulse card: Upsells sits beside the calendar instead.
-  'manager-lite': { holiday: 'l', needs: 'm', weather: 's', ups: 's', pipe: 'm', launch: 's', sched: 'l', jobs: 'l', checks: 'l' },
+  'manager-lite': { holiday: 'l', score: 'l', needs: 'm', weather: 's', ups: 's', pipe: 'm', launch: 's', sched: 'l', jobs: 'l', checks: 'l' },
   tech: { myday: 'm', needs: 's', launch: 'l', sched: 'm', jobs: 'm', weather: 's', ups: 'm', checks: 's' }
 };
 const Ctx = createContext({ size: () => 'm', setSize: () => {}, edit: false, setEdit: () => {}, reset: () => {}, changed: false });

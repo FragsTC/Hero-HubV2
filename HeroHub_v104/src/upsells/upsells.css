@@ -60,23 +60,23 @@ body:has(#upsells.active #hq-up-root [data-ru-page]) .up-log-top, body:has(#hq-u
 .ru-cell + .ru-cell { border-top: 1px solid var(--ru-line); }
 .ru-pad { padding: 20px 24px; }
 /* Phones: what needs doing first. */
-.ru-sum { order: 1; } .ru-all { order: 2; } .ru-sell { order: 3; } .ru-pay { order: 4; }
+.ru-sum { order: 1; } .ru-all { order: 2; } .ru-flow { order: 3; } .ru-sell { order: 4; } .ru-pay { order: 5; }
 .ru-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px; }
 .ru-head h2 { font-size: 14px; font-weight: 700; letter-spacing: -.005em; }
 .ru-head-t { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .ru-head.is-band { padding: 14px 24px; border-bottom: 1px solid var(--ru-line); }
 
 @media (min-width: 768px) {
-  .ru-deck { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-areas: "sum sell" "all all" "pay pay"; }
-  .ru-sum { grid-area: sum; } .ru-sell { grid-area: sell; } .ru-all { grid-area: all; } .ru-pay { grid-area: pay; }
+  .ru-deck { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-areas: "sum sell" "flow flow" "all all" "pay pay"; }
+  .ru-sum { grid-area: sum; } .ru-sell { grid-area: sell; } .ru-flow { grid-area: flow; } .ru-all { grid-area: all; } .ru-pay { grid-area: pay; }
   .ru-cell + .ru-cell { border-top: 0; }
   .ru-sum { border-right: 1px solid var(--ru-line); }
   .ru-sum, .ru-sell { border-bottom: 1px solid var(--ru-line); }
   .ru-pay { border-top: 1px solid var(--ru-line); }
 }
 @media (min-width: 1180px) {
-  .ru-deck { grid-template-columns: minmax(0, 1.05fr) minmax(0, .75fr) minmax(320px, 380px); grid-template-areas: "sum sell sell" "all all pay"; }
-  .ru.is-me .ru-deck { grid-template-areas: "sum sell sell" "all all all"; }
+  .ru-deck { grid-template-columns: minmax(0, 1.05fr) minmax(0, .75fr) minmax(320px, 380px); grid-template-areas: "sum sell sell" "flow flow flow" "all all pay"; }
+  .ru.is-me .ru-deck { grid-template-areas: "sum sell sell" "flow flow flow" "all all all"; }
   .ru-all { border-right: 1px solid var(--ru-line); }
   .ru.is-me .ru-all { border-right: 0; }
   .ru-pay { border-top: 0; align-self: start; position: sticky; top: 12px; }
@@ -486,3 +486,21 @@ html:not([data-theme="dark"]) .ru-tile::before { box-shadow: 0 12px 26px rgba(15
   .ru-pay-t b, .ru-pay-n b { font-size: 18px; }
   .ru-pay-t small, .ru-pay-n small { font-size: 15px; }
 }
+
+/* ---------- the month's flow (stat kit, mapped to the deck's palette) ---------- */
+.ru .sk-row, .ru .sk-flow, .ru .sk-split, .ru .sk-ring {
+  --sk-text: var(--ru-text); --sk-text-2: var(--ru-mute); --sk-text-3: var(--ru-dim); --sk-line: var(--ru-line); --sk-track: var(--ru-chip);
+  --sk-accent: var(--ru-sky); --sk-ok: var(--ru-ok); --sk-wait: var(--ru-amber); --sk-off: var(--ru-bad);
+}
+.ru-flow { container: ruflow / inline-size; padding: 20px 24px; }
+.ru-flow-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.ru-flow-a { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ru-flow-b { min-width: 0; align-self: center; }
+.ru-flow .sk-split { max-width: 620px; }
+@container ruflow (min-width: 900px) {
+  .ru-flow-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 40px; }
+  .ru-flow-b { padding-left: 40px; border-left: 1px solid var(--ru-line); align-self: stretch; display: flex; align-items: center; }
+  .ru-flow-b > .sk-row { flex: 1; }
+  .ru-flow-b .sk-row-in { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) { .ru.is-phone .ru-flow { padding: 16px 2px; } }
