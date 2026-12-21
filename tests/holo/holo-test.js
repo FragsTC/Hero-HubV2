@@ -48,9 +48,9 @@ const CASES = {
     check(await nameOf(p) === best, 'leader is not in the middle: ' + await nameOf(p) + ', want ' + best);
     const card = mid(p);
     check(await card.evaluate(e => e.classList.contains('is-top1')), 'no gold edge');
-    check(await p.locator(ROOT + ' #rpf-panel .rpf-kv').isVisible() && await p.locator(ROOT + ' .rpf-reach a[href^="tel:"]').isVisible(), 'details or Call not showing');
+    check(await p.locator(ROOT + ' #rpf-panel .rpf-ab-cols').isVisible() && await p.locator(ROOT + ' #rpf-panel a[href^="tel:"]').first().isVisible(), 'details or Call not showing');
     check(isFlat(await tf(card)), 'card is not flat at rest');
-    await shot(p, 'deck-desktop');
+    await shot(p, 'deck-desktop'); await p.screenshot({ path: path.join(__dirname, 'shots', 'deck-desktop-full.png'), fullPage: true });
     const b = await card.boundingBox();
     await p.mouse.move(b.x + b.width * 0.8, b.y + b.height * 0.2, { steps: 6 }); await p.waitForTimeout(600);
     check(!isFlat(await tf(card)), 'card did not tilt'); await shot(p, 'deck-tilt');
@@ -117,6 +117,9 @@ const CASES = {
     await p.waitForTimeout(700);
     check(await nameOf(p) !== first && /^2 of /.test(await count()), 'swipe: ' + await nameOf(p) + ', ' + await count());
     check(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'page scrolls sideways');
+    check((await p.$$eval('#rpf-panel .rpf-act', e => e.map(b => b.innerText.trim()))).join() === 'Call,Text,Email,Shout out', 'phone actions');
+    check(await p.$$eval('#rpf-panel .rpf-act svg', e => e.length) === 4, 'an action has no icon');
+    await p.addStyleTag({ content: '#hq-demo-bar,.hq-demo,.demo-bar{display:none!important}' });
     await p.locator('#rpf-panel').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(__dirname, 'shots', 'deck-phone-full.png'), fullPage: true });
     await d.close(); check(!d.errors.length, d.errors.join(' | '));
   }

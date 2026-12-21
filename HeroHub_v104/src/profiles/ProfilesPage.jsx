@@ -11,7 +11,8 @@ import { useTick } from '../lib/use-tick.js';
 import { DOT, FILTERS, P, T, ini, isMine, legendWord, matches } from './data.js';
 import { ui } from './bridge.js';
 import { useDesk, useMonthPoints } from './HoloCard.jsx';
-import { Deck, Reach } from './Deck.jsx';
+import { Deck } from './Deck.jsx';
+import { About } from './About.jsx';
 
 const EVENTS = ['hq:profiles-changed', 'hq:today', 'hq-online-change'];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -180,11 +181,7 @@ export function ProfilesPage({ open }) {
   const pickView = v => { setView(v); try { localStorage.setItem(VIEW, v); } catch (e) { /* this visit only */ } };
   const panel = x => {
     const uid = t.uidOf(x), st = admin ? t.statusOf(uid) : null, mine = isMine(x);
-    return <>
-      <Reach x={x} mine={mine} canEdit={mgr || mine} onEdit={() => (mine && !mgr ? window.empProfileEditMine() : ui.edit(x.id))} />
-      {st && <p className={'rpf-sign is-' + st.key}>{st.key === 'none' ? 'No login' : st.label}{st.sub ? <small> {st.sub}</small> : null}</p>}
-      <Details x={x} />
-    </>;
+    return <About x={x} phone={phone} status={st} mine={mine} onEdit={mgr || mine ? () => (mine && !mgr ? window.empProfileEditMine() : ui.edit(x.id)) : null} />;
   };
 
   const n = {}; all.forEach(x => { const tg = t.tagOf(x)[0]; n[tg] = (n[tg] || 0) + 1; });
