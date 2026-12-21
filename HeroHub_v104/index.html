@@ -387,6 +387,16 @@ document.addEventListener("click",function(e){
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- SCREEN: BOARDS (management: admin + manager) -->
 <!-- ═══════════════════════════════════════════════════ -->
+<div id="galaxy" class="screen tool-screen">
+  <div class="tool-topbar">
+    <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <span class="tool-topbar-name">Customer galaxy</span>
+  </div>
+  <div class="tool-body">
+    <!-- Filled by src/galaxy (React): every customer as one dot. Managers and admins, on a computer. -->
+    <div id="galaxy-root"></div>
+  </div>
+</div>
 <div id="digest" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
