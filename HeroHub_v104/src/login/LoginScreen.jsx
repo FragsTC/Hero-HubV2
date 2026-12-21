@@ -9,6 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, useAnimationControls, useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import { whenLegacyReady } from '../lib/events.js';
+import { startAurora, auroraWanted, rgb } from '../lib/aurora.js';
 
 const EASE = [0.22, 1, 0.36, 1];
 const SHAKE = { x: [0, -7, 7, -4, 4, 0], transition: { duration: 0.35, ease: 'easeInOut' } };
@@ -263,7 +264,30 @@ function NewPasswordPanel() {
 // ---------- the screen ----------
 const PANELS = ['login-form-wrap', 'login-forgot', 'login-setup', 'login-force-change'];
 
+// The slow blue drift behind the brand panel. The panel only shows from 960px wide, so phones never run it; the
+// shader takes the panel's own colour as its ground, so the dark theme and the shop skin carry over.
+function useAurora() {
+  const art = useRef(null), canvas = useRef(null);
+  useEffect(() => {
+    const el = art.current, cv = canvas.current;
+    if (!el || !cv || !auroraWanted()) return undefined;
+    const wide = window.matchMedia('(min-width: 960px)');
+    let stop = null;
+    const sync = () => {
+      if (wide.matches && !stop) {
+        // The panel's own colour at the top, a deeper shade of it at the bottom, so the blue bands read against it.
+        const bg = getComputedStyle(el).backgroundColor, deep = rgb(bg).map(v => Math.round(v * 0.55 * 255));
+        stop = startAurora(cv, { ground: 'rgb(' + deep.join(', ') + ')', top: bg, strength: 1.25, onState: on => el.classList.toggle('has-aurora', on) });
+      }
+    };
+    sync(); wide.addEventListener('change', sync);
+    return () => { wide.removeEventListener('change', sync); if (stop) stop(); el.classList.remove('has-aurora'); };
+  }, []);
+  return [art, canvas];
+}
+
 export function LoginScreen() {
+  const [art, aurora] = useAurora();
   const [panel, setPanel] = useState(() => (auth() ? auth().panel() : 'login-form-wrap'));
   const [note, setNote] = useState(() => (auth() ? auth().note() : ''));
   const [email, setEmail] = useState('');
@@ -313,7 +337,8 @@ export function LoginScreen() {
 
   return (
     <div className="lg" data-view={view}>
-      <div className="m-auth-art lg-art" aria-hidden="true">
+      <div className="m-auth-art lg-art" aria-hidden="true" ref={art}>
+        <canvas className="lg-aurora" ref={aurora} />
         <m.div className="m-auth-art-copy" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: EASE, delay: 0.05 }}>
           <span className="m-auth-tag">Staff app</span>
