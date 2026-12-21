@@ -1,5 +1,6 @@
 // The profile card: one person as a card that tilts under the mouse, with a foil sheen and a soft glare that follow
-// the pointer. Computers only (a mouse that can hover); phones and tablets never draw it.
+// the pointer. The tilt is for computers (a mouse that can hover) and only for the card in the middle of the
+// carousel (Deck.jsx); on phones and tablets the card stays flat.
 //
 // Written from scratch for Hero HQ. The idea of a holographic profile card comes from Arc (uiarc.dev); no code from
 // it is used. House rules kept: only transform and opacity move, nothing bounces, and nothing moves on its own:
@@ -30,11 +31,11 @@ export function useDesk() {
 }
 
 // This month's points for everyone, by staff id: { total, place (1 is first), upsells, reviews, asked }.
-// One read per visit to the page. If it fails the cards simply carry no points.
+// One read per visit to the page. Null until it answers; if it fails the cards simply carry no points.
 export function useMonthPoints(want) {
   const [by, setBy] = useState(null);
   useEffect(() => {
-    if (!want || typeof window.hqPoints !== 'function' || typeof window.hqPointRange !== 'function') return undefined;
+    if (!want || typeof window.hqPoints !== 'function' || typeof window.hqPointRange !== 'function') { if (want) setBy({}); return undefined; }
     let live = true;
     const r = window.hqPointRange('month', 0);
     Promise.resolve().then(() => window.hqPoints(r.from, r.to)).then(list => {
@@ -66,7 +67,7 @@ function sinceOf(d) {
   return y ? 'With Window Hero since ' + y[1] : '';
 }
 
-export function HoloCard({ x, pts }) {
+export function HoloCard({ x, pts, tilt }) {
   const still = useReducedMotion();
   const photo = usePhoto(x && x.photo);
   // Where the pointer is on the card, 0 to 1 each way. 0.5 is the middle, which is also "not hovering".
@@ -86,24 +87,26 @@ export function HoloCard({ x, pts }) {
     py.set(Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)));
     over.set(1);
   };
+  // A card that leaves the middle settles flat.
+  useEffect(() => { if (!tilt) { px.set(0.5); py.set(0.5); over.set(0); } }, [tilt]);
   const leave = () => { px.set(0.5); py.set(0.5); over.set(0); };
 
   const top = pts && pts.place <= 3 ? pts.place : 0;
   const sub = [x.role || 'Team member', x.truck].filter(Boolean).join(' · ');
   const since = sinceOf(x.hireDate);
   const skills = Array.isArray(x.skills) ? x.skills.slice(0, 4).join(' · ') : '';
-  const stats = pts ? [[num(pts.total), 'Points this month'], [num(pts.upsells), pts.upsells === 1 ? 'Upsell' : 'Upsells'], [num(pts.reviews), pts.reviews === 1 ? '5★ review' : '5★ reviews']] : null;
+  const stats = pts ? [[num(pts.total), pts.total === 1 ? 'Point' : 'Points'], [num(pts.upsells), pts.upsells === 1 ? 'Upsell' : 'Upsells'], [num(pts.reviews), pts.reviews === 1 ? '5★ review' : '5★ reviews']] : null;
   const said = (x.name || 'Unnamed') + ', ' + sub + (pts ? ', ' + num(pts.total) + ' points this month, ' + (top ? PLACE[top - 1] : 'number ' + pts.place) + ' on the leaderboard' : '');
 
   return (
-    <div className="rpf-holo-wrap" onMouseMove={move} onMouseLeave={leave} data-rpf-holo={x.id}>
+    <div className="rpf-holo-wrap" onMouseMove={tilt ? move : undefined} onMouseLeave={leave} data-rpf-holo={x.id}>
       <m.div className={'rpf-holo' + (top ? ' is-top' + top : '')} role="img" aria-label={said}
         style={still ? undefined : { rotateX, rotateY, transformPerspective: 1100 }}>
         <div className="rpf-holo-art">
           <i className="rpf-holo-ring is-a" aria-hidden="true" /><i className="rpf-holo-ring is-b" aria-hidden="true" />
-          <img className="rpf-holo-mark" src="assets/hero-hq-mark-white.svg" alt="" width="60" height="28" decoding="async" />
+          <img className="rpf-holo-mark" src="assets/hero-hq-mark-white.svg" alt="" width="60" height="28" draggable="false" decoding="async" />
           {pts && <span className="rpf-holo-place">{top ? PLACE[top - 1] + ' this month' : 'No. ' + pts.place + ' this month'}</span>}
-          {photo ? <img className="rpf-holo-photo" src={photo} alt="" decoding="async" /> : <span className="rpf-holo-ini" aria-hidden="true">{ini(x.name)}</span>}
+          {photo ? <img className="rpf-holo-photo" src={photo} alt="" draggable="false" decoding="async" /> : <span className="rpf-holo-ini" aria-hidden="true">{ini(x.name)}</span>}
         </div>
         <div className="rpf-holo-body">
           <b className="rpf-holo-name">{x.name || 'Unnamed'}</b>
@@ -112,7 +115,7 @@ export function HoloCard({ x, pts }) {
           <i className="rpf-holo-line" aria-hidden="true" />
           {stats ? (
             <span className="rpf-holo-stats">{stats.map(s => <span key={s[1]}><b>{s[0]}</b><small>{s[1]}</small></span>)}</span>
-          ) : <span className="rpf-holo-none">No points yet this month</span>}
+          ) : <span className="rpf-holo-none">{x.inactive ? 'Access is off' : 'No points yet this month'}</span>}
           {skills && <span className="rpf-holo-skills">{skills}</span>}
         </div>
         {still ? <i className="rpf-holo-foil is-still" aria-hidden="true" /> : <m.i className="rpf-holo-foil" aria-hidden="true" style={{ x: fx, y: fy, opacity: foil }} />}

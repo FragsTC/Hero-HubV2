@@ -18,6 +18,8 @@ function serve(port, root) {
   });
   return new Promise(r => s.listen(port, '127.0.0.1', () => r(s)));
 }
+// These cases check the list. The cards are the page's first view and have their own test (tests/holo).
+const toList = async p => { const b = p.locator('#hq-profiles-root [data-rh-opt="list"]'); if (await b.count()) { await b.click(); await p.waitForTimeout(500); } };
 const PHONE = { width: 390, height: 844 };
 const ROOT = '#hq-profiles-root';
 async function open(browser, url, opts = {}) {
@@ -31,8 +33,8 @@ async function open(browser, url, opts = {}) {
   await page.waitForTimeout(1200);
   if (opts.screen !== false) {
     await page.evaluate(() => window.goTo('profiles'));
-    await page.waitForFunction(() => document.querySelector('#hq-profiles-root [data-rpf-row], #hq-profiles-root .rpf-empty, #emp-profile-grid table'), null, { timeout: 15000 }).catch(() => {});
-    await page.waitForTimeout(800);
+    await page.waitForFunction(() => document.querySelector('#hq-profiles-root [data-rpf-row], #hq-profiles-root .rpf-empty, #hq-profiles-root .rpf-deck, #emp-profile-grid table'), null, { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(800); await toList(page);
   }
   return { ctx, page, errors, close: () => ctx.close() };
 }
@@ -148,7 +150,7 @@ const CASES = {
   async staff_view(browser, base) {
     const d = await open(browser, base + '?demo', { screen: false }), p = d.page;
     await p.evaluate(() => { window.authUser = Object.assign({}, window.authUser, { role: 'field' }); window.hqShell.syncAuth && window.hqShell.syncAuth(); window.goTo('profiles'); });
-    await p.waitForTimeout(1200);
+    await p.waitForTimeout(1200); await toList(p);
     const s = await p.evaluate(() => ({ f: document.querySelectorAll('#hq-profiles-root [data-rh-toggle="rpf-f"]').length, sign: document.querySelectorAll('#hq-profiles-root .rpf-row .rpf-sign').length,
       edits: [...document.querySelectorAll('#hq-profiles-root .rpf-ib')].filter(b => /^Edit/.test(b.getAttribute('aria-label'))).length, add: [...document.querySelectorAll('#hq-profiles-root button')].some(b => /Add person/.test(b.textContent)) }));
     await d.close();
@@ -161,7 +163,7 @@ const CASES = {
     const d = await open(browser, base + '?demo&profiles=old'), p = d.page;
     const a = await p.evaluate(() => ({ on: document.documentElement.classList.contains('hq-rprofiles'), legacy: document.querySelectorAll('#emp-profile-grid tr.emp-row').length, root: !!document.getElementById('hq-profiles-root'), stored: localStorage.getItem('hq-profiles') }));
     await p.goto(base + '?demo&profiles=new'); await p.waitForFunction(() => window.hqShell && window.hqShell.ready, null, { timeout: 15000 });
-    await p.waitForTimeout(1200); await p.evaluate(() => window.goTo('profiles')); await p.waitForTimeout(1000);
+    await p.waitForTimeout(1200); await p.evaluate(() => window.goTo('profiles')); await p.waitForTimeout(1000); await toList(p);
     const b = await p.evaluate(() => ({ on: document.documentElement.classList.contains('hq-rprofiles'), rows: document.querySelectorAll('#hq-profiles-root [data-rpf-row]').length, stored: localStorage.getItem('hq-profiles') }));
     await d.close();
     check(!a.on && a.legacy > 0 && !a.root && a.stored === 'old', 'old page: ' + JSON.stringify(a));

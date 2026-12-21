@@ -1,5 +1,5 @@
-// The Team Directory. Everyone in the company in one list: find someone, call them, send a shout-out, and (managers)
-// open their profile. Admins also see each person's access and sign-in, filter by them, and add people.
+// The Team Directory. Everyone in the company as a carousel of cards (Deck.jsx), or as a list: find someone, call them,
+// send a shout-out, and (managers) open their profile. Admins also see each person's access and sign-in, filter by them, and add people.
 // The data and the saves stay in js/app.js (window.hqProfiles) and js/team-admin.js (window.hqTeamData).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
@@ -10,10 +10,16 @@ import { useAuth } from '../shell/AuthContext.jsx';
 import { useTick } from '../lib/use-tick.js';
 import { DOT, FILTERS, P, T, ini, isMine, legendWord, matches } from './data.js';
 import { ui } from './bridge.js';
-import { HoloCard, useDesk, useMonthPoints } from './HoloCard.jsx';
+import { useDesk, useMonthPoints } from './HoloCard.jsx';
+import { Deck, Reach } from './Deck.jsx';
 
 const EVENTS = ['hq:profiles-changed', 'hq:today', 'hq-online-change'];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Cards or list, kept on this device.
+const VIEW = 'hq-profiles-view';
+const VIEWS = [{ id: 'cards', label: 'Cards' }, { id: 'list', label: 'List' }];
+function readView() { try { return localStorage.getItem(VIEW) === 'list' ? 'list' : 'cards'; } catch (e) { return 'cards'; } }
 
 function usePhone() {
   const q = '(max-width: 1023px)';
@@ -85,7 +91,7 @@ function Hero({ all, admin, onFind, find }) {
   return <div className="rpf-herobox" onClick={click} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-function Details({ x, card, pts }) {
+function Details({ x }) {
   const bits = [];
   if (x.emergencyName || x.emergencyPhone || x.emergencyEmail) bits.push(['Emergency', [x.emergencyName + (x.emergencyRel ? ' (' + x.emergencyRel + ')' : ''), x.emergencyPhone, x.emergencyEmail].filter(Boolean).join(', ')]);
   if (Array.isArray(x.skills) && x.skills.length) bits.push(['Skills', x.skills.join(', ')]);
@@ -95,20 +101,17 @@ function Details({ x, card, pts }) {
   let uni = '';
   try { uni = window.hqUniformProfileLine ? window.hqUniformProfileLine(x) || '' : ''; } catch (e) { uni = ''; }
   return (
-    <div className={'rpf-det' + (card ? ' has-card' : '')}>
-      {card && <HoloCard x={x} pts={pts} />}
-      <div className="rpf-det-b">
+    <div className="rpf-det">
       <dl className="rpf-kv">
         {bits.map(b => <React.Fragment key={b[0]}><dt>{b[0]}</dt><dd>{b[1]}</dd></React.Fragment>)}
         <dt>Notes</dt><dd>{x.notes || (x.fromLogin ? 'No profile details yet. A manager can add phone, hire date and emergency contact with Edit.' : 'No profile notes yet.')}</dd>
       </dl>
       {uni && <div className="rpf-uni" dangerouslySetInnerHTML={{ __html: uni }} />}
-      </div>
     </div>
   );
 }
 
-function Person({ x, open, onToggle, admin, mgr, phone, card, pts }) {
+function Person({ x, open, onToggle, admin, mgr, phone }) {
   const t = T(), uid = t ? t.uidOf(x) : '', st = admin && t ? t.statusOf(uid) : null, tag = t ? t.tagOf(x) : ['Team', 'plain'];
   const mine = isMine(x), canEdit = mgr || mine;
   const [copied, setCopied] = useState(false);
@@ -137,7 +140,7 @@ function Person({ x, open, onToggle, admin, mgr, phone, card, pts }) {
           {canEdit && <button type="button" className="rpf-ib" aria-label={mine && !mgr ? 'Edit my profile' : 'Edit ' + (x.name || '')} onClick={() => (mine && !mgr ? window.empProfileEditMine() : ui.edit(x.id))}><Icon name="edit" size={18} /></button>}
         </span>
       </div>
-      <Reveal open={open}><Details x={x} card={card && !x.inactive} pts={pts} /></Reveal>
+      <Reveal open={open}><Details x={x} /></Reveal>
     </m.li>
   );
 }
@@ -146,8 +149,10 @@ export function ProfilesPage({ open }) {
   useTick(EVENTS);
   const { isAdmin: admin, isManager: mgr } = useAuth();
   const phone = usePhone();
-  const desk = useDesk(), card = desk && !phone;
-  const month = useMonthPoints(card && open);
+  const desk = useDesk();
+  const [view, setView] = useState(readView);
+  const [who, setWho] = useState('');
+  const month = useMonthPoints(open && view === 'cards');
   const [q, setQ] = useState('');
   const [f, setF] = useState('all');
   const [role, setRole] = useState('');
@@ -167,18 +172,33 @@ export function ProfilesPage({ open }) {
   const qq = q.trim().toLowerCase();
   const list = everyone.filter(x => matches(x, qq) && (!admin || t.passes(x, f)) && (!role || t.tagOf(x)[0] === role));
 
+  // Cards: this month's points first, then names; people whose access is off go last.
+  const ptsOf = x => { const u = t.uidOf(x); return (month && u && month[String(u).toLowerCase()]) || null; };
+  const cards = view === 'cards';
+  const deck = cards ? list.slice().sort((a, b) => (!!a.inactive - !!b.inactive) || ((ptsOf(b) || { total: 0 }).total - (ptsOf(a) || { total: 0 }).total) || String(a.name || '').localeCompare(String(b.name || ''))) : [];
+  const at = Math.max(0, deck.findIndex(x => x.id === who));
+  const pickView = v => { setView(v); try { localStorage.setItem(VIEW, v); } catch (e) { /* this visit only */ } };
+  const panel = x => {
+    const uid = t.uidOf(x), st = admin ? t.statusOf(uid) : null, mine = isMine(x);
+    return <>
+      <Reach x={x} mine={mine} canEdit={mgr || mine} onEdit={() => (mine && !mgr ? window.empProfileEditMine() : ui.edit(x.id))} />
+      {st && <p className={'rpf-sign is-' + st.key}>{st.key === 'none' ? 'No login' : st.label}{st.sub ? <small> {st.sub}</small> : null}</p>}
+      <Details x={x} />
+    </>;
+  };
+
   const n = {}; all.forEach(x => { const tg = t.tagOf(x)[0]; n[tg] = (n[tg] || 0) + 1; });
   const tags = t.ORDER.filter(r => n[r]);
   const fopts = admin ? FILTERS.map(o => ({ id: o[0], label: o[1], n: o[0] === 'all' ? 0 : everyone.filter(x => t.passes(x, o[0])).length }))
     .filter(o => o.id === 'all' || o.n > 0 || o.id === f) : null;
   const ropts = !admin && tags.length > 1 ? [{ id: '', label: 'All' }].concat(tags.map(r => ({ id: r, label: r }))) : null;
-  const loading = !everyone.length && sync.kind === 'loading';
+  const loading = !everyone.length ? sync.kind === 'loading' : cards && !month;
 
   const toggleFind = () => { setFind(v => { const nv = !v; if (!nv) setQ(''); else setTimeout(() => search.current && search.current.focus(), 60); return nv; }); };
   const showSearch = !phone || find || q;
 
   return (
-    <div className={'rh rpf' + (admin ? '' : ' is-staff')}>
+    <div className={'rh rpf' + (admin ? '' : ' is-staff') + (cards ? ' is-cards' : '')}>
       {phone && <Hero all={all} admin={admin} onFind={toggleFind} find={find} />}
       <h1 className="rpf-h1">Team Directory</h1>
       <div className="rpf-top-bar">
@@ -190,13 +210,14 @@ export function ProfilesPage({ open }) {
             </m.label>
           )}
         </AnimatePresence>
+        <HaloToggleGroup id="rpf-v" label="Show as" value={view} onChange={pickView} options={VIEWS} />
         <span className="rpf-gap" />
         <Button kind="ghost" icon="user" onClick={() => window.empProfileEditMine()}>My profile</Button>
         {admin && !phone && <Button icon="plus" onClick={() => ui.add()}>Add person</Button>}
       </div>
       {fopts && fopts.length > 1 && <div className="rpf-filter"><HaloToggleGroup id="rpf-f" label="Filter people" value={f} onChange={setF} options={fopts} /></div>}
       {ropts && <div className="rpf-filter"><HaloToggleGroup id="rpf-r" label="Filter people" value={role} onChange={setRole} options={ropts} /></div>}
-      {!!all.length && (
+      {!cards && !!all.length && (
         <p className="rpf-sum" data-rpf-sum>
           <span className="rpf-sum-c"><b>{all.length}</b> {all.length === 1 ? 'person' : 'people'}</span>
           {tags.map(r => <span key={r} className="rpf-lg"><i className={'pc-d ' + DOT[r]} />{n[r]} {legendWord(r, n[r])}</span>)}
@@ -208,10 +229,13 @@ export function ProfilesPage({ open }) {
             {admin && <Button icon="plus" onClick={() => ui.add()}>Add person</Button>}</div>
         ) : !list.length ? (
           <div className="rpf-empty" role="status"><b>No one matches</b><p>Try another name, or clear the search.</p></div>
+        ) : cards ? (
+          <Deck list={deck} at={at} onPick={setWho} points={ptsOf} desk={desk} phone={phone} panel={panel}
+            face={x => { const st = admin ? t.statusOf(t.uidOf(x)) : null; return <Face x={x} tone={t.tagOf(x)[1]} dot={st && st.key !== 'none' ? st.key : ''} />; }} />
         ) : (
           <ul className="rpf-list">
             <AnimatePresence initial={false}>
-              {list.map(x => <Person key={x.id} x={x} open={openId === x.id} onToggle={() => setOpenId(o => (o === x.id ? '' : x.id))} admin={admin} mgr={mgr} phone={phone} card={card} pts={month && t.uidOf(x) ? month[String(t.uidOf(x)).toLowerCase()] : null} />)}
+              {list.map(x => <Person key={x.id} x={x} open={openId === x.id} onToggle={() => setOpenId(o => (o === x.id ? '' : x.id))} admin={admin} mgr={mgr} phone={phone} />)}
             </AnimatePresence>
           </ul>
         )}
