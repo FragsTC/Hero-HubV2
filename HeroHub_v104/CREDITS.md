@@ -16,3 +16,6 @@
 - **Stat kit ideas:** the stat cards, progress rings and flow charts in `src/lib/stat-kit.jsx` take their ideas from
   BoardUI (free components MIT; its funnel and weather cards are paid and were not used) and Evil Charts (MIT). No code
   from either is in the app: both are Tailwind and shadcn, and these parts are written in the house kit.
+
+- **Profile card:** the idea of a holographic profile card comes from [Arc](https://uiarc.dev) by Elia Kuratli.
+  Written from scratch in `src/profiles/HoloCard.jsx`; none of its code is used.
