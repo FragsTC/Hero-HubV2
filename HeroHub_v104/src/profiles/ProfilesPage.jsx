@@ -10,6 +10,7 @@ import { useAuth } from '../shell/AuthContext.jsx';
 import { useTick } from '../lib/use-tick.js';
 import { DOT, FILTERS, P, T, ini, isMine, legendWord, matches } from './data.js';
 import { ui } from './bridge.js';
+import { HoloCard, useDesk, useMonthPoints } from './HoloCard.jsx';
 
 const EVENTS = ['hq:profiles-changed', 'hq:today', 'hq-online-change'];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -84,7 +85,7 @@ function Hero({ all, admin, onFind, find }) {
   return <div className="rpf-herobox" onClick={click} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-function Details({ x }) {
+function Details({ x, card, pts }) {
   const bits = [];
   if (x.emergencyName || x.emergencyPhone || x.emergencyEmail) bits.push(['Emergency', [x.emergencyName + (x.emergencyRel ? ' (' + x.emergencyRel + ')' : ''), x.emergencyPhone, x.emergencyEmail].filter(Boolean).join(', ')]);
   if (Array.isArray(x.skills) && x.skills.length) bits.push(['Skills', x.skills.join(', ')]);
@@ -94,17 +95,20 @@ function Details({ x }) {
   let uni = '';
   try { uni = window.hqUniformProfileLine ? window.hqUniformProfileLine(x) || '' : ''; } catch (e) { uni = ''; }
   return (
-    <div className="rpf-det">
+    <div className={'rpf-det' + (card ? ' has-card' : '')}>
+      {card && <HoloCard x={x} pts={pts} />}
+      <div className="rpf-det-b">
       <dl className="rpf-kv">
         {bits.map(b => <React.Fragment key={b[0]}><dt>{b[0]}</dt><dd>{b[1]}</dd></React.Fragment>)}
         <dt>Notes</dt><dd>{x.notes || (x.fromLogin ? 'No profile details yet. A manager can add phone, hire date and emergency contact with Edit.' : 'No profile notes yet.')}</dd>
       </dl>
       {uni && <div className="rpf-uni" dangerouslySetInnerHTML={{ __html: uni }} />}
+      </div>
     </div>
   );
 }
 
-function Person({ x, open, onToggle, admin, mgr, phone }) {
+function Person({ x, open, onToggle, admin, mgr, phone, card, pts }) {
   const t = T(), uid = t ? t.uidOf(x) : '', st = admin && t ? t.statusOf(uid) : null, tag = t ? t.tagOf(x) : ['Team', 'plain'];
   const mine = isMine(x), canEdit = mgr || mine;
   const [copied, setCopied] = useState(false);
@@ -133,7 +137,7 @@ function Person({ x, open, onToggle, admin, mgr, phone }) {
           {canEdit && <button type="button" className="rpf-ib" aria-label={mine && !mgr ? 'Edit my profile' : 'Edit ' + (x.name || '')} onClick={() => (mine && !mgr ? window.empProfileEditMine() : ui.edit(x.id))}><Icon name="edit" size={18} /></button>}
         </span>
       </div>
-      <Reveal open={open}><Details x={x} /></Reveal>
+      <Reveal open={open}><Details x={x} card={card && !x.inactive} pts={pts} /></Reveal>
     </m.li>
   );
 }
@@ -142,6 +146,8 @@ export function ProfilesPage({ open }) {
   useTick(EVENTS);
   const { isAdmin: admin, isManager: mgr } = useAuth();
   const phone = usePhone();
+  const desk = useDesk(), card = desk && !phone;
+  const month = useMonthPoints(card && open);
   const [q, setQ] = useState('');
   const [f, setF] = useState('all');
   const [role, setRole] = useState('');
@@ -205,7 +211,7 @@ export function ProfilesPage({ open }) {
         ) : (
           <ul className="rpf-list">
             <AnimatePresence initial={false}>
-              {list.map(x => <Person key={x.id} x={x} open={openId === x.id} onToggle={() => setOpenId(o => (o === x.id ? '' : x.id))} admin={admin} mgr={mgr} phone={phone} />)}
+              {list.map(x => <Person key={x.id} x={x} open={openId === x.id} onToggle={() => setOpenId(o => (o === x.id ? '' : x.id))} admin={admin} mgr={mgr} phone={phone} card={card} pts={month && t.uidOf(x) ? month[String(t.uidOf(x)).toLowerCase()] : null} />)}
             </AnimatePresence>
           </ul>
         )}
