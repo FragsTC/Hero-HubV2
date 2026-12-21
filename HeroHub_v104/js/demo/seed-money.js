@@ -474,4 +474,100 @@
     GX = out;
     return clone(GX);
   };
+
+  // ---------- Hero Club members (src/members) ----------
+  // The four functions the Members page calls, with the shapes the real ones return
+  // (docs/migrations/20261221200000_hero_club_members.sql). Everyone here is made up.
+  var HC = null, HC_CUST = null, hcSeq = 0;
+  function hcIso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function hcDay(ctx, n){ var d = new Date(ctx.now || Date.now()); d.setDate(d.getDate() + n); return hcIso(d); }
+  function hcYear(s){ var p = s.split('-'), d = new Date(+p[0] + 1, +p[1] - 1, +p[2]); return hcIso(d); }
+  function hcSeed(ctx){
+    if(HC) return;
+    HC_CUST = [
+      { acct: 'd', id: 910001, name: 'Alex Sample', street: '12 Example Lane', city: 'Durham', phone: '9195550101', last: hcDay(ctx, -40), next: hcDay(ctx, 21), done: [hcDay(ctx, -40), hcDay(ctx, -160)] },
+      { acct: 'd', id: 910002, name: 'Jordan Placeholder', street: '48 Mockingbird Court', city: 'Chapel Hill', phone: '9195550102', last: hcDay(ctx, -75), next: null, done: [hcDay(ctx, -75)] },
+      { acct: 'c', id: 910003, name: 'Casey Demo', street: '7 Specimen Way', city: 'Cary', phone: '9195550103', last: hcDay(ctx, -12), next: hcDay(ctx, 48), done: [hcDay(ctx, -12), hcDay(ctx, -130), hcDay(ctx, -250)] },
+      { acct: 'd', id: 910004, name: 'Morgan Testerson', street: '301 Tryout Road', city: 'Durham', phone: '9195550104', last: hcDay(ctx, -200), next: null, done: [hcDay(ctx, -200)] },
+      { acct: 'c', id: 910005, name: 'Riley Mockley', street: '90 Sample Street', city: 'Raleigh', phone: '9195550105', last: hcDay(ctx, -30), next: hcDay(ctx, 9), done: [hcDay(ctx, -30)] },
+      { acct: 'd', id: 910006, name: 'Taylor Example', street: '5 Placeholder Place', city: 'Hillsborough', phone: '9195550106', last: hcDay(ctx, -8), next: null, done: [hcDay(ctx, -8)] },
+      { acct: 'd', id: 910007, name: 'Jamie Specimen', street: '77 Demo Drive', city: 'Chapel Hill', phone: '9195550107', last: null, next: hcDay(ctx, 5), done: [] }
+    ];
+    function row(o){
+      return Object.assign({ id: 'hcm-' + (++hcSeq), status: 'active', plan: 'silver', name: '', phone: null, email: null, address: null, city: null, state: 'NC', zip: null, size: 'medium',
+        pay: null, year_price: null, down: null, monthly: null, start_on: null, ends_on: null, sm_acct: null, sm_contact_id: null, source: 'manual', gift_from: null, gift_contact: null,
+        hold_until: null, quote_code: null, note: null, ended_on: null, ended_why: null, created_at: new Date((ctx.now || new Date()).getTime() - hcSeq * 864e5).toISOString(), updated_at: new Date().toISOString() }, o);
+    }
+    function live(c, plan, startDays, pay, o){
+      var st = hcDay(ctx, startDays);
+      return row(Object.assign({ name: c.name, address: c.street, city: c.city, phone: c.phone, plan: plan, start_on: st, ends_on: hcYear(st), sm_acct: c.acct, sm_contact_id: c.id }, pay, o || {}));
+    }
+    HC = [
+      row({ status: 'request', plan: 'bronze', name: 'Taylor Example', phone: '919-555-0106', address: '5 Placeholder Place', city: 'Hillsborough', source: 'holiday', note: '$900 one-time (10% holiday offer, regularly $1,000)', created_at: new Date((ctx.now || new Date()).getTime() - 12 * 864e5).toISOString() }),
+      row({ status: 'request', plan: 'silver', name: 'Drew Tryout', email: 'drew@example.com', address: '14 Sample Hill', city: 'Chapel Hill', source: 'gift', gift_from: 'Pat Tryout', gift_contact: '919-555-0140, pat@example.com', hold_until: hcDay(ctx, 4), note: '$1,485 one-time / Card message: Enjoy clean windows all year.' }),
+      row({ status: 'request', plan: 'gold', name: 'Quinn Mockley', phone: '919-555-0155', address: '2 Demo Ridge', city: 'Durham', size: 'small', source: 'site' }),
+      live(HC_CUST[0], 'gold', -120, { pay: 'monthly', down: 300, monthly: 189, year_price: 2568 }),
+      live(HC_CUST[2], 'silver', -330, { pay: 'year', year_price: 1650 }),
+      live(HC_CUST[4], 'bronze', -45, { pay: 'monthly', down: 150, monthly: 78, year_price: 1086 }),
+      live(HC_CUST[1], 'silver', -200, { pay: 'monthly', down: 200, monthly: 124, year_price: 1688 }),
+      row({ name: 'Avery Placeholder', plan: 'bronze', city: 'Durham', address: '61 Example Bend', start_on: hcDay(ctx, -15), ends_on: hcYear(hcDay(ctx, -15)), pay: 'year', year_price: 815, size: 'small' }),
+      live(HC_CUST[3], 'bronze', -420, { pay: 'year', year_price: 1000 }, { status: 'ended', ended_on: hcDay(ctx, -55), ended_why: 'Moved away' })
+    ];
+  }
+  function hcCust(a, id){ for(var i = 0; i < HC_CUST.length; i++) if(HC_CUST[i].acct === a && HC_CUST[i].id === +id) return HC_CUST[i]; return null; }
+  function hcOpen(a, id, not){ return HC.some(function(m){ return m.id !== not && m.sm_acct === a && m.sm_contact_id === +id && m.status !== 'ended'; }); }
+  D.rpcs.hero_club_members_list = function(args, ctx){
+    hcSeed(ctx);
+    return clone(HC.map(function(m){
+      var c = m.sm_contact_id != null ? hcCust(m.sm_acct, m.sm_contact_id) : null, digits = String(m.phone || '').replace(/\D/g, '');
+      var maybe = c ? null : HC_CUST.filter(function(x){ return x.name.toLowerCase() === String(m.name).trim().toLowerCase() || (digits.length >= 10 && x.phone === digits.slice(-10)); })
+        .slice(0, 3).map(function(x){ return { acct: x.acct, id: x.id, name: x.name, street: x.street, city: x.city, last: x.last }; });
+      return Object.assign({}, m, {
+        done: c && m.start_on ? c.done.filter(function(d){ return d >= m.start_on && (!m.ends_on || d < m.ends_on); }).length : 0,
+        last: c ? c.last : null, next: c ? c.next : null, sm_name: c ? c.name : null, maybe: maybe
+      });
+    }));
+  };
+  D.rpcs.hero_club_member_save = function(a, ctx){
+    hcSeed(ctx);
+    var p = a.p || {}, r, k, today = hcDay(ctx, 0);
+    if(a.p_id == null){
+      if(!String(p.name || '').trim()) throw new Error('Enter the member\'s name.');
+      r = { id: 'hcm-' + (++hcSeq), status: 'request', plan: p.plan || 'silver', name: String(p.name).trim(), source: 'manual', state: null, created_at: new Date().toISOString(),
+        phone: null, email: null, address: null, city: null, zip: null, size: null, pay: null, year_price: null, down: null, monthly: null, start_on: null, ends_on: null,
+        sm_acct: null, sm_contact_id: null, gift_from: null, gift_contact: null, hold_until: null, quote_code: null, note: null, ended_on: null, ended_why: null };
+      HC.push(r);
+    } else {
+      r = HC.filter(function(m){ return m.id === a.p_id; })[0];
+      if(!r) throw new Error('That member is no longer on the list.');
+    }
+    var TEXT = ['name', 'plan', 'phone', 'email', 'address', 'city', 'zip', 'note', 'size', 'pay', 'start_on', 'ends_on', 'hold_until'];
+    for(k = 0; k < TEXT.length; k++) if(TEXT[k] in p && !(TEXT[k] === 'name' && !String(p.name || '').trim())) r[TEXT[k]] = p[TEXT[k]] === '' || p[TEXT[k]] == null ? null : p[TEXT[k]];
+    ['year_price', 'down', 'monthly'].forEach(function(n){ if(n in p) r[n] = p[n] === '' || p[n] == null ? null : +p[n]; });
+    if('sm_contact_id' in p){
+      if(p.sm_contact_id == null || p.sm_contact_id === ''){ r.sm_contact_id = null; r.sm_acct = null; }
+      else {
+        if(!hcCust(p.sm_acct, p.sm_contact_id)) throw new Error('That customer has no jobs in Hero HQ.');
+        if(hcOpen(p.sm_acct, p.sm_contact_id, r.id)) throw new Error('That customer is already on the member list.');
+        r.sm_acct = p.sm_acct; r.sm_contact_id = +p.sm_contact_id;
+      }
+    }
+    if('status' in p){
+      r.status = p.status;
+      if(r.status === 'ended'){ r.ended_on = p.ended_on || r.ended_on || today; r.ended_why = p.ended_why || r.ended_why || null; }
+      else { r.ended_on = null; r.ended_why = null; }
+    }
+    if(r.status === 'active'){ r.start_on = r.start_on || today; r.ends_on = r.ends_on || hcYear(r.start_on); }
+    if(r.start_on && r.ends_on && r.ends_on <= r.start_on) throw new Error('The plan year has to end after it starts.');
+    r.updated_at = new Date().toISOString();
+    return clone(r);
+  };
+  D.rpcs.hero_club_member_delete = function(a, ctx){ hcSeed(ctx); HC = HC.filter(function(m){ return m.id !== a.p_id; }); return null; };
+  D.rpcs.hero_club_customer_search = function(a, ctx){
+    hcSeed(ctx);
+    var q = String(a.p_q || '').trim().toLowerCase(), d = q.replace(/\D/g, '');
+    if(q.length < 3) return [];
+    return clone(HC_CUST.filter(function(c){ return c.name.toLowerCase().indexOf(q) >= 0 || c.street.toLowerCase().indexOf(q) >= 0 || (d.length >= 7 && c.phone.indexOf(d) >= 0); })
+      .map(function(c){ return { acct: c.acct, id: c.id, name: c.name, street: c.street, city: c.city, last: c.last, member: hcOpen(c.acct, c.id, null) }; }));
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
