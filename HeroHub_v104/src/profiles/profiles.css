@@ -170,8 +170,7 @@ a.rpf-phone:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 1023px) {
   .rpf-stage { height: 460px; }
   .rpf-panel { padding-top: 14px; }
-  .rpf-ab-cols { flex-direction: column; gap: 22px; }
-  .rpf-ab-cols > .rpf-ab-g.rpf-ab-g { flex: none; }
+  .rpf-ab-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .rpf-ab-r { min-height: 44px; align-items: center; padding: 0; border-bottom: 1px solid var(--rh-line); }
   .rpf-ab-r dd { align-items: center; }
   .rpf-ab-r a { padding: 12px 0; }
