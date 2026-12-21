@@ -125,13 +125,12 @@ function Jacket({ size, ...p }) {
       <path className="lk-coat-band" d="M41 163H119V174Q80 177 41 174ZM9.5 138Q20 145 33 146L31 154.5Q18 153.5 8 146.5ZM150.5 138Q140 145 127 146L129 154.5Q142 153.5 152 146.5Z" />
       <path className="lk-seam" d="M51 130l10 18M109 130l-10 18" />
       {/* The zip, pulled part way down: open above the slider with teeth on both edges, meshed below it. */}
-      <path className="lk-coat-in" d="M70 60H90L80 97Z" />
-      <path className="lk-zip-tape" d="M80 96V173.5" />
-      <path className="lk-zip-edge" d="M69 60 79 96M91 60 81 96" />
-      <path className="lk-zip-teeth" d="M70.5 60 79.6 95M89.5 60 80.4 95M78.6 98V172" /><path className="lk-zip-teeth" d="M81.4 100V172" />
-      <rect className="lk-zip-metal" x="77" y="170.5" width="6" height="3.5" rx="1" />
-      <path className="lk-zip-metal" d="M76 92.5Q80 90.5 84 92.5L85 99Q84.5 102.5 80 102.5T75 99Z" />
-      <path className="lk-zip-pull" d="M80 98V104" /><path className="lk-zip-metal" fillRule="evenodd" d="M78 103H82L83 115Q83 117.5 80 117.5T77 115ZM80 112a1.6 1.6 0 1 0 .01 0Z" />
+      <path className="lk-coat-in" d="M72 60H88L80 92Z" />
+      <path className="lk-zip-tape" d="M80 91V174" />
+      <path className="lk-zip-edge" d="M71.5 60 79.5 91M88.5 60 80.5 91" />
+      <path className="lk-zip-teeth" d="M72.3 60 79.8 90M87.7 60 80.2 90M79.4 92V173" /><path className="lk-zip-teeth" d="M80.6 93V173" />
+      <path className="lk-zip-metal" d="M78 89.5Q80 88.5 82 89.5L82.4 93Q82 94.6 80 94.6T77.6 93Z" />
+      <path className="lk-zip-metal" d="M79.2 94.6H80.8L81.4 101Q81.3 102.2 80 102.2T78.6 101Z" />
       <path className="lk-coat-lapel" d="M61 32C56 34 52 38 51 42L68 63 80 67Q67 51 61 32ZM99 32C104 34 108 38 109 42L92 63 80 67Q93 51 99 32Z" />
       <image href="assets/hero-hq-mark-white.svg" x="94" y="72" width="20" height="12" />
     </Hang>

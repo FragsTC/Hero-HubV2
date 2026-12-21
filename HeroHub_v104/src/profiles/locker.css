@@ -28,9 +28,9 @@
 .lk-coat { fill: #3D5F87; } .lk-coat-in { fill: #1B3049; } .lk-coat-band { fill: #2F4C6E; } .lk-coat-lapel { fill: #4C719C; }
 .lk-fold { fill: rgba(5, 20, 40, .2); } .lk-lit { fill: rgba(255, 255, 255, .1); }
 .lk-seam { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: 1.2; stroke-linecap: round; }
-.lk-zip-tape, .lk-zip-edge, .lk-zip-teeth, .lk-zip-pull { fill: none; } .lk-zip-tape { stroke: #1F354F; stroke-width: 9; } .lk-zip-edge { stroke: #1F354F; stroke-width: 4; }
-.lk-zip-teeth { stroke: #DCE4EE; stroke-width: 3; stroke-dasharray: 2 2; }
-.lk-zip-metal { fill: #DCE4EE; stroke: #5D7189; stroke-width: .8; } .lk-zip-pull { stroke: #5D7189; stroke-width: 2; }
+.lk-zip-tape, .lk-zip-edge, .lk-zip-teeth { fill: none; } .lk-zip-tape { stroke: #26405F; stroke-width: 4; } .lk-zip-edge { stroke: #26405F; stroke-width: 2; }
+.lk-zip-teeth { stroke: #C8D4E2; stroke-width: 1.2; stroke-dasharray: 1 1; }
+.lk-zip-metal { fill: #DCE4EE; stroke: #5D7189; stroke-width: .5; }
 .lk-string { fill: none; stroke: #EAEFF4; stroke-width: 1; }
 .lk-tag { fill: #fff; filter: drop-shadow(0 2px 2px rgba(5, 12, 22, .4)); }
 .lk-size { fill: #0D1B2D; font-family: var(--m-font, inherit); font-weight: 800; }
