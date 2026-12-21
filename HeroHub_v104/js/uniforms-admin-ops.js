@@ -516,6 +516,13 @@
     if(c.err && !c.pending) return '';
     return '<div class="uni-prof-line" data-uni-prof="' + esc(id) + '"><strong>Uniforms:</strong> <span class="uni-prof-wait">Loading…</span></div>';
   };
+  // The same balance as figures, for the Team Directory's locker: a promise of { remaining, allotment }, or null when
+  // this person isn't yours to see (same rule as above).
+  window.hqUniformBalanceOf = function(x){
+    var id = x && x.staffId, me = uid();
+    if(!id || !me || !window.HubDB || !HubDB.client || (!isAdmin() && id !== me)) return null;
+    return fetchBalance(id).then(function(b){ return { remaining: b.remaining, allotment: b.allotment, canEdit: isAdmin() }; });
+  };
   if(window.hqUniforms && typeof hqUniforms.onChange === 'function') hqUniforms.onChange(function(){ delete profCache[uid()]; });
 
   // ---------- data and saves for the React page (src/uniforms); no drawing ----------
