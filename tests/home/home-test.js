@@ -40,7 +40,7 @@ const CASES = {
     const surfaces = await d.page.evaluate(() => new Set([...document.querySelectorAll('#hq-home-root .rh-card')].map(c => getComputedStyle(c).backgroundColor)).size);
     await shot(d.page, 'manager');
     await d.close();
-    const want = (new Date() <= new Date('2027-01-05T23:59:59') ? 'holiday,' : '') + 'needs,weather,ups,pipe,launch,checks,sched';
+    const want = (new Date() <= new Date('2027-01-05T23:59:59') ? 'holiday,' : '') + 'score,needs,weather,ups,pipe,launch,checks,sched';
     check(got.join() === want, 'cards: ' + got.join());
     check(surfaces === 1, 'cards do not share one surface colour (' + surfaces + ' different)');
     check(legacy === 0, legacy + ' legacy cards still showing');

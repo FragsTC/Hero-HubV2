@@ -3,13 +3,16 @@
 //  - The list is the shared Timeline, grouped by what to do next: residential quotes not texted yet, quotes that
 //    have sat 8 days or more, and this week's. Each row opens to its details and a link into the quote.
 //  - People on the Jobs list also see the estimate visits coming up in the next two weeks.
-// Quotes have no won or lost status in Hero HQ yet, so there is no close rate here; the card says what it can prove.
+//  - Medium and Large also draw the quote flow (stat kit FlowChart) for residential quotes: written, then texted to
+//    the customer, then booked. Hero HQ can count the first two. Quotes have no won or lost status yet, so "Booked"
+//    is drawn as a dashed outline with no number until that is tracked; the card says what it can prove.
 import React, { useMemo, useState } from 'react';
 import { useResource } from '../data/resource.js';
 import { pipeline } from '../data/loaders.js';
 import { go } from '../data/legacy.js';
 import { Calm, Card, LinkButton, Loading, Pills, Stale, Ticker } from '../ui/index.jsx';
 import { Timeline } from '../ui/Timeline.jsx';
+import { FlowChart } from '../../lib/stat-kit.jsx';
 import { useSize } from '../sizes.jsx';
 import { fromYmd, money, plural, ymd } from '../util.js';
 
@@ -49,6 +52,9 @@ export function Pipeline({ area }) {
   const follow = seen.filter(q => q.sent === false || q.at < Date.now() - 7 * 86400000).length;
   const visits = data.visits, t = ymd();
   const next = visits && visits[0];
+  // The flow only covers residential quotes: commercial quotes don't record whether they were sent.
+  const resQ = data.quotes.filter(q => q.kind === 'r'), resSent = resQ.filter(q => q.sent);
+  const flow = size !== 's' && view !== 'c' && resQ.length > 0;
   return (
     <Card area={area} title="Pipeline" icon="filter" count={follow} action={<LinkButton onClick={() => go('pricing')}>New quote</LinkButton>}>
       {res.data === undefined ? <Loading rows={4} /> : !data.quotes.length ? (
@@ -68,6 +74,15 @@ export function Pipeline({ area }) {
               <b>{plural(visits.length, 'estimate visit')}</b> in the next two weeks
               {next && <span>{' \u00b7 next ' + (next.day === t ? 'today' : fromYmd(next.day).toLocaleDateString('en-US', { weekday: 'short' })) + ' ' + next.time + (next.city ? ', ' + next.city : '')}</span>}
             </p>
+          )}
+          {flow && (
+            <div className="rh-pipe-flow" data-rh-flow>
+              <h3 className="rh-sub">Residential quote flow<span>Last 60 days</span></h3>
+              <FlowChart label="Residential quote flow, last 60 days" stages={[
+                { id: 'written', label: 'Written', value: resQ.length, note: money(resQ.reduce((a, q) => a + q.total, 0)) },
+                { id: 'texted', label: 'Texted', value: resSent.length, note: money(resSent.reduce((a, q) => a + q.total, 0)) },
+                { id: 'booked', label: 'Booked', ghost: true, note: 'Not tracked yet' }]} />
+            </div>
           )}
           <Timeline groups={groups} expanded={expanded} onExpandedChange={setExpanded} />
           {seen.length > (LIMIT[size] || LIMIT.m) && <p className="rh-dim rh-pipe-more">{seen.length - (LIMIT[size] || LIMIT.m)} more. Make the card larger to see them.</p>}
