@@ -10,14 +10,11 @@
 //   be read and a dismissed thing gets out of the way;
 // - small things move a small distance (4px for a row or a figure, 8px for a panel's content).
 //
-// Trial: on for the Checks page only. ?motion=old in the address puts the previous motion back on this device,
-// ?motion=new turns the kit on again (src/lib/page-mode.js).
-import React, { createContext, useContext, useRef } from 'react';
+// Every React page uses it: shared parts (sheets, menus, toasts, buttons, rows) read KIT, and pages' own timings sit
+// on the same steps (80, 150, 250, 350, 400ms).
+import React, { useRef } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { pageMode } from './page-mode.js';
-
-export const motionMode = pageMode('motion', 'hq-motion-kit');
 
 export const EASE = [0.22, 1, 0.36, 1];
 // Seconds. The names are the Transitions.dev token names.
@@ -26,6 +23,12 @@ export const DUR = { stagger: 0.04, micro: 0.08, quick: 0.15, fast: 0.25, medium
 const tw = (duration, ease) => ({ type: 'tween', duration, ease: ease || EASE });
 
 export const KIT = {
+  // Anything that slides or resizes in place: a tab mark, a switch thumb, a pressed button, rows making room.
+  move: tw(DUR.fast),
+  // Slow, settling moves: a figure counting up, a ring filling.
+  settle: tw(0.5),
+  // A button under a finger: down and back in 150ms.
+  press: tw(DUR.quick),
   // Drawer / sheet: in from its edge in 400ms, out in 250ms. The scrim fades with it, a little quicker.
   sheet: { open: tw(DUR.slow), close: tw(DUR.fast) },
   scrim: { open: tw(DUR.fast, 'easeOut'), close: tw(DUR.quick, 'easeOut') },
@@ -54,23 +57,14 @@ export const KIT = {
   tabs: tw(DUR.fast)
 };
 
-// Is the kit on for this part of the app? A page turns it on by wrapping itself in <MotionKit>.
-const Ctx = createContext(false);
-export const useKit = () => useContext(Ctx);
-export function MotionKit({ children }) {
-  return <Ctx.Provider value={motionMode.reactOn()}>{children}</Ctx.Provider>;
-}
-
 // Text states swap / number subtle change: when the text changes, the old one fades out as the new one comes in
 // 4px from below (or from above when a figure went down). `n` is the figure behind the text, when there is one.
 export function Swap({ text, n, className, ...rest }) {
-  const kit = useKit();
   const last = useRef({ text, n, dir: 1 });
   if (last.current.text !== text) {
     const dir = typeof n === 'number' && typeof last.current.n === 'number' && n < last.current.n ? -1 : 1;
     last.current = { text, n, dir };
   }
-  if (!kit) return <span className={className} {...rest}>{text}</span>;
   const dir = last.current.dir;
   return (
     <span className={(className ? className + ' ' : '') + 'mk-swap'} {...rest}>

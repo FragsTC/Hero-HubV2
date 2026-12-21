@@ -9,9 +9,10 @@ import { createRoot } from 'react-dom/client';
 import { AnimatePresence, LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import * as m from 'motion/react-m';
 import './confirm.css';
+import { KIT } from '../lib/motion-kit.jsx';
 
 const DANGER = /\b(delete|remove|turn off|leave|archive|discard)\b/i;
-const SPRING = { type: 'spring', stiffness: 420, damping: 34, mass: 0.9 };
+const SPRING = KIT.move;
 
 // Same reading of the message as the old dialog, so no caller has to change.
 export function parse(message, o) {
@@ -68,9 +69,9 @@ function Host() {
         <AnimatePresence>
           {ask && (
             <div className="rh hqc hq-dlg-scrim" key={ask.id} data-no-tc data-hq-confirm>
-              <m.div className="hqc-scrim" onClick={() => settle(ask.id, false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} />
+              <m.div className="hqc-scrim" onClick={() => settle(ask.id, false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} />
               <m.section ref={box} className={'hqc-box hq-dlg' + (ask.danger ? ' is-danger' : '')} role="alertdialog" aria-modal="true" aria-labelledby="hqc-t" aria-describedby={ask.body ? 'hqc-p' : undefined}
-                initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, y: 8, transition: { duration: 0.12 } }} transition={SPRING}>
+                initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, y: 8, transition: { duration: 0.15 } }} transition={SPRING}>
                 <h2 id="hqc-t">{ask.title}</h2>
                 {ask.body && <p id="hqc-p">{ask.body}</p>}
                 <footer>

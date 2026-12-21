@@ -49,7 +49,7 @@ export function WaitingCard({ S, focus }) {
               const on = open === r.id, flags = (r.flags || []).filter(f => M.FLAG_TEXT[f]);
               return (
                 <m.li key={r.id} className={'rt-row is-x' + (on ? ' is-open' : '')} data-rt-req={r.id} layout="position" transition={SPRING}
-                  exit={{ opacity: 0, x: 24, transition: { duration: 0.18 } }}>
+                  exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }}>
                   <button type="button" className="rt-row-btn" aria-expanded={on} onClick={() => setOpen(on ? '' : r.id)}>
                     <Avatar name={r.employee} />
                     <span className="rt-row-t"><b>{r.employee}</b><small>{M.datesTitle(M.datesOf(r))}, {M.hoursOf(r)} hrs{M.kindWord(r) ? ', ' + M.kindWord(r) : ''}</small></span>

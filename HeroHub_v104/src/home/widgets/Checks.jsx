@@ -16,7 +16,7 @@ function age(c, t) { return Math.max(0, daysBetween(c.date || t, t)); }
 function tone(c, t) { return c.remindOn && c.remindOn < t ? 'bad' : age(c, t) >= 7 ? 'warn' : 'ok'; }
 const out = (c, t) => (age(c, t) === 0 ? 'Today' : age(c, t) === 1 ? '1 day out' : age(c, t) + ' days out');
 const BADGE = { bad: 'Overdue', warn: '7+ days', ok: 'Recent' };
-const FADE = { duration: 0.16, ease: 'easeOut' };
+const FADE = { duration: 0.15, ease: 'easeOut' };
 
 export function Checks({ area }) {
   const { user, isManager } = useAuth();

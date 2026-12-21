@@ -50,7 +50,7 @@
 .to-bal-sub { grid-column: 1; font-size: 13px; color: var(--m-text-2); }
 .to-bal-right { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
 .to-bar { display: flex; gap: 3px; height: 8px; border-radius: 999px; overflow: hidden; background: var(--m-surface-2); }
-.to-bar i { display: block; height: 100%; flex: 0 1 0; min-width: 4px; animation: to-grow .7s cubic-bezier(.2,.8,.2,1) both .15s; transform-origin: left; }
+.to-bar i { display: block; height: 100%; flex: 0 1 0; min-width: 4px; animation: to-grow .7s cubic-bezier(.22, 1, .36, 1) both .15s; transform-origin: left; }
 @keyframes to-grow { from { transform: scaleX(0); } }
 .to-bar .u, .to-legend i.u { background: var(--m-text-3); }
 .to-bar .p, .to-legend i.p { background: var(--m-warning); }

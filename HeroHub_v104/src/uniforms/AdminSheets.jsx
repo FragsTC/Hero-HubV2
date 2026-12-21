@@ -236,7 +236,7 @@ export function CategoriesSheet({ open, onClose }) {
           ? <ul className="uf-catlist">
             <AnimatePresence initial={false}>
               {rows.map((r, i) => (
-                <m.li key={r.k} className="uf-catrow" data-uf-cat={i} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 16, transition: { duration: 0.14 } }} transition={SPRING}>
+                <m.li key={r.k} className="uf-catrow" data-uf-cat={i} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 16, transition: { duration: 0.15 } }} transition={SPRING}>
                   <input className="uf-catname" maxLength={a.MAX_CAT} autoComplete="off" aria-label={'Category ' + (i + 1) + ' name'} value={r.name} aria-invalid={r.bad || undefined}
                     onChange={e => { const val = e.target.value; setErr(''); upd(n => { n.rows[i] = Object.assign({}, n.rows[i], { name: val, bad: false }); }); }} />
                   <IconBtn icon="chevron-down" className="is-up" label={'Move ' + (r.name.trim() || 'category') + ' up'} disabled={i === 0 || busy} onClick={() => move(i, -1)} />

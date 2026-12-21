@@ -14,7 +14,7 @@ import {
   range, runLabel, runs, short, shortName, snapshot, thisMonday, today, useVersion, wd, weekTiles
 } from './data.js';
 
-const EASE = [0.2, 0.8, 0.2, 1];
+const EASE = [0.22, 1, 0.36, 1];
 const rise = i => ({ initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.4, ease: EASE, delay: i * 0.04 } });
 const reduced = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
@@ -55,7 +55,7 @@ function Hero({ html, week, amount }) {
     return () => c.stop();
   }, [html, week, amount]);
   if (!html) return null;
-  return <m.div ref={box} className="rdg-hero" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.34, ease: EASE }} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <m.div ref={box} className="rdg-hero" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 // Phones: last week / the week before, the week as one card, Tech of the week, and the More row for the rest.
@@ -143,7 +143,7 @@ function Inspections({ ins, w }) {
                   {hist.map((h, i) => {
                     const wk = addDays(w, -7 * (8 - i));
                     return <m.i key={i} className={h} title={t.truck + ', week of ' + short(wk) + ', ' + (SQ[h] || h)}
-                      initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.24, ease: EASE, delay: 0.22 + (r * 8 + i) * 0.012 }} />;
+                      initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.25, ease: EASE, delay: 0.22 + (r * 8 + i) * 0.012 }} />;
                   })}
                 </span>
               </React.Fragment>
@@ -159,7 +159,7 @@ function Inspections({ ins, w }) {
 function RingFig({ frac, tone, children }) {
   const R = 33, C = 2 * Math.PI * R, f = Math.max(0, Math.min(1, frac || 0));
   return (
-    <m.span className={'dg-ring is-' + tone} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3, ease: EASE }}>
+    <m.span className={'dg-ring is-' + tone} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35, ease: EASE }}>
       <svg viewBox="0 0 76 76" width="76" height="76" aria-hidden="true">
         <circle className="t" cx="38" cy="38" r={R} />
         {f > 0 && <circle className="v" cx="38" cy="38" r={R} strokeDasharray={C.toFixed(2)} strokeDashoffset={(C * (1 - f)).toFixed(2)} />}

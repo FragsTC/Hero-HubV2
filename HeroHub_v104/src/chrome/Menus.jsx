@@ -47,7 +47,7 @@ function MenuBox({ it }) {
   }, [it.id]);
   return (
     <m.div ref={box} className="hq-menu" role="menu" data-hq-menu style={{ left: pos.left, top: pos.top }}
-      initial={{ opacity: 0, scale: 0.96, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.1 } }} transition={POP}>
+      initial={{ opacity: 0, scale: 0.96, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.08 } }} transition={POP}>
       {it.items.map((x, i) => x === '-' ? <hr key={i} /> : (
         <button key={i} type="button" role="menuitem" className={x.danger ? 'is-danger' : undefined}
           onClick={() => { closeMenu(); if (x.run) call(x.run); }}>
@@ -72,7 +72,7 @@ export function Toolbar() {
     <AnimatePresence>
       {t && (
         <m.div key="ftb" className="m3-ftb" role="toolbar" aria-label="Actions for selected items" data-hq-toolbar
-          initial={{ opacity: 0, x: '-50%', y: 24 }} animate={{ opacity: 1, x: '-50%', y: 0 }} exit={{ opacity: 0, x: '-50%', y: 16, transition: { duration: 0.14 } }} transition={SPRING}>
+          initial={{ opacity: 0, x: '-50%', y: 24 }} animate={{ opacity: 1, x: '-50%', y: 0 }} exit={{ opacity: 0, x: '-50%', y: 16, transition: { duration: 0.15 } }} transition={SPRING}>
           {t.items.map((x, i) => (
             <button key={t.id + ':' + i} type="button" className={'m3-ftb-b' + (x.danger ? ' is-danger' : '')} onClick={e => x.run && x.run(e, e.currentTarget)}>
               <i className="m3-ftb-ic" style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: icon(x.icon, 22) }} /><span>{x.label}</span>

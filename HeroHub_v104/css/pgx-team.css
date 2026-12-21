@@ -9,7 +9,7 @@
     --pgx-sky: #DCEBF7; --pgx-skyk: #0B4F80; --pgx-mint: #DCF2E8; --pgx-mintk: #0F6143;
     --pgx-peach: #FBE4D6; --pgx-peachk: #8A3A17; --pgx-butter: #FAF0CC; --pgx-butterk: #7A4D06;
     --pgx-plain: var(--m-surface-2, #EEF2F6); --pgx-plaink: var(--m-text-2, #4B5B6B);
-    --pgx-ease: cubic-bezier(.2, .8, .2, 1);
+    --pgx-ease: cubic-bezier(.22, 1, .36, 1);
   }
   html[data-theme="dark"] :is(#teamchat, #announcements, #profiles, #admin) {
     --pgx-sky: #21405F; --pgx-skyk: #9CCBF0; --pgx-mint: #17402F; --pgx-mintk: #8FD9B6;

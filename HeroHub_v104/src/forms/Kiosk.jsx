@@ -10,7 +10,7 @@ import * as m from 'motion/react-m';
 import { Ic, Tiles, Zoom } from './parts.jsx';
 import { F, fn } from './data.js';
 
-const EASE = [0.2, 0.8, 0.2, 1];
+const EASE = [0.22, 1, 0.36, 1];
 
 function Pad({ onInk, children }) {
   const box = useRef(null), canvas = useRef(null), pad = useRef(null);
@@ -82,7 +82,7 @@ export function Kiosk({ S, onBack, onDone }) {
 
   return createPortal(
     <m.div id="fm-kiosk" className="fm-kiosk fd" role="dialog" aria-modal="true" aria-labelledby="fm-k-title" ref={root} data-no-tc
-      initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }}>
+      initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }}>
       <div className="fm-k-bar">
         {!done && <button type="button" className="fx-btn ghost sm" id="fm-k-back" onClick={back}><Ic n="chevron-left" s={16} /><span>Back</span></button>}
         <span className="fm-k-brand"><img src="assets/hero-hq-icon.svg" alt="" /><span>Window Hero</span></span><span className="fm-k-sp" />
@@ -90,7 +90,7 @@ export function Kiosk({ S, onBack, onDone }) {
       <div className="fm-k-body">
         <AnimatePresence mode="wait" initial={false}>
           {done ? (
-            <m.div key="done" className="fm-k-page" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }}>
+            <m.div key="done" className="fm-k-page" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }}>
               <div className="fm-k-done">
                 <m.span className="fm-k-done-ic" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 22, delay: 0.08 }}><Ic n="check-circle" s={44} /></m.span>
                 <h1 id="fm-k-title" tabIndex={-1} ref={h1}>Signed — hand the phone back</h1>
@@ -99,7 +99,7 @@ export function Kiosk({ S, onBack, onDone }) {
               </div>
             </m.div>
           ) : (
-            <m.div key="form" className="fm-k-page" exit={{ opacity: 0, transition: { duration: 0.12 } }}>
+            <m.div key="form" className="fm-k-page" exit={{ opacity: 0, transition: { duration: 0.15 } }}>
               <h1 id="fm-k-title" tabIndex={-1} ref={h1}>{t.title}</h1>
               {t.intro ? <p className="fm-k-intro">{t.intro}</p> : null}
               <section className="fm-k-sec"><h2>Your details</h2>
@@ -114,10 +114,10 @@ export function Kiosk({ S, onBack, onDone }) {
                 <div className="fm-k-sig-h"><span id="fm-k-sig-l">Sign here</span><span className="fm-k-signed" aria-hidden="true"><Ic n="tick" s={14} />Signed</span>
                   <button type="button" className="fx-btn ghost sm" id="fm-k-clear" onClick={() => { if (pad.current) { pad.current.clear(); onInk(pad.current); } }}><Ic n="refresh" s={16} /><span>Clear</span></button></div>
                 <Pad onInk={onInk}>
-                  <AnimatePresence initial={false}>{!ink.count && <m.span key="h" className="fm-pad-hint" id="fm-pad-hint" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>Sign with your finger or mouse</m.span>}</AnimatePresence>
+                  <AnimatePresence initial={false}>{!ink.count && <m.span key="h" className="fm-pad-hint" id="fm-pad-hint" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>Sign with your finger or mouse</m.span>}</AnimatePresence>
                 </Pad>
               </div>
-              <AnimatePresence initial={false}>{err && <m.p key={err} className="fm-err fm-k-err" id="fm-k-err" role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>{err}</m.p>}</AnimatePresence>
+              <AnimatePresence initial={false}>{err && <m.p key={err} className="fm-err fm-k-err" id="fm-k-err" role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>{err}</m.p>}</AnimatePresence>
               <m.button type="button" className="fx-btn primary lg fm-k-sign" id="fm-k-sign" disabled={!ok || busy} onClick={sign} whileTap={ok && !busy ? { scale: 0.98 } : undefined}><Ic n="pen-new" /><span>{busy ? 'Saving…' : 'Sign'}</span></m.button>
               <p className="fm-k-why" id="fm-k-why">{why}</p>
             </m.div>

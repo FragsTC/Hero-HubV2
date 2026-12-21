@@ -43,7 +43,7 @@ html[data-theme="dark"] :is(#leaderboard, #upsells, #heroclub) .pgm > .pgm-moreb
 #upsells .pc-t > .upp-bar { display: block; height: 6px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: rgba(17,28,45,.07); }
 #upsells .upp-bar i { display: block; height: 100%; width: var(--w, 0); border-radius: 3px; background: var(--c, var(--hq-blue, #0074BA)); }
 #upsells .pc-r { cursor: pointer; }
-#upsells .pc-r.pgm-out { opacity: 0; transform: translateX(40px); transition: opacity .3s, transform .35s cubic-bezier(.2,.8,.2,1); }
+#upsells .pc-r.pgm-out { opacity: 0; transform: translateX(40px); transition: opacity .3s, transform .35s cubic-bezier(.22, 1, .36, 1); }
 :is(#upsells, #heroclub) .pc button:focus-visible, #upsells button.pc-r:focus-visible { outline: 2px solid var(--m-primary, var(--hq-blue, #0074BA)); outline-offset: 2px; }
 #heroclub .hcp-card .pc-top { margin-bottom: 8px; }
 #heroclub .hcp-card #hc-pinc:empty { display: none; }

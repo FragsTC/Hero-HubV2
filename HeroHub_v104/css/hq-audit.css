@@ -116,7 +116,7 @@ html body .pgh .hq-daynums > div.is-today small, html body .pgh .hq-daynums > di
   .tu-filt > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; cursor: pointer; list-style: none; font-size: 14px; color: var(--m-text-2); }
   .tu-filt > summary::-webkit-details-marker { display: none; }
   .tu-filt > summary b { flex: 1 1 auto; min-width: 0; color: var(--m-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tu-filt > summary svg { flex: none; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+  .tu-filt > summary svg { flex: none; transition: transform .2s cubic-bezier(.22, 1, .36, 1); }
   .tu-filt[open] > summary svg { transform: rotate(180deg); }
   .tu-filt > summary:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; border-radius: 14px; }
   .tu-filt-b { display: flex; flex-direction: column; gap: 12px; padding: 4px 14px 14px; min-width: 0; }

@@ -62,7 +62,7 @@ function Customer({ S, phone, onNext }) {
           <button type="button" className="rqr-more" aria-expanded={more} aria-controls="rqr-extra" onClick={() => setMore(!more)}>
             <m.span animate={{ rotate: more ? 45 : 0 }} transition={SPRING} style={{ display: 'inline-flex' }}><QIcon n="plus" size={16} /></m.span><span>Email, date and notes</span></button>
           <AnimatePresence initial={false}>
-            {more && <m.div id="rqr-extra" className="rqr-extra" key="x" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={SOFT}>{extra}</m.div>}
+            {more && <m.div id="rqr-extra" className="rqr-extra" key="x" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={SOFT}>{extra}</m.div>}
           </AnimatePresence>
         </> : extra}
       </div>
@@ -95,7 +95,7 @@ function Saved({ S }) {
               const when = s.savedAt ? new Date(s.savedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : A.niceDate(s.date);
               const cur = s.id === S.Q.id;
               return (
-                <m.li key={s.id} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={SOFT}>
+                <m.li key={s.id} layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={SOFT}>
                   <button type="button" className={'rqr-srow' + (cur ? ' is-current' : '')} data-open={s.id} aria-current={cur ? 'true' : undefined} onClick={() => A.open(s.id)}>
                     <span className="rqr-sic" aria-hidden="true"><Icon name="calculator" size={18} /></span>
                     <span className="rqr-stx"><b>{s.name || s.address || 'No name'}</b><span>{(when ? 'Saved ' + when : 'Saved') + (s.textedAt ? ', texted' : '')}</span></span>
@@ -141,7 +141,7 @@ function Svc({ s, S }) {
       </div>
       <AnimatePresence initial={false} mode="popLayout">
         {on ? (
-          <m.div key="on" className="rqr-svc-on" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={SOFT}>
+          <m.div key="on" className="rqr-svc-on" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={SOFT}>
             <div className="rqr-stepper">
               <m.button type="button" className="rqr-round" aria-label={'Less ' + s.name} data-step="-1" whileTap={{ scale: 0.9 }} transition={SPRING} onClick={() => A.bump(s.k, -1)}><QIcon n="minus" size={18} /></m.button>
               <Qty s={s} q={q} />
@@ -170,7 +170,7 @@ function Receipt({ S, money }) {
         <AnimatePresence initial={false}>
           {S.lines.length ? S.lines.map(l => {
             const s = A.SVCS.find(x => x.k === l.k);
-            return <m.li key={l.k} layout="position" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={SOFT}>
+            return <m.li key={l.k} layout="position" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={SOFT}>
               <span>{l.name}<em>{A.qtyText(s, l.qty)}</em></span><b>{A.money(l.amount)}</b></m.li>;
           }) : <m.li key="none" className="rqr-r-empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>Tap <b>+</b> on a service to add it.</m.li>}
         </AnimatePresence>
@@ -206,7 +206,7 @@ function Services({ S, phone, onGo, money }) {
           <div className="rqr-card-h"><h2>Services</h2>{phone && <span className="rqr-hint">Tap − or +</span>}</div>
           <HaloToggleGroup id="rqr-group" label="Service groups" value={S.group} onChange={g => A.setGroup(g)} options={tabs} />
           <AnimatePresence mode="wait" initial={false}>
-            <m.div key={S.group} className="rqr-grid" id="rq-grid" initial={{ opacity: 0, x: 14 * dir }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 * dir, transition: { duration: 0.1 } }} transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}>
+            <m.div key={S.group} className="rqr-grid" id="rq-grid" initial={{ opacity: 0, x: 14 * dir }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 * dir, transition: { duration: 0.08 } }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
               {A.SVCS.filter(s => s.g === S.group).map(s => <Svc key={s.k} s={s} S={S} />)}
             </m.div>
           </AnimatePresence>
@@ -330,7 +330,7 @@ export function QuotePage({ open }) {
         <HaloToggleGroup id="rqr-steps" label="Quote steps" value={String(S.step)} onChange={x => go(Number(x))} options={steps} />
       </div>
       <AnimatePresence mode="wait" initial={false}>
-        <m.div key={S.step} className="rqr-view" initial={reduce ? false : { opacity: 0, x: 18 * dir }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 * dir, transition: { duration: 0.1 } }} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}>
+        <m.div key={S.step} className="rqr-view" initial={reduce ? false : { opacity: 0, x: 18 * dir }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 * dir, transition: { duration: 0.08 } }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
           {view}
         </m.div>
       </AnimatePresence>

@@ -26,7 +26,7 @@ function Tab({ p, on, pill, onGo }) {
       <span className="m3-nav-ic">
         <i style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: icon(p.icon, 24) }} />
         <AnimatePresence>
-          {p.badge && <m.b key="b" className="m3-nav-badge" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0, transition: { duration: 0.14 } }} transition={POP}>{p.badge}</m.b>}
+          {p.badge && <m.b key="b" className="m3-nav-badge" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0, transition: { duration: 0.15 } }} transition={POP}>{p.badge}</m.b>}
         </AnimatePresence>
       </span>
       <span className="rch-tab-t">{p.label}</span>

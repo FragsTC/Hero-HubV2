@@ -77,9 +77,9 @@ export function Sheet({ open, onClose, title, children, foot, id, wide }) {
     <AnimatePresence>
       {open && (
         <m.div key="s" className="rt-scrim rh rt" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={key}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: 0.16 }}>
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ duration: 0.15 }}>
           <m.div ref={card} className={'rt-sheet' + (wide ? ' is-wide' : '')} role="dialog" aria-modal="true" aria-labelledby={id + '-t'} tabIndex={-1} data-rt-sheet={id}
-            initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16, transition: { duration: 0.12 } }} transition={SOFT}>
+            initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16, transition: { duration: 0.15 } }} transition={SOFT}>
             <div className="rt-grab" aria-hidden="true" />
             <header className="rt-sheet-head">
               <h2 id={id + '-t'}>{title}</h2>

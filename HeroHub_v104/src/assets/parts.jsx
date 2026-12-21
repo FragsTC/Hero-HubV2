@@ -9,7 +9,7 @@ import { closeDialog } from './dialogs.js';
 import { errText, itemIcon, statusOf, plural } from './data.js';
 
 export { Icon, Sheet, SPRING };
-export const FADE = { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.12 } }, transition: SPRING };
+export const FADE = { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.15 } }, transition: SPRING };
 // A sheet keeps drawing while it slides away, so it holds on to the last thing it showed.
 export function useKeep(v) { const r = useRef(v); if (v) r.current = v; return r.current; }
 

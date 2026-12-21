@@ -265,7 +265,7 @@ html[data-theme="dark"] .bd-kmeta.is-today { color: #FFB547; }
 /* item panel: side sheet; full screen on phones */
 .bd-panel-back { position: fixed; inset: 0; z-index: 1800; background: rgba(17, 28, 45, .38); animation: m-fade .18s ease both; }
 .bd-panel-back[hidden], .bd-panel[hidden] { display: none; }
-.bd-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1810; width: min(540px, 100vw); display: flex; flex-direction: column; background: var(--m-surface); color: var(--m-text); box-shadow: var(--m-shadow-lift); border-left: 1px solid var(--m-border); animation: bd-slide .22s cubic-bezier(.2, .8, .2, 1) both; }
+.bd-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1810; width: min(540px, 100vw); display: flex; flex-direction: column; background: var(--m-surface); color: var(--m-text); box-shadow: var(--m-shadow-lift); border-left: 1px solid var(--m-border); animation: bd-slide .22s cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes bd-slide { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }
 body.bd-panel-open { overflow: hidden; }
@@ -489,7 +489,7 @@ html.bd-sheet-open, html.bd-sheet-open body { overflow: hidden; }
 }
 /* Phones: a bottom sheet (rounded top, grab handle, slides up) instead of a full-screen panel. */
 @media (max-width: 699px) {
-  .bd-panel { top: auto; left: 0; right: 0; bottom: 0; width: 100vw; height: auto; max-height: 92dvh; border: 0; border-radius: 28px 28px 0 0; overflow: hidden; animation: bd-sheet-up .3s cubic-bezier(.2, .8, .2, 1) both; touch-action: pan-y; }
+  .bd-panel { top: auto; left: 0; right: 0; bottom: 0; width: 100vw; height: auto; max-height: 92dvh; border: 0; border-radius: 28px 28px 0 0; overflow: hidden; animation: bd-sheet-up .3s cubic-bezier(.22, 1, .36, 1) both; touch-action: pan-y; }
   .bd-panel-back { display: block; background: rgba(9, 15, 26, .5); }
   .bd-panel-back[hidden] { display: none; }
   .bd-grab { flex: none; display: grid; place-items: center; height: 24px; cursor: grab; touch-action: none; }
@@ -691,7 +691,7 @@ html[data-theme="dark"] .bd-arch b { color: var(--hq-blue-text-dk, #5AB8F0); }
    Premium board page (Card.dc.html and the board mockups). js/boards.js: bcardHtml, toolsHtml, qaHtml, kanbanHtml,
    groupHead, mixBar, emptyHtml, swipe and drag. Tokens only; dark and Shop ride on them.
    ====================================================================================================================== */
-#boards-root { --bd-ease: var(--hq-ease, cubic-bezier(.2, .8, .2, 1)); --bd-ground: color-mix(in srgb, var(--m-border) 55%, transparent);
+#boards-root { --bd-ease: var(--hq-ease, cubic-bezier(.22, 1, .36, 1)); --bd-ground: color-mix(in srgb, var(--m-border) 55%, transparent);
   --bd-swipe-done: color-mix(in srgb, var(--m-success) 62%, #000); --bd-swipe-later: var(--m-primary); }
 #boards-root svg { flex: none; }
 #boards-root .is-hold { display: none; }
@@ -1008,7 +1008,7 @@ html[data-theme="dark"] #boards-root tr.is-dd-src, html[data-theme="dark"] #boar
 body.bd-dd-on #boards-root .bd-kanban { scroll-snap-type: none !important; scroll-behavior: auto; }
 body.bd-dd-ptr, body.bd-dd-ptr * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
 /* The lifted copy that follows the pointer (moved with translate; lifted with scale and rotate) */
-#boards-root .bd-dghost { position: fixed !important; left: 0; top: 0; z-index: 3000; margin: 0; pointer-events: none; will-change: translate; transition: scale .18s cubic-bezier(.2, .8, .2, 1), rotate .18s cubic-bezier(.2, .8, .2, 1); }
+#boards-root .bd-dghost { position: fixed !important; left: 0; top: 0; z-index: 3000; margin: 0; pointer-events: none; will-change: translate; transition: scale .18s cubic-bezier(.22, 1, .36, 1), rotate .18s cubic-bezier(.22, 1, .36, 1); }
 #boards-root .bd-dghost.is-lifted { scale: 1.03; rotate: 2deg; }
 #boards-root .bd-dghost.is-card .bd-bc { box-shadow: 0 18px 32px rgba(17, 28, 45, .24); border-color: var(--m-border); transform: none; }
 #boards-root .bd-dghost.is-row { overflow: hidden; border-radius: 10px; background: var(--m-surface); box-shadow: 0 0 0 1px var(--m-border), 0 16px 30px rgba(17, 28, 45, .24); }

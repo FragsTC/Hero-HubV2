@@ -202,7 +202,7 @@ export function MyDayPage({ screen }) {
     <AnimatePresence>{err && <m.p key={err} className="myr-err" role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={SPRING}><Icon name="alert-triangle" size={16} />{err}</m.p>}</AnimatePresence>
   );
   const who = <PersonBox f={f} me={me} mgr={mgr} staff={staff} onPerson={setPerson} />;
-  const slide = { initial: { opacity: 0, x: 24 * dir }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -24 * dir, transition: { duration: 0.12 } }, transition: SPRING };
+  const slide = { initial: { opacity: 0, x: 24 * dir }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -24 * dir, transition: { duration: 0.15 } }, transition: SPRING };
   const pane = () => {
     if (f.step === 1) return f.mode === 'end' ? <TruckPane f={f} set={set} onPick={pick} usual="" who={who} /> : <TruckPane f={f} set={set} onPick={pick} usual={api().usual(f.person)} who={who} />;
     if (f.step === 2) return <HoursPane f={f} onHours={onHours} />;
@@ -260,7 +260,7 @@ export function MyDayPage({ screen }) {
             </button>
             <AnimatePresence initial={false}>
               {(moreOpen || f.truck === '__other') && (
-                <m.div key="b" id="myr-more-b" className="myd-more-b" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }} transition={SPRING}>
+                <m.div key="b" id="myr-more-b" className="myd-more-b" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }} transition={SPRING}>
                   <ModeSwitch mode={f.mode} onMode={setMode} />
                   {who}
                   <button type="button" className={'tk-other' + (f.truck === '__other' ? ' on' : '')} role="radio" aria-checked={f.truck === '__other'} onClick={() => pick('__other')}>

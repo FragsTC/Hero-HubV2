@@ -1,5 +1,5 @@
 /* Upsells (js/upsells.js). MaterialM tokens, so dark mode follows. */
-#upsells { --up-ease: var(--hq-ease, cubic-bezier(.2, .8, .2, 1)); --up-enter: cubic-bezier(.22, 1, .36, 1); --up-track: color-mix(in srgb, var(--m-border) 55%, var(--m-surface-2)); font-variant-numeric: tabular-nums; }
+#upsells { --up-ease: var(--hq-ease, cubic-bezier(.22, 1, .36, 1)); --up-enter: cubic-bezier(.22, 1, .36, 1); --up-track: color-mix(in srgb, var(--m-border) 55%, var(--m-surface-2)); font-variant-numeric: tabular-nums; }
 .up-short { display: none; }
 @media (max-width: 600px) { .up-long { display: none; } .up-short { display: inline; } }
 .up-month { display: flex; align-items: center; gap: 6px; margin: 0 0 16px; }

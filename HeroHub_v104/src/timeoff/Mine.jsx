@@ -63,7 +63,7 @@ export function MyRequestsCard({ S, staffId, name, phone }) {
               <AnimatePresence initial={false}>
                 {list.map(x => (
                   <m.li key={x.id} className={'rt-row' + (x.upcoming ? '' : ' is-past') + (x.status === 'closed' ? ' is-co' : '')} data-rt-row={x.id}
-                    layout="position" transition={SPRING} exit={{ opacity: 0, x: 24, transition: { duration: 0.16 } }}>
+                    layout="position" transition={SPRING} exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }}>
                     <DateTile dk={x.first} MON={M.MON} />
                     <span className="rt-row-t"><b>{x.title}</b><small>{x.bits.join(', ')}</small>{x.note && <small className="rt-row-note">{x.note}</small>}</span>
                     <Badge status={x.status}>{x.status === 'closed' ? 'Closed' : M.CHIP[x.status] || x.status}</Badge>

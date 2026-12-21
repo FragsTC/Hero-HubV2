@@ -69,7 +69,7 @@
 .uni-sz button:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 .uni-add-ck { flex: none; }
 .uni-add.btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.uni-bal-bar span { transition: width .6s cubic-bezier(.2,.8,.2,1), background .3s; }
+.uni-bal-bar span { transition: width .6s cubic-bezier(.22, 1, .36, 1), background .3s; }
 .uni-item-buy { display: flex; align-items: center; gap: 8px; }
 .uni-item-buy .uni-add { flex: 1 1 auto; min-width: 0; width: 100%; }
 .uni-item-controls select { flex: 1 1 auto; min-width: 0; width: auto; min-height: 36px; padding-top: 6px; padding-bottom: 6px; }

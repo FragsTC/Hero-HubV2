@@ -46,7 +46,7 @@ function ToolRow({ i, onOpen, mgr }) {
   return (
     <m.div className={'rx-row is-tool is-' + tone} role="button" tabIndex={0} data-rx-row={i.tag} aria-label={(i.asset || i.tag) + ', ' + statusOf(i.status)[1]}
       onClick={() => onOpen(i, '')} onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); onOpen(i, ''); } }}
-      layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={SPRING}>
+      layout="position" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={SPRING}>
       <span className="rx-item"><Tile item={i} /><span className="rx-tx"><b>{i.asset || 'Unnamed tool'}</b><small>{i.tag}, {i.category || 'Other'}</small></span></span>
       <span className="rx-c-st"><Status s={i.status} /></span>
       <span className="rx-c-wh rx-tx"><b>{mineToo ? 'You' : i.status === 'Checked Out' ? i.employee || 'Someone' : whereLine(i)}</b>{sub && <small>{sub}</small>}</span>

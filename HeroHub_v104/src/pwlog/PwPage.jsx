@@ -18,7 +18,7 @@ import { LogSheet } from './LogSheet.jsx';
 import { clock, errText, fmt, h1, pwRes, summary, usedFor } from './data.js';
 
 const PAGE = 60;
-const rowIn = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.12 } }, transition: SOFT };
+const rowIn = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.15 } }, transition: SOFT };
 
 function Tag({ tone, children }) {
   return <span className={'rpw-st' + (tone ? ' is-' + tone : '')}><i aria-hidden="true" />{children}</span>;
@@ -179,7 +179,7 @@ export function PwPage({ open }) {
         </div>
       )}
       <AnimatePresence mode="wait" initial={false}>
-        <m.div key={filter} className="rpw-body" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>
+        <m.div key={filter} className="rpw-body" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15, ease: 'easeOut' }}>
           {body}
         </m.div>
       </AnimatePresence>

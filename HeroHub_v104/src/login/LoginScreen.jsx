@@ -10,8 +10,8 @@ import { AnimatePresence, useAnimationControls, useReducedMotion } from 'motion/
 import * as m from 'motion/react-m';
 import { whenLegacyReady } from '../lib/events.js';
 
-const EASE = [0.2, 0.8, 0.2, 1];
-const SHAKE = { x: [0, -7, 7, -4, 4, 0], transition: { duration: 0.36, ease: 'easeInOut' } };
+const EASE = [0.22, 1, 0.36, 1];
+const SHAKE = { x: [0, -7, 7, -4, 4, 0], transition: { duration: 0.35, ease: 'easeInOut' } };
 
 const auth = () => window.hqAuth || null;
 const pk = () => window.hqPasskey || null;
@@ -32,7 +32,7 @@ function Note({ text, tone = 'error', id }) {
       <AnimatePresence mode="wait" initial={false}>
         {text ? (
           <m.span key={text} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 4 }}
-            transition={{ duration: 0.18, ease: EASE }}>{text}</m.span>
+            transition={{ duration: 0.15, ease: EASE }}>{text}</m.span>
         ) : null}
       </AnimatePresence>
     </div>
@@ -57,7 +57,7 @@ function PasswordField({ id, label, value, onChange, autoComplete, placeholder, 
 function Primary({ id, busy, children, busyText, type = 'submit', onClick }) {
   return (
     <m.button id={id} type={type} className="lg-btn" disabled={busy} onClick={onClick}
-      whileTap={busy ? undefined : { scale: 0.98 }} transition={{ duration: 0.12 }}>
+      whileTap={busy ? undefined : { scale: 0.98 }} transition={{ duration: 0.15 }}>
       {busy ? busyText : children}
     </m.button>
   );
@@ -65,7 +65,7 @@ function Primary({ id, busy, children, busyText, type = 'submit', onClick }) {
 
 function BackButton({ onClick }) {
   return (
-    <m.button type="button" className="lg-back" onClick={onClick} whileTap={{ scale: 0.98 }} transition={{ duration: 0.12 }}>
+    <m.button type="button" className="lg-back" onClick={onClick} whileTap={{ scale: 0.98 }} transition={{ duration: 0.15 }}>
       <span aria-hidden="true">←</span> Back to Sign In
     </m.button>
   );
@@ -88,12 +88,12 @@ function Scan({ state }) {
         <m.path d={FACE_C} style={{ transformOrigin: '12px 12px', transformBox: 'view-box' }}
           animate={{ scale: looking ? 0.88 : ok ? [1, 1.08, 1] : 1 }}
           transition={{ duration: looking ? 0.5 : 0.35, ease: EASE }} />
-        <m.path d={FACE_F} animate={{ opacity: ok ? 0 : 1 }} transition={{ duration: 0.2 }} />
+        <m.path d={FACE_F} animate={{ opacity: ok ? 0 : 1 }} transition={{ duration: 0.25 }} />
         <m.path d="m8 12.5 3 3 5-6" style={{ transformOrigin: '12px 12px', transformBox: 'view-box' }}
-          initial={false} animate={{ opacity: ok ? 1 : 0, scale: ok ? 1 : 0.6 }} transition={{ duration: 0.3, ease: EASE, delay: ok ? 0.1 : 0 }} />
+          initial={false} animate={{ opacity: ok ? 1 : 0, scale: ok ? 1 : 0.6 }} transition={{ duration: 0.35, ease: EASE, delay: ok ? 0.1 : 0 }} />
       </svg>
       <m.i className="lg-sweep" initial={false} animate={{ opacity: looking ? 0.55 : 0, y: looking ? 54 : 0 }}
-        transition={{ opacity: { duration: 0.2 }, y: { duration: looking ? 0.9 : 0, ease: 'easeInOut' } }} />
+        transition={{ opacity: { duration: 0.25 }, y: { duration: looking ? 0.9 : 0, ease: 'easeInOut' } }} />
     </m.div>
   );
 }
@@ -128,7 +128,7 @@ function PasskeyPanel({ onPassword, onGone }) {
       <h2 className="lg-hi">Welcome back{l.name ? ', ' + firstName(l.name) : ''}</h2>
       <p className={'lg-pk-msg' + (err ? ' is-err' : '')} id="hq-pk-msg" role="status" aria-live="polite">{msg}</p>
       <m.button type="button" id="hq-pk-btn" className="lg-pk-go" onClick={tap} disabled={state === 'scan' || state === 'ok'}
-        whileTap={{ scale: 0.98 }} transition={{ duration: 0.12 }}>
+        whileTap={{ scale: 0.98 }} transition={{ duration: 0.15 }}>
         <FaceIcon /><span>{again ? 'Try again' : 'Sign in with ' + bio}</span>
       </m.button>
       <button type="button" id="hq-pk-pw" className="lg-pk-alt" onClick={() => onPassword(l.email || '')}>Use password instead</button>
@@ -323,7 +323,7 @@ export function LoginScreen() {
         </m.div>
       </div>
       <main className="m-auth-form lg-main">
-        <m.div className="lg-card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.36, ease: EASE }}>
+        <m.div className="lg-card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }}>
           <div className="lg-brand">
             <m.div className="lg-icon" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}
               transition={{ type: 'spring', stiffness: 420, damping: 22, delay: 0.08 }}>
@@ -335,7 +335,7 @@ export function LoginScreen() {
           <AnimatePresence mode="wait" initial={false}>
             <m.section key={view} className="lg-panel" data-panel={view}
               initial={{ opacity: 0, x: dx }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -dx }}
-              transition={{ duration: 0.2, ease: EASE }}>
+              transition={{ duration: 0.25, ease: EASE }}>
               {body}
             </m.section>
           </AnimatePresence>

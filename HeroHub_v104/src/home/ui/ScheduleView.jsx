@@ -68,7 +68,7 @@ function Popover({ item, info, at, root, onClose }) {
   return (
     <m.div ref={ref} className="rh-sv-pop" role="dialog" aria-label={item.title} tabIndex={-1} data-rh-detail
       style={{ '--ev': item.color, left: pos ? pos.left : 0, top: pos ? pos.top : 0, visibility: pos ? 'visible' : 'hidden' }}
-      initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1, transition: SPRING }} exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.1 } }}>
+      initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1, transition: SPRING }} exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.08 } }}>
       <header>
         <div><b>{item.title}</b>{info.when && <small>{info.when}</small>}</div>
         <button type="button" className="rh-mini" onClick={onClose} aria-label="Close"><Icon name="x" size={16} /></button>
@@ -91,7 +91,7 @@ function Popover({ item, info, at, root, onClose }) {
 const swap = {
   enter: dir => ({ opacity: 0, x: dir * 20 }),
   center: { opacity: 1, x: 0, transition: SPRING },
-  exit: dir => ({ opacity: 0, x: dir * -20, transition: { duration: 0.1 } })
+  exit: dir => ({ opacity: 0, x: dir * -20, transition: { duration: 0.08 } })
 };
 
 export function ScheduleView({ id, label, note, view, views, onView, atHome, onToday, onStep, stepName = 'Week', todayName, cols, detail, loading, hour = 46, swapKey, tabs, nowMin, actions, body, onSlot, slotName, bare, onPick }) {

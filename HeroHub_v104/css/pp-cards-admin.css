@@ -115,7 +115,7 @@ html[data-theme="dark"] #profiles .m-table-card.pc .m-table :is(th, td) { backgr
   #profiles .m-table-card.pc .pgx-chips { margin: 0 -16px 12px; }
   html body #profiles .m-table-card.pc #emp-profile-grid { padding: 0; border-radius: 0; box-shadow: none; background: transparent; }
   html body #profiles .m-table-card.pc #emp-profile-grid tbody { display: flex; flex-direction: column; gap: 6px; }
-  html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row { margin: 0; padding: 10px 12px; min-height: 60px; align-items: center; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); transition: transform .18s cubic-bezier(.2,.8,.2,1), background-color .18s; }
+  html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row { margin: 0; padding: 10px 12px; min-height: 60px; align-items: center; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); transition: transform .18s cubic-bezier(.22, 1, .36, 1), background-color .18s; }
   html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row:active { transform: scale(.985); }
   html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row.is-open { border-bottom: 1px solid rgba(220,229,238,.8); border-radius: 18px 18px 0 0; border-bottom-color: transparent; }
   html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row.is-open + tr.emp-detail { margin-top: -6px; padding: 0 12px; border: 1px solid rgba(220,229,238,.8); border-top: 0; border-radius: 0 0 18px 18px; background: rgba(240,245,250,.85); }

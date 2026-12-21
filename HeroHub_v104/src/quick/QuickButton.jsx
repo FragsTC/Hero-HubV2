@@ -10,9 +10,10 @@ import { useAuth } from '../shell/AuthContext.jsx';
 import { prefs } from '../lib/prefs.js';
 import { CircularMenu, useCircularMenu } from './CircularMenu.jsx';
 import { KEY, read, save, allPages, canSee, current, go, pageAction } from './model.js';
+import { KIT } from '../lib/motion-kit.jsx';
 
 const SIZE = 56, EDGE = 16;
-const SNAP = { type: 'spring', stiffness: 520, damping: 40, mass: 0.8 };
+const SNAP = KIT.move;
 
 export function Icon({ name, size = 22 }) {
   const html = typeof window.hhIcon === 'function' ? window.hhIcon(name, size) : '';

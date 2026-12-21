@@ -27,7 +27,7 @@ function startHub() {
   const r = +store('range'), p = store('pane');
   return { range: r === 30 || r === 90 || r === 365 ? r : 90, crew: '', our: false, measure: 'count', techBy: 'tech', probF: 'all', filter: 'open', pane: /^(overview|open|problems)$/.test(p || '') ? p : 'overview', techAll: false };
 }
-const rowIn = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.12 } }, transition: SPRING };
+const rowIn = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.15 } }, transition: SPRING };
 
 export function TouchupsPage() {
   const { user, isManager: mgr } = useAuth();
@@ -220,7 +220,7 @@ function Hub({ S, calc, hub, set, phone, folded, setFolded, onOpen, onLog, onPro
           <button type="button" className="rtu-filt-h" aria-expanded={filtOpen} onClick={() => setFiltOpen(!filtOpen)}>
             <span>Showing</span><b>{calc.rangeLab()}, {crewLab.toLowerCase() === 'all crews' ? 'all crews' : crewLab}{hub.our ? ', our misses' : ''}</b>
             <m.span animate={{ rotate: filtOpen ? 180 : 0 }} transition={SPRING}><Icon name="chevron-down" size={16} /></m.span></button>
-          <AnimatePresence initial={false}>{filtOpen && <m.div key="f" className="rtu-filt-b" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18 }}>
+          <AnimatePresence initial={false}>{filtOpen && <m.div key="f" className="rtu-filt-b" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.15 }}>
             <Seg id="range-p" label="Range" value={String(hub.range)} options={rangeOpts} onChange={setRange} />{tools}</m.div>}</AnimatePresence>
         </div>}
       </>}
@@ -383,7 +383,7 @@ function Problems({ calc, hub, set, pats, onProblem, folded, onFold }) {
         <h3 className="rtu-pats-h">Patterns to look at</h3>
         <AnimatePresence initial={false}>
           {pats.slice(0, 3).map(p => (
-            <m.div key={p.key} className={'rtu-pat is-' + p.tone} layout="position" {...rowIn} exit={{ opacity: 0, x: 24, transition: { duration: 0.16 } }} data-rtu-pat={p.key}>
+            <m.div key={p.key} className={'rtu-pat is-' + p.tone} layout="position" {...rowIn} exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }} data-rtu-pat={p.key}>
               <i className="rtu-gdot" />
               <div><b>{p.title}</b><p>{p.body}</p>
                 <div className="rtu-pat-a"><button type="button" className="rh-btn is-primary rtu-sm" onClick={() => onProblem('', p.pre, p.key)}>Open a problem</button>

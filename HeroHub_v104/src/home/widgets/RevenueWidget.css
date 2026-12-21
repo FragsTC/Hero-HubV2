@@ -122,7 +122,7 @@
   border: 1px solid var(--rev-accent-line); border-radius: var(--rev-radius-xs); transition: background-color .15s ease; }
 .rev-open-jobs-btn:hover { background: var(--rev-accent-soft); }
 .rev-open-jobs-btn:focus-visible, .rev-compact-link:focus-visible { outline: 2px solid var(--rev-accent); outline-offset: 2px; }
-.rev-arrow { display: inline-block; transition: transform .18s cubic-bezier(.23, 1, .32, 1); }
+.rev-arrow { display: inline-block; transition: transform .18s cubic-bezier(.22, 1, .36, 1); }
 .rev-open-jobs-btn:hover .rev-arrow, .rev-compact-link:hover .rev-arrow { transform: translateX(2px); }
 
 /* Small: one line under the rows */

@@ -28,7 +28,7 @@
   .pgm-nm { font-weight: 600; font-size: 15px; } .pgm-amt { font-weight: 700; font-size: 16px; }
   .pgm-bar { height: 6px; border-radius: 3px; background: var(--pgm-bg); margin-top: 5px; overflow: hidden; }
   .pgm-bar i { display: block; height: 100%; border-radius: 3px; background: var(--c, var(--pgm-blue)); width: var(--w, 0); transform-origin: left; }
-  .pgm-more { grid-column: 2 / 4; overflow: hidden; max-height: 0; visibility: hidden; transition: max-height .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; font-size: 13px; color: var(--pgm-i2); }
+  .pgm-more { grid-column: 2 / 4; overflow: hidden; max-height: 0; visibility: hidden; transition: max-height .3s cubic-bezier(.22, 1, .36, 1), visibility 0s .3s; font-size: 13px; color: var(--pgm-i2); }
   .pgm-hold.open .pgm-more { max-height: 240px; visibility: visible; transition-delay: 0s; }
   .pgm-more button { display: block; border: 0; background: none; padding: 1px 0; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .pgm-tip { width: 100%; border: 0; background: var(--pgm-bg); border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 14px; color: var(--pgm-i); display: flex; justify-content: space-between; gap: 10px; min-height: 42px; align-items: center; text-align: left; cursor: pointer; }
@@ -45,7 +45,7 @@
   /* Upsells hero: "10% + product pay" never splits; when the amount leaves no room it moves under it as a whole. */
   #upsells .pgh .pgx-tight u { white-space: nowrap; display: inline-block; }
   .pgh .pgx-bar { height: 12px; border-radius: 6px; background: rgba(255,255,255,.22); margin: 16px 0 8px; overflow: hidden; }
-  .pgh .pgx-bar i { display: block; height: 100%; width: var(--w, 0); border-radius: 6px; background: #fff; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+  .pgh .pgx-bar i { display: block; height: 100%; width: var(--w, 0); border-radius: 6px; background: #fff; transition: width .5s cubic-bezier(.22, 1, .36, 1); }
   .pgh .pgx-barl { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; opacity: .9; }
   .pgh .pgx-barl span:last-child { text-align: right; }
   .pgh .pgx-lnk { border: 0; background: none; padding: 0; color: #fff; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -58,7 +58,7 @@
   .pgx-seg button { position: relative; z-index: 1; height: 36px; border: 0; background: none; border-radius: 99px; color: #fff; font: 700 14px var(--m-font, Inter, sans-serif); cursor: pointer; transition: color .2s; }
   .pgx-seg button.on { color: #0B4F80; }
   .pgx-seg button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
-  .pgx-seg .pgx-th { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 99px; background: #fff; transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+  .pgx-seg .pgx-th { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 99px; background: #fff; transition: transform .32s cubic-bezier(.22, 1, .36, 1), opacity .2s; }
 
   /* ---------- Checks ---------- */
   /* Phones show the mockup's cards; the full list, filters and the Monday summary open from the last row. */
@@ -106,7 +106,7 @@
   .pgm-rowb { border: 0; background: none; padding: 0; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   div.pgm-row { cursor: default; }
   .pgm-static { cursor: default; }
-  .pgm-row.pgm-out { opacity: 0; transform: translateX(40px); transition: opacity .3s, transform .35s cubic-bezier(.2,.8,.2,1); }
+  .pgm-row.pgm-out { opacity: 0; transform: translateX(40px); transition: opacity .3s, transform .35s cubic-bezier(.22, 1, .36, 1); }
 
   /* ---------- Leaderboard ---------- */
   #leaderboard .lb-hero { display: none; }
@@ -201,9 +201,9 @@
   /* Each check drops into place by days out; the reminder line grows up; bars fill. */
   .pgm-dot { animation: pgm-drop .6s cubic-bezier(.3,1.5,.5,1) both; }
   @keyframes pgm-drop { from { transform: translate(-50%, -120px); opacity: 0; } }
-  .pgm-rem { animation: pgm-grow .5s .2s cubic-bezier(.2,.8,.2,1) both; }
+  .pgm-rem { animation: pgm-grow .5s .2s cubic-bezier(.22, 1, .36, 1) both; }
   @keyframes pgm-grow { from { transform: scaleY(0); } }
-  .pgm-bar i { animation: pgm-fill .8s .1s cubic-bezier(.2,.8,.2,1) both; }
+  .pgm-bar i { animation: pgm-fill .8s .1s cubic-bezier(.22, 1, .36, 1) both; }
   @keyframes pgm-fill { from { transform: scaleX(0); } }
   .pgh:not(.pgx-still) .pgx-pod .pgx-rise, .pgm-hb.is-in .pgx-rise { animation: pgx-rise .7s cubic-bezier(.2,.9,.25,1.1) both; }
   #digest-root.dg-anim .pgm-kp .pgm-card { animation: pgx-fade .4s ease-out both; animation-delay: calc(.1s + var(--i) * 70ms); }
@@ -212,7 +212,7 @@
   @keyframes pgx-pulse { to { opacity: .55; } }
 
   @keyframes pgx-fade { from { opacity: 0; transform: translateY(6px); } }
-  .pgh:not(.pgx-still) .pgx-bar i { animation: pgx-fill .8s .15s cubic-bezier(.2,.8,.2,1) both; }
+  .pgh:not(.pgx-still) .pgx-bar i { animation: pgx-fill .8s .15s cubic-bezier(.22, 1, .36, 1) both; }
   @keyframes pgx-fill { from { width: 0; } }
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: reduce) {

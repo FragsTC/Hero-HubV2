@@ -110,7 +110,7 @@ html[data-theme="dark"] .m-pop-scrim { background: rgba(0, 0, 0, .4); }
 .m-pop-shape { position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(0 16px 26px rgba(16, 32, 46, .24)) drop-shadow(0 2px 4px rgba(16, 32, 46, .12)); }
 html[data-theme="dark"] .m-pop-shape { filter: drop-shadow(0 0 .6px rgba(255, 255, 255, .55)) drop-shadow(0 0 .6px rgba(255, 255, 255, .35)) drop-shadow(0 18px 30px rgba(0, 0, 0, .6)); }
 .m-pop-clip { position: absolute; inset: 0; clip-path: circle(var(--pr, 22px) at var(--px, 0) var(--py, 0)); }
-#m-acct-pop.is-open .m-pop-clip { clip-path: circle(150vmax at var(--px, 0) var(--py, 0)); transition: clip-path .42s cubic-bezier(.2, .8, .2, 1); }
+#m-acct-pop.is-open .m-pop-clip { clip-path: circle(150vmax at var(--px, 0) var(--py, 0)); transition: clip-path .42s cubic-bezier(.22, 1, .36, 1); }
 .m-pop-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .m-pop-ring path { fill: var(--pop-bg); }
 .m-pop-av { position: absolute; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: #10202E; color: #fff; font-weight: 700; font-size: 15px; z-index: 2; }
@@ -143,7 +143,7 @@ html[data-theme="dark"] .m-menu.is-pop .m-menu-logout { color: #FF8A7A; }
 html[data-theme="dark"] .m-menu.is-pop #m-menu-notify::after { background: rgba(255, 255, 255, .18) radial-gradient(circle at 11px 11px, #fff 7.5px, transparent 8px); }
 .m-menu.is-pop #m-menu-notify[aria-pressed="true"]::after, html[data-theme="dark"] .m-menu.is-pop #m-menu-theme::after { background: var(--hq-blue, #0074BA) radial-gradient(circle at 25px 11px, #fff 7.5px, transparent 8px); }
 .m-menu.is-pop > * { opacity: 0; transform: translateY(-6px); }
-#m-acct-pop.is-open .m-menu.is-pop > * { opacity: 1; transform: none; transition: opacity .25s .12s, transform .3s .12s cubic-bezier(.2, .8, .2, 1); }
+#m-acct-pop.is-open .m-menu.is-pop > * { opacity: 1; transform: none; transition: opacity .25s .12s, transform .3s .12s cubic-bezier(.22, 1, .36, 1); }
 @media (prefers-reduced-motion: reduce){ #m-acct-pop.is-open .m-pop-clip, #m-acct-pop.is-open .m-menu.is-pop > * { transition: none; } }
 .m-menu-title { padding: 0 32px; font-size: 18px; font-weight: 600; }
 .m-menu-head { display: flex; align-items: center; gap: 20px; margin: 20px 32px 12px; padding-bottom: 24px; border-bottom: 1px solid var(--m-border); }
@@ -468,11 +468,11 @@ html[data-role="field"] #home [onclick*="goTo('pricing')"] { display: none !impo
 .m-chat-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 16px 6px 12px; }
 .m-chat-sec-toggle { flex: 1 1 auto; min-width: 0; display: flex; white-space: nowrap; align-items: center; gap: 6px; min-height: 40px; padding: 4px 8px; border-radius: var(--m-radius-sm); font-size: 13px; font-weight: 600; color: var(--m-text-2); text-align: left; transition: background .15s; }
 .m-chat-sec-toggle:hover, .m-chat-sec-toggle:focus-visible { background: var(--m-hover); }
-.m-chat-sec-chev { display: inline-flex; color: var(--m-text-3); transform: rotate(90deg); transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+.m-chat-sec-chev { display: inline-flex; color: var(--m-text-3); transform: rotate(90deg); transition: transform .2s cubic-bezier(.22, 1, .36, 1); }
 .m-chat-sec.is-collapsed .m-chat-sec-chev { transform: rotate(0deg); }
 .m-chat-sec-n { font-weight: 500; color: var(--m-text-3); font-variant-numeric: tabular-nums; }
 .m-chat-sec-unread { margin-left: 4px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--m-pill); background: var(--m-error); color: #fff; font-size: 12px; font-weight: 500; line-height: 20px; text-align: center; }
-.m-chat-sec ul { animation: m-chat-sec-open .2s cubic-bezier(.2,.8,.2,1); }
+.m-chat-sec ul { animation: m-chat-sec-open .2s cubic-bezier(.22, 1, .36, 1); }
 @keyframes m-chat-sec-open { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .m-chat-sec ul { animation: none; } .m-chat-sec-chev { transition: none; } }
 /* picking people for a new message, a new group, or to add to a group */
@@ -909,8 +909,8 @@ body.hh-desktop-ui #hc-inner { padding: 0 0 32px; }
 /* =========================================================== menu drawer (phones and tablets) */
 .m-drawer-close, .m-menu-btn { display: none; }
 /* below 1200px the same two-part sidebar is a temporary drawer */
-.m-sidebar.m-drawer { max-width: 92vw; transform: translateX(-105%); visibility: hidden; transition: transform .26s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .26s; z-index: 1100; }
-.m-sidebar.m-drawer.is-open { transform: none; visibility: visible; transition: transform .26s cubic-bezier(.2, .8, .2, 1); }
+.m-sidebar.m-drawer { max-width: 92vw; transform: translateX(-105%); visibility: hidden; transition: transform .26s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .26s; z-index: 1100; }
+.m-sidebar.m-drawer.is-open { transform: none; visibility: visible; transition: transform .26s cubic-bezier(.22, 1, .36, 1); }
 .m-sidebar.m-drawer .m-drawer-close { display: inline-flex; }
 .m-drawer-backdrop { position: fixed; inset: 0; z-index: 1050; background: rgba(17, 28, 45, .45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transition: opacity .26s ease; }
 .m-drawer-backdrop.is-open { opacity: 1; }
@@ -1574,7 +1574,7 @@ html.m-tc-loading #m-tc-list .m-chat-li-top time { width: 32px; }
 .m-tick-num { animation: m-tick-num .8s ease-out; }
 @keyframes m-tick-num { 0%, 35% { color: var(--m-primary); } 100% { color: inherit; } }
 
-.m-live-in { animation: m-live-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+.m-live-in { animation: m-live-in .5s cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes m-live-in { from { opacity: 0; transform: translateY(-8px); background-color: var(--m-primary-light); } 60% { opacity: 1; background-color: var(--m-primary-light); } to { opacity: 1; transform: none; } }
 .m-live-upd { animation: m-live-upd .9s ease-out; }
 @keyframes m-live-upd { 0%, 40% { background-color: var(--m-primary-light); } }
@@ -2116,7 +2116,7 @@ body.mc-open .hq-dk-act { z-index: 1 !important; }
 .mc-card { position: absolute; display: flex; flex-direction: column; overflow: hidden; background: var(--m-surface); color: var(--m-text); border-radius: 24px;
   box-shadow: 0 16px 26px rgba(16, 32, 46, .24), 0 2px 4px rgba(16, 32, 46, .12); font-family: var(--m-font); }
 html[data-theme="dark"] .mc-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 18px 30px rgba(0, 0, 0, .6); }
-.mc.is-open .mc-card { animation: mc-in .26s cubic-bezier(.2, .8, .2, 1) both; }
+.mc.is-open .mc-card { animation: mc-in .26s cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes mc-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce){ .mc.is-open .mc-card, .mc.is-open .mc-scrim { animation: none; } }
 .mc-body { overflow-y: auto; overscroll-behavior: contain; padding: 12px; -webkit-overflow-scrolling: touch; }
