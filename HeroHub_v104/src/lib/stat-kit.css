@@ -1,0 +1,83 @@
+/* Stat kit (src/lib/stat-kit.jsx): stat cards, progress rings and flow charts. Colours are --sk-* so a page can map
+   them to its own palette; the defaults are the app tokens. No pills, no icon tiles, no bars. */
+.sk-row, .sk-flow, .sk-split, .sk-ring {
+  --sk-text: var(--m-text); --sk-text-2: var(--m-text-2, var(--m-text-3)); --sk-text-3: var(--m-text-3);
+  --sk-line: var(--m-border, #DFE6EE); --sk-track: var(--m-grey100, #EEF2F6);
+  --sk-accent: var(--m-primary, #0074BA); --sk-ok: var(--rh-ok, #0B8F7E); --sk-wait: var(--rh-warn, #B26A00); --sk-off: var(--rh-bad, #C8234F);
+}
+
+/* ---------- ring ---------- */
+.sk-ring { position: relative; flex: none; display: inline-block; }
+.sk-ring svg { display: block; }
+.sk-ring-track { stroke: var(--sk-track); }
+.sk-ring-fill { stroke: var(--sk-accent); }
+.sk-ring.is-over .sk-ring-fill { stroke: var(--sk-ok); }
+.sk-ring-mid { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 700; letter-spacing: -.01em; color: var(--sk-text); font-variant-numeric: tabular-nums; }
+.sk-ring.is-over .sk-ring-mid { color: var(--sk-ok); }
+
+/* ---------- stat row ---------- */
+.sk-row { container: skrow / inline-size; overflow: hidden; }
+.sk-row-in { display: grid; grid-template-columns: minmax(0, 1fr); margin: -1px 0 0 -1px; }
+.sk-stat { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 14px 16px; border: 0; border-left: 1px solid var(--sk-line); border-top: 1px solid var(--sk-line);
+  background: none; color: inherit; font: inherit; text-align: left; }
+button.sk-stat { cursor: pointer; }
+button.sk-stat:focus-visible { outline: 2px solid var(--sk-accent); outline-offset: -2px; border-radius: 6px; }
+@media (hover: hover) { button.sk-stat:hover .sk-stat-l { color: var(--sk-text); } }
+.sk-stat-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sk-stat-l { font-size: 13px; font-weight: 600; color: var(--sk-text-2); }
+.sk-stat-n { font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; color: var(--sk-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sk-stat.is-over .sk-stat-n { color: var(--sk-ok); }
+.sk-stat-c { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; font-size: 13px; color: var(--sk-text-3); }
+@container skrow (min-width: 400px) { .sk-row-in { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container skrow (min-width: 860px) { .sk-row-in { grid-template-columns: repeat(var(--sk-n, 4), minmax(0, 1fr)); } .sk-stat { padding: 10px 20px 12px; } }
+@container skrow (min-width: 1300px) { .sk-stat-n { font-size: 30px; } }
+
+.sk-delta { display: inline-flex; align-items: baseline; gap: 4px; font-weight: 500; color: var(--sk-text-3); white-space: nowrap; }
+.sk-delta b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sk-delta svg { align-self: center; }
+.sk-delta.is-good b, .sk-delta.is-good svg { color: var(--sk-ok); }
+.sk-delta.is-off b, .sk-delta.is-off svg { color: var(--sk-off); }
+
+/* ---------- funnel flow ---------- */
+.sk-flow { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sk-flow-heads { display: grid; }
+.sk-flow-head { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding-right: 8px; }
+.sk-flow-l { font-size: 13px; font-weight: 600; color: var(--sk-text-2); }
+.sk-flow-n { font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; color: var(--sk-text); font-variant-numeric: tabular-nums; }
+.sk-flow-c { font-size: 13px; color: var(--sk-text-3); }
+.sk-flow-head.is-ghost .sk-flow-n { color: var(--sk-text-3); }
+.sk-flow-art { position: relative; height: 84px; }
+.sk-flow-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sk-flow-block { fill: var(--sk-accent); }
+.sk-flow-block.is-1 { fill: color-mix(in srgb, var(--sk-accent) 78%, transparent); }
+.sk-flow-block.is-2 { fill: color-mix(in srgb, var(--sk-accent) 58%, transparent); }
+.sk-flow-block.is-3 { fill: color-mix(in srgb, var(--sk-accent) 42%, transparent); }
+.sk-flow-block.is-ghost { fill: none; stroke: var(--sk-text-3); stroke-width: 1.25; stroke-dasharray: 4 4; }
+.sk-flow-taper { fill: color-mix(in srgb, var(--sk-accent) 16%, transparent); }
+.sk-flow-taper.is-ghost { fill: color-mix(in srgb, var(--sk-text-3) 9%, transparent); }
+.sk-flow-pct { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 13px; font-weight: 700; color: var(--sk-text); font-variant-numeric: tabular-nums; }
+
+/* ---------- split flow ---------- */
+.sk-split { container: sksplit / inline-size; display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; align-items: center; gap: 0 14px; min-width: 0; }
+.sk-split-src { display: flex; flex-direction: column; gap: 1px; }
+.sk-split-art { height: 132px; min-width: 0; }
+.sk-split-art svg { display: block; width: 100%; height: 100%; }
+.sk-split-g.is-ok { --sk-c: var(--sk-ok); } .sk-split-g.is-wait { --sk-c: var(--sk-wait); } .sk-split-g.is-off { --sk-c: var(--sk-off); }
+.sk-split-rib { fill: color-mix(in srgb, var(--sk-c) 20%, transparent); }
+.sk-split-end { fill: var(--sk-c); }
+.sk-split-start { fill: var(--sk-accent); }
+.sk-split-parts { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.sk-split-parts li { display: grid; grid-template-columns: 8px auto; grid-template-areas: "dot l" ". n" ". c"; align-items: center; gap: 0 8px; }
+.sk-split-parts li.is-ok { --sk-c: var(--sk-ok); } .sk-split-parts li.is-wait { --sk-c: var(--sk-wait); } .sk-split-parts li.is-off { --sk-c: var(--sk-off); }
+.sk-split-parts i { grid-area: dot; width: 8px; height: 8px; border-radius: 2px; background: var(--sk-c); }
+.sk-split-parts .sk-flow-l { grid-area: l; }
+.sk-split-n { grid-area: n; font-size: 18px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; color: var(--sk-text); font-variant-numeric: tabular-nums; }
+.sk-split-parts .sk-flow-c { grid-area: c; }
+.sk-split-parts li.is-none { opacity: .55; }
+.sk-split-parts li.is-none i { background: none; box-shadow: inset 0 0 0 1px var(--sk-c); }
+@container sksplit (max-width: 419px) {
+  .sk-split-art { height: 118px; }
+  .sk-split-parts li { grid-template-areas: "dot l" ". n"; }
+  .sk-split-parts .sk-flow-c { display: none; }
+  .sk-split .sk-flow-n { font-size: 20px; }
+}

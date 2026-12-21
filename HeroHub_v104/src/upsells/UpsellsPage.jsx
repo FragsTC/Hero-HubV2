@@ -9,6 +9,8 @@
 //     on the left; "What's selling" on the right as bubbles sized by dollars (area, not diameter). By type, a bubble
 //     filters the ledger to that service (tap it again to clear); by month, a bubble opens that month and a dashed
 //     orbit marks the month's team goal;
+//   Flow band: where the month's logged dollars went (approved, waiting, declined) as a split flow, beside four
+//     stats (average sale, approval rate, logged, biggest sale) from the shared stat kit;
 //   Split: the month's ledger (waiting first for managers, Approve / Decline on each row, Undo after) beside a sticky
 //     payroll rail with a share ring per tech and "Copy for payroll" (managers only).
 // window.hqUpsellLog opens the React log sheet (LogSheet.jsx, mounted by index.jsx). The goal and the payroll copy box
@@ -23,6 +25,7 @@ import { useAuth } from '../shell/AuthContext.jsx';
 import { on } from '../lib/events.js';
 import { mutate, useResource } from '../home/data/resource.js';
 import { Avatar, Icon, Pills, SOFT, SPRING, Stale, Ticker } from '../home/ui/index.jsx';
+import { SplitFlow, StatCard, StatRow } from '../lib/stat-kit.jsx';
 import { GoalSheet } from './GoalSheet.jsx';
 import { CopySheet } from './CopySheet.jsx';
 import {
@@ -435,6 +438,60 @@ function Selling({ view, setView, appr, vis, month, goals, mgr, setMonth, picked
   );
 }
 
+// ---------- the month's flow ----------
+// Where the month's logged dollars went (approved, still waiting, declined) as one split flow, beside four stats:
+// the average sale against the month before, the share of decided upsells that were approved, how many were logged
+// against the same point last month, and the biggest sale. Built on the stat kit (src/lib/stat-kit.jsx).
+function Flow({ scope, vis, month, mgr }) {
+  const f = useMemo(() => {
+    const of = st => scope.filter(x => status(x) === st);
+    const appr = of('approved'), wait = of('submitted'), dec = of('declined');
+    const kept = scope.filter(x => status(x) !== 'declined' && amt(x) > 0);
+    // The month before, cut at the same day when this is the month we are in, so the comparison is like for like.
+    const now = month === monthKey(new Date()), day = String(new Date().getDate()).padStart(2, '0'), pm = shiftMonth(month, -1);
+    const prevAll = vis.filter(x => monthOf(x) === pm);
+    const prev = now ? prevAll.filter(x => String(x.date || x.at || '').slice(8, 10) <= day) : prevAll;
+    const prevKept = prevAll.filter(x => status(x) !== 'declined' && amt(x) > 0);
+    const avg = l => (l.length ? sum(l, amt) / l.length : 0);
+    const best = kept.slice().sort((a, b) => amt(b) - amt(a))[0] || null;
+    return { appr, wait, dec, kept, prev, prevKept, avg, best, now, pm };
+  }, [scope, vis, month]);
+  const decided = f.appr.length + f.dec.length;
+  const whole = n => money(Math.round(n));
+  return (
+    <section className="ru-cell ru-card ru-flow" aria-label={longMonth(month) + ' flow'} data-ru-flow>
+      <div className="ru-flow-in">
+      <div className="ru-flow-a">
+        <header className="ru-head"><h2>{mgr ? 'Where ' + longMonth(month) + '’s upsells went' : 'Where my ' + longMonth(month) + ' upsells went'}</h2></header>
+        {scope.length ? (
+          <SplitFlow label={longMonth(month) + ' upsells by decision'} format={whole}
+            source={{ label: 'Logged', value: sum(scope, amt), note: plural(scope.length, 'upsell') }}
+            parts={[
+              { id: 'approved', label: 'Approved', value: sum(f.appr, amt), tone: 'ok', note: plural(f.appr.length, 'upsell') },
+              { id: 'waiting', label: 'Waiting', value: sum(f.wait, amt), tone: 'wait', note: plural(f.wait.length, 'upsell') },
+              { id: 'declined', label: 'Declined', value: sum(f.dec, amt), tone: 'off', note: plural(f.dec.length, 'upsell') }]} />
+        ) : <p className="ru-note">Nothing logged in {longMonth(month)}.</p>}
+      </div>
+      <div className="ru-flow-b">
+        <StatRow label={longMonth(month) + ' in numbers'}>
+          <StatCard id="avg" label="Average sale" value={f.kept.length ? f.avg(f.kept) : '\u2013'} format={whole}
+            delta={f.kept.length && f.prevKept.length ? { pct: ((f.avg(f.kept) - f.avg(f.prevKept)) / f.avg(f.prevKept)) * 100, what: shortMonth(f.pm) } : null}
+            note={!f.kept.length ? 'Nothing to average yet' : !f.prevKept.length ? 'No sales in ' + shortMonth(f.pm) + ' to compare' : ''} />
+          <StatCard id="rate" label="Approval rate" value={decided ? f.appr.length + ' of ' + decided : '\u2013'}
+            ring={decided ? { value: f.appr.length, max: decided, size: 52, stroke: 6, label: f.appr.length + ' of ' + decided + ' decided upsells approved' } : null}
+            note={decided ? 'were approved' : 'Nothing decided yet'} />
+          <StatCard id="logged" label="Logged" value={scope.length}
+            delta={f.prev.length ? { pct: ((scope.length - f.prev.length) / f.prev.length) * 100, what: f.now ? 'this point in ' + shortMonth(f.pm) : shortMonth(f.pm) } : null}
+            note={f.prev.length ? '' : 'None in ' + shortMonth(f.pm) + ' to compare'} />
+          <StatCard id="best" label="Biggest sale" value={f.best ? amt(f.best) : '\u2013'} format={whole}
+            note={f.best ? [mgr ? firstName(who(f.best)) : '', svcTitle(label(f.best))].filter(Boolean).join(', ') : 'Nothing sold yet'} />
+        </StatRow>
+      </div>
+      </div>
+    </section>
+  );
+}
+
 // ---------- payroll rail ----------
 // The text for payroll. On the clipboard straight away when the browser allows it; otherwise CopySheet shows it.
 function payrollText(month, appr) {
@@ -718,6 +775,7 @@ export function UpsellsPage() {
             </Summary>
           )}
         <Selling view={view} setView={setView} appr={appr} vis={vis} month={month} goals={goals} mgr={mgr} setMonth={setMonth} picked={picked} onPick={onPick} />
+        <Flow scope={scope} vis={vis} month={month} mgr={mgr} />
         <List mgr={mgr} uid={uid} scope={scope} rows={rows} month={month} setMonth={setMonth} filter={filter} setFilter={setFilter} picked={picked} onPick={onPick} phone={phone} />
         {mgr && <Payroll month={month} appr={appr} />}
       </m.div>

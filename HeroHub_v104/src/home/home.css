@@ -630,6 +630,13 @@ html[data-theme="dark"] .rh-hbtn { background: #E8EEF6; color: #10202E; }
 .rh-pipe-visits { margin: 0; padding: 8px 0; border-top: 1px solid var(--rh-line); border-bottom: 1px solid var(--rh-line); font-size: 13px; color: var(--m-text-2, var(--m-text-3)); }
 .rh-pipe-visits b { color: var(--m-text); font-weight: 600; }
 .rh-pipe-more { margin: 0; font-size: 13px; }
+.rh-pipe-flow { display: flex; flex-direction: column; gap: 10px; max-width: 760px; }
+/* Scorecard: the stat kit row sits straight on the card, hairlines between the stats, no inner boxes. */
+.rh-score { gap: 10px; }
+/* A short strip beside a tall card would stretch into an empty box, so at Large it always takes the whole row. */
+@media (min-width: 1180px) { .rh-card.rh-full.rh-s-l { grid-column: 1 / -1; } }
+.rh-score .sk-stat:first-child { padding-left: 4px; }
+@container rhcard (max-width: 399px) { .rh-score .sk-stat { padding-left: 4px; } }
 
 /* ---------- Quick launch: plain rows with a hairline, no icon tiles ---------- */
 .rh-launch { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
