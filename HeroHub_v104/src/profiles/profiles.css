@@ -84,6 +84,102 @@ a.rpf-phone:hover { text-decoration: underline; text-underline-offset: 3px; }
   .rpf-search { max-width: none; }
 }
 
+/* The profile card (HoloCard.jsx). It is a dark card in both themes, like a printed one. The foil and
+   glare are oversized layers that slide (transform) and fade (opacity); nothing here moves until the mouse is on it. */
+.rpf-holo-wrap { width: 280px; }
+.rpf-holo { position: relative; display: block; width: 280px; height: 400px; border-radius: 20px; overflow: hidden; background: #17253A; color: #EAEFF4; border: 1px solid #3B4D6B; box-shadow: 0 1px 0 rgba(255, 255, 255, .07) inset, 0 18px 40px rgba(8, 16, 28, .32); will-change: transform; }
+.rpf-holo.is-top1 { border-color: #F5C542; } .rpf-holo.is-top2 { border-color: #DCE4EE; } .rpf-holo.is-top3 { border-color: #D98C5F; }
+.rpf-holo-art { position: relative; height: 160px; overflow: hidden; background: radial-gradient(ellipse 90% 80% at 50% 110%, #0A5A8F 0%, #10314E 55%, #12233A 100%); }
+.rpf-holo-ring { position: absolute; left: 50%; top: 60%; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .12); }
+.rpf-holo-ring.is-a { width: 220px; height: 220px; margin: -110px 0 0 -110px; }
+.rpf-holo-ring.is-b { width: 140px; height: 140px; margin: -70px 0 0 -70px; border-color: rgba(255, 255, 255, .16); }
+.rpf-holo-mark { position: absolute; left: 16px; top: 14px; width: 60px; height: 28px; }
+.rpf-holo-place { position: absolute; right: 16px; top: 18px; font: 700 13px/1.2 var(--m-font, Inter, sans-serif); color: #A3B3CC; font-variant-numeric: tabular-nums; }
+.rpf-holo.is-top1 .rpf-holo-place { color: #F5C542; } .rpf-holo.is-top2 .rpf-holo-place { color: #DCE4EE; } .rpf-holo.is-top3 .rpf-holo-place { color: #E8A67E; }
+.rpf-holo-ini { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 24px; font: 800 64px/1 var(--m-font, Inter, sans-serif); letter-spacing: -0.04em; color: #F3F7FB; }
+.rpf-holo-photo { position: absolute; left: 50%; top: 60%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255, 255, 255, .85); }
+.rpf-holo-body { display: flex; flex-direction: column; padding: 16px 20px 0; }
+.rpf-holo-name { font: 800 22px/1.15 var(--m-font, Inter, sans-serif); letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rpf-holo-sub { margin-top: 4px; font-size: 14px; color: #C6D3E4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rpf-holo-since { margin-top: 2px; font-size: 13px; color: #A3B3CC; }
+.rpf-holo-line { display: block; height: 1px; margin: 14px 0 12px; background: #2C3C56; }
+.rpf-holo-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rpf-holo-stats > span { display: flex; flex-direction: column; min-width: 0; }
+.rpf-holo-stats b { font: 800 22px/1.1 var(--m-font, Inter, sans-serif); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rpf-holo-stats small { margin-top: 2px; font-size: 12px; line-height: 1.25; color: #A3B3CC; }
+.rpf-holo-none { font-size: 14px; color: #A3B3CC; }
+.rpf-holo-skills { margin-top: 14px; font-size: 13px; line-height: 1.4; color: #C6D3E4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rpf-holo-foil, .rpf-holo-glare { position: absolute; left: -30%; top: -30%; width: 160%; height: 160%; pointer-events: none; }
+.rpf-holo-foil { background: repeating-linear-gradient(115deg, #38B6FF 0%, #4FE3C4 9%, #F5D76E 18%, #FF8FC0 27%, #8F9BFF 36%, #38B6FF 45%); mix-blend-mode: color-dodge; }
+.rpf-holo-foil.is-still { opacity: .1; }
+.rpf-holo-glare { background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 42%); mix-blend-mode: overlay; }
+
+/* The carousel (Deck.jsx): the card in the middle is the page's subject; its actions and details sit under it. */
+.rpf.is-cards { max-width: 1500px; }
+.rpf-deck { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.rpf-stage { position: relative; width: 100%; height: 524px; overflow: hidden; }
+.rpf-track { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.rpf-track:active { cursor: grabbing; }
+.rpf-slot { position: absolute; left: 50%; top: 14px; width: 320px; height: 452px; margin-left: -160px; }
+.rpf-slot:not(.is-on) { cursor: pointer; }
+.rpf-slot .rpf-holo-wrap, .rpf-slot .rpf-holo { width: 320px; }
+.rpf-slot .rpf-holo { height: 452px; }
+.rpf-slot .rpf-holo-art { height: 198px; }
+.rpf-slot .rpf-holo-ini { font-size: 80px; }
+.rpf-slot .rpf-holo-photo { width: 124px; height: 124px; margin: -62px 0 0 -62px; }
+.rpf-slot .rpf-holo-name { font-size: 26px; }
+.rpf-slot:not(.is-on) .rpf-holo { box-shadow: 0 1px 0 rgba(255, 255, 255, .07) inset, 0 8px 18px rgba(8, 16, 28, .2); }
+/* Cards at the side sink toward the page colour; they stay solid so the one behind does not show through. */
+.rpf-dim { position: absolute; inset: 0; border-radius: 20px; background: var(--m-bg, #EEF2F7); pointer-events: none; }
+.rpf-nav { position: absolute; top: 218px; z-index: 20; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 10px; border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-text); cursor: pointer; }
+.rpf-nav.is-back { left: 4px; } .rpf-nav.is-next { right: 4px; }
+.rpf-nav:hover { background: var(--m-surface-2); } .rpf-nav:disabled { opacity: .4; cursor: default; }
+.rpf-nav:focus-visible, .rpf-railb:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.rpf-rail { position: relative; display: flex; gap: 4px; max-width: 100%; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+.rpf-rail::-webkit-scrollbar { display: none; }
+.rpf-railb { position: relative; flex: none; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.rpf-count { position: relative; font-size: 14px; font-weight: 600; color: var(--m-text-3); font-variant-numeric: tabular-nums; }
+.rpf-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rpf-rail-on { position: absolute; inset: 0; border-radius: 12px; border: 2px solid var(--m-primary); }
+.rpf-panel { width: 100%; max-width: 1100px; padding: 20px 0 32px; }
+/* Under the card (About.jsx): one lead action, then short label and value rows on a shared grid. No boxes. */
+.rpf-ab-top { display: flex; justify-content: center; gap: 8px; margin-bottom: 28px; }
+.rpf-ab-top .rh-btn { min-height: 44px; padding: 0 18px; }
+.rpf-ab-cols { display: flex; flex-wrap: wrap; gap: 28px 36px; }
+.rpf-ab-cols > .rpf-ab-g { flex: 1.25 1 270px; } .rpf-ab-cols > .rpf-ab-g + .rpf-ab-g { flex-grow: 1.1; } .rpf-ab-cols > .rpf-ab-g + .rpf-ab-g + .rpf-ab-g { flex: .8 1 230px; }
+.rpf-ab-g { min-width: 0; }
+.rpf-ab-g h3 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--rh-line); font-size: 14px; font-weight: 700; color: var(--m-text); }
+.rpf-ab-g dl { margin: 0; }
+.rpf-ab-r { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 9px 0; font-size: 14px; }
+.rpf-ab-r dt { color: var(--m-text-3); }
+.rpf-ab-r dd { display: flex; align-items: baseline; gap: 10px; min-width: 0; margin: 0; color: var(--m-text); font-variant-numeric: tabular-nums; }
+.rpf-ab-r a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--m-primary-text, var(--m-primary)); text-decoration: none; }
+.rpf-ab-r a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rpf-ab-uni strong { display: none; }
+.rpf-ab-uni .uni-prof-line { display: flex; align-items: baseline; flex-wrap: nowrap; gap: 10px; margin: 0; white-space: nowrap; }
+.rpf-ab-uni button { min-height: 0; margin: 0; padding: 4px 0; border: 0; background: none; font: 600 13px var(--m-font, inherit); color: var(--m-text-3); }
+.rpf-copyt { flex: none; padding: 4px 0; border: 0; background: none; font: 600 13px var(--m-font, inherit); color: var(--m-text-3); cursor: pointer; }
+.rpf-copyt:hover { color: var(--m-text); }
+.rpf-ab-notes { margin-top: 28px; } .rpf-ab-notes p { margin: 10px 0 0; max-width: 65ch; font-size: 14px; line-height: 1.5; color: var(--m-text-2); }
+.rpf-ab a:focus-visible, .rpf-ab button:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; border-radius: 6px; }
+.rpf-actbar { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 22px; border-top: 1px solid var(--rh-line); border-bottom: 1px solid var(--rh-line); }
+.rpf-act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 68px; padding: 0; border: 0; background: none; font: 600 13px/1.2 var(--m-font, inherit); color: var(--m-primary-text, var(--m-primary)); text-decoration: none; cursor: pointer; }
+.rpf-act:active { background: color-mix(in srgb, var(--m-text) 5%, transparent); }
+.rpf-act:disabled { color: var(--m-text-3); opacity: .5; cursor: default; }
+.rpf-ab-edit { display: block; width: 100%; min-height: 48px; margin-top: 18px; border: 0; background: none; font: 600 14px var(--m-font, inherit); color: var(--m-primary-text, var(--m-primary)); cursor: pointer; }
+@media (max-width: 1023px) {
+  .rpf-stage { height: 460px; }
+  .rpf-panel { padding-top: 14px; }
+  .rpf-ab-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .rpf-ab-r { min-height: 44px; align-items: center; padding: 0; border-bottom: 1px solid var(--rh-line); }
+  .rpf-ab-r dd { align-items: center; }
+  .rpf-ab-r a { padding: 12px 0; }
+  .rpf-slot { width: 280px; height: 400px; margin-left: -140px; }
+  .rpf-slot .rpf-holo-wrap, .rpf-slot .rpf-holo { width: 280px; }
+  .rpf-slot .rpf-holo { height: 400px; }
+  .rpf-slot .rpf-holo-art { height: 160px; }
+}
+
 /* sheets */
 .rpf-layer .rc-sheet { max-width: 640px; }
 .rpf-form { gap: 18px; }
