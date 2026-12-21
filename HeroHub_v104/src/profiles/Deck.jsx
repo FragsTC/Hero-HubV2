@@ -23,7 +23,9 @@ export function layout(n) {
   return { loop, side, off: (i, at) => { let o = i - at; if (loop) { o = ((o % n) + n) % n; if (o > n / 2) o -= n; } return o; } };
 }
 
-export function Deck({ list, at, onPick, points, desk, phone, face, panel }) {
+// Another page can put its own cards in it (src/members does): `card` draws one, `label` and `one` name them, and `id`
+// keeps its panel and its sliding mark apart from this page's.
+export function Deck({ list, at, onPick, points, desk, phone, face, panel, card, id = 'rpf', label = 'Team cards', one = 'person' }) {
   const n = list.length, x = list[at], { loop, side, off } = layout(n);
   const rail = useRef(null), dragged = useRef(false);
   const step = phone ? 232 : 250;
@@ -50,7 +52,7 @@ export function Deck({ list, at, onPick, points, desk, phone, face, panel }) {
   }, [x.id, n]);
 
   return (
-    <section className="rpf-deck" aria-label="Team cards" onKeyDown={key} data-rpf-deck={x.id}>
+    <section className="rpf-deck" aria-label={label} onKeyDown={key} data-rpf-deck={x.id}>
       <div className="rpf-stage">
         <m.div className="rpf-track" drag={n > 1 ? 'x' : false} dragSnapToOrigin dragMomentum={false} dragElastic={1}
           dragTransition={{ bounceStiffness: 400, bounceDamping: 40 }}
@@ -67,35 +69,35 @@ export function Deck({ list, at, onPick, points, desk, phone, face, panel }) {
               <m.div key={p.id} className={'rpf-slot' + (o ? '' : ' is-on')} style={{ zIndex: 10 - far, transformPerspective: 1400 }}
                 initial={{ ...to, opacity: ready ? 0 : to.opacity }} animate={to} transition={GLIDE} aria-hidden={o ? true : undefined}
                 onClick={o && far <= side ? () => { if (!dragged.current) onPick(p.id); } : undefined} data-rpf-slot={p.id}>
-                <HoloCard x={p} pts={points(p)} tilt={desk && !o} />
+                {card ? card(p, desk && !o) : <HoloCard x={p} pts={points(p)} tilt={desk && !o} />}
                 <m.i className="rpf-dim" aria-hidden="true" initial={false} animate={{ opacity: Math.min(0.66, far * 0.24) }} transition={GLIDE} />
               </m.div>
             );
           })}
         </m.div>
         {n > 1 && !phone && <>
-          <button type="button" className="rpf-nav is-back" onClick={() => go(-1)} disabled={!loop && at === 0} aria-label="Previous person"><Chevron back /></button>
-          <button type="button" className="rpf-nav is-next" onClick={() => go(1)} disabled={!loop && at === n - 1} aria-label="Next person"><Chevron /></button>
+          <button type="button" className="rpf-nav is-back" onClick={() => go(-1)} disabled={!loop && at === 0} aria-label={'Previous ' + one}><Chevron back /></button>
+          <button type="button" className="rpf-nav is-next" onClick={() => go(1)} disabled={!loop && at === n - 1} aria-label={'Next ' + one}><Chevron /></button>
         </>}
       </div>
       {n > 1 && phone && (
         <div className="rpf-count">
-          <button type="button" className="rpf-sr" onClick={() => go(-1)}>Previous person</button>
+          <button type="button" className="rpf-sr" onClick={() => go(-1)}>{'Previous ' + one}</button>
           <span aria-live="polite" data-rpf-count>{at + 1} of {n}</span>
-          <button type="button" className="rpf-sr" onClick={() => go(1)}>Next person</button>
+          <button type="button" className="rpf-sr" onClick={() => go(1)}>{'Next ' + one}</button>
         </div>
       )}
       {n > 1 && !phone && (
-        <div className="rpf-rail" ref={rail} role="tablist" aria-label="Pick a person">
+        <div className="rpf-rail" ref={rail} role="tablist" aria-label={'Pick a ' + one}>
           {list.map((p, i) => (
-            <button key={p.id} type="button" role="tab" aria-selected={i === at} aria-controls="rpf-panel" tabIndex={i === at ? 0 : -1} aria-label={p.name || 'Unnamed'} title={p.name || ''} className="rpf-railb" onClick={() => onPick(p.id)}>
-              {i === at && <m.i layoutId="rpf-rail-on" className="rpf-rail-on" transition={KIT.move} aria-hidden="true" />}
+            <button key={p.id} type="button" role="tab" aria-selected={i === at} aria-controls={id + '-panel'} tabIndex={i === at ? 0 : -1} aria-label={p.name || 'Unnamed'} title={p.name || ''} className="rpf-railb" onClick={() => onPick(p.id)}>
+              {i === at && <m.i layoutId={id + '-rail-on'} className="rpf-rail-on" transition={KIT.move} aria-hidden="true" />}
               {face(p)}
             </button>
           ))}
         </div>
       )}
-      <m.div key={x.id} id="rpf-panel" className="rpf-panel" role={n > 1 && !phone ? 'tabpanel' : 'group'} aria-label={x.name || 'Unnamed'} initial={ready ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: DUR.fast }}>
+      <m.div key={x.id} id={id + '-panel'} className="rpf-panel" role={n > 1 && !phone ? 'tabpanel' : 'group'} aria-label={x.name || 'Unnamed'} initial={ready ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: DUR.fast }}>
         {panel(x)}
       </m.div>
     </section>

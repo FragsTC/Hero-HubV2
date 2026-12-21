@@ -5,6 +5,7 @@ import React, { useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LazyMotion, MotionConfig, domMax } from 'motion/react';
 import { MembersPage } from './MembersPage.jsx';
+import '../profiles/profiles.css';   // the holo card and its carousel
 import './members.css';
 
 let root = null;

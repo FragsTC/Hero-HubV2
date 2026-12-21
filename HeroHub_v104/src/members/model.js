@@ -22,6 +22,11 @@ export function day(s, now) {
   return MON[d.getMonth()] + ' ' + d.getDate() + (d.getFullYear() !== y ? ', ' + d.getFullYear() : '');
 }
 export const money = n => '$' + Math.round(+n || 0).toLocaleString('en-US');
+// "919-555-0102" from however it was typed; anything that is not a US number stays as it is.
+export function phoneText(s) {
+  const d = String(s || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  return d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : String(s || '');
+}
 export const planName = p => (PLANS.find(x => x[0] === p) || [0, ''])[1];
 
 // What the member pays in a year. Monthly plans are a down payment plus 12 months.

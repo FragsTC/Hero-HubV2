@@ -44,7 +44,7 @@ const CASES = {
     const r = await d.page.evaluate(() => ({
       on: document.getElementById('hcmembers').classList.contains('active'), menu: !!document.querySelector('.m-nav-item[data-item="hcmembers"]'),
       h: document.querySelector('#hq-members-root .rmb-h').textContent, live: document.querySelector('#hq-members-root .rmb-live').textContent,
-      trio: [...document.querySelectorAll('#hq-members-root .rmb-trio dd')].map(x => x.textContent).join(), need: !!document.querySelector('#hq-members-root [data-rmb-need]'),
+      trio: [...document.querySelectorAll('#hq-members-root [data-rmb-tier] dd')].map(x => x.textContent).join(), need: !!document.querySelector('#hq-members-root [data-rmb-need]'),
       bar: getComputedStyle(document.querySelector('#hcmembers > .tool-topbar')).display, rail: !!document.querySelector('#hq-members-root .rmb-rail')
     }));
     check(r.on && r.h === 'Members', 'page did not open: ' + JSON.stringify(r));
@@ -57,6 +57,26 @@ const CASES = {
     check(k.includes('renewing'), 'no renewing member in the demo: ' + k);
     check(await fits(d.page), 'page is wider than the window');
     await shot(d.page, 'desk-light'); await d.done();
+  },
+  // The holo cards: everyone but ended members, the first request in the middle; the arrow, a row and the faces all
+  // move the same pick, and the middle card tilts under the mouse.
+  async cards(browser, base) {
+    const d = await open(browser, base + '?demo', { motion: 'no-preference' });
+    const mid = () => d.page.getAttribute(R + '[data-rmb-deck]', 'data-rmb-deck'), railId = () => d.page.getAttribute(R + '[data-rmb-rail]', 'data-rmb-rail');
+    check(await d.page.locator(R + '.rpf-railb').count() === 8, 'expected 8 faces, one per request and member');
+    const first = await mid(); check(first === await d.page.getAttribute(R + '[data-rmb-row]', 'data-rmb-row'), 'the first card is not the first row');
+    await d.page.click(R + '.rpf-nav.is-next'); await d.page.waitForTimeout(700);
+    const second = await mid(); check(second !== first && await railId() === second, 'the arrow did not move the card and the details together');
+    const row = R + '[data-rmb-kind="active"]', id = await d.page.getAttribute(row, 'data-rmb-row');
+    await d.page.click(row + ' .rmb-row-main'); await d.page.waitForTimeout(700);
+    check(await mid() === id, 'picking a row did not bring its card to the middle');
+    await d.page.click(R + '[data-rmb-kind="ended"] .rmb-row-main'); await d.page.waitForTimeout(500);
+    check(await mid() === id && await railId() !== id, 'an ended member should show in the details and leave the cards alone');
+    await d.page.evaluate(() => window.scrollTo(0, 0)); await d.page.waitForTimeout(200);
+    const c = d.page.locator(R + '.rpf-slot.is-on .rpf-holo'), b = await c.boundingBox();
+    await d.page.mouse.move(b.x + 40, b.y + 60); await d.page.mouse.move(b.x + 50, b.y + 70); await d.page.waitForTimeout(500);
+    check(/rotate/.test(await c.getAttribute('style') || ''), 'the middle card does not tilt'); await shot(d.page, 'cards-tilt');
+    await d.done();
   },
   // Dark theme, a row picked: the rail shows the plan year and the customer.
   async rail(browser, base) {

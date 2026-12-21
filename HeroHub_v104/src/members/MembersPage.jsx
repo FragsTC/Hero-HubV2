@@ -2,8 +2,10 @@
 // Managers and admins only. Built on the same flow as Upsells and Announcements (Tim, Dec 21):
 //
 //   header: the title, a live line ("4 to confirm"), and Add member;
-//   band: the one big number (active members) with the plan counts and a ring for "next visit booked", and beside it
-//     the request that needs you, with Confirm, Remove and a customer to link (like the Announcements confirm card);
+//   computers: a line of totals, then every request and member as a holo card in the Team Directory's carousel, with
+//     what you can do under the middle card (Tim, Dec 21; MemberDeck.jsx);
+//   phones: a band with the one big number, the plan counts and the "next visit booked" ring, then the request that
+//     needs you, with Confirm, Remove and a customer to link (like the Announcements confirm card);
 //   list: hairline rows with a segmented filter (All / Requests / Active / Renewing / Ended) and a search;
 //   rail: the member you picked, docked on wide screens, a sheet on laptops and phones.
 //
@@ -13,7 +15,7 @@
 // Motion comes from the kit (src/lib/motion-kit.jsx): rows rise 4px and fade, the request card swaps to the next one,
 // the ring and figures settle once, the filter thumb and the selected-row mark slide. Transform and opacity only.
 import { useLegacy } from '../chrome/store.js';
-import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { Icon, Pills, Ticker } from '../home/ui/index.jsx';
@@ -21,7 +23,8 @@ import { Sheet } from '../checks/Sheet.jsx';
 import { useMedia } from '../checks/useMedia.js';
 import { KIT, Swap } from '../lib/motion-kit.jsx';
 import { load, remove, save, snapshot, subscribe } from './data.js';
-import { addYear, day, filters, matches, money, planName, priceLine, sourceLine, summary, tagOf, today, yearProgress } from './model.js';
+import { addYear, day, filters, matches, money, planName, priceLine, sourceLine, summary, phoneText, tagOf, today, yearProgress } from './model.js';
+import { MemberDeck } from './MemberDeck.jsx';
 import { ConfirmSheet, LinkSheet, MemberSheet } from './Sheets.jsx';
 
 const snack = (msg, o) => (typeof window.hhSnack === 'function' ? window.hhSnack(msg, o || {}) : null);
@@ -49,7 +52,13 @@ export function MembersPage({ open }) {
   const shown = list.filter(cur.keep).filter(x => matches(x, q));
   const requests = list.filter(x => x.status === 'request');
   const need = requests.length ? requests[skip % requests.length] : null;
-  const sel = list.find(x => x.id === selId) || null;
+  // On a computer the cards and the list share one pick. Nothing picked yet means the first card.
+  const cards = phone ? [] : list.filter(x => x.status !== 'ended');
+  const sel = list.find(x => x.id === selId) || cards[0] || null;
+  const lastAt = useRef(0);
+  const found = sel ? cards.findIndex(x => x.id === sel.id) : -1;
+  if (found >= 0) lastAt.current = found;
+  const at = Math.min(lastAt.current, Math.max(0, cards.length - 1));
   const target = sheet && sheet.id ? list.find(x => x.id === sheet.id) || null : null;
 
   const select = id => { setSelId(id); if (!wide) setRailSheet(true); };
@@ -85,10 +94,12 @@ export function MembersPage({ open }) {
       <Head phone={phone} bell={bell} sum={sum} onAdd={() => setSheet({ kind: 'add' })} />
       {list.length === 0 ? <Empty onAdd={() => setSheet({ kind: 'add' })} /> : (
         <>
-          <div className="rmb-band">
-            <Totals sum={sum} phone={phone} />
+          {!phone && <Strip sum={sum} />}
+          {cards.length > 0 && <MemberDeck list={cards} at={at} now={now} onPick={setSelId} panel={x => <Under x={x} act={act} />} />}
+          {phone && <div className="rmb-band">
+            <Totals sum={sum} />
             <Need x={need} n={requests.length} at={requests.length ? (skip % requests.length) + 1 : 0} now={now} act={act} onNext={() => setSkip(k => k + 1)} sum={sum} />
-          </div>
+          </div>}
           <div className="rmb-low">
             <section className="rmb-list" aria-label="Members">
               <header className="rmb-lhead">
@@ -117,7 +128,7 @@ export function MembersPage({ open }) {
         </>
       )}
       {!wide && (
-        <Sheet open={railSheet && !!sel} title={sel ? sel.name : 'Member'} sub={sel ? planName(sel.plan) + ' · ' + tagOf(sel, now) : ''} onClose={() => setRailSheet(false)} className="rmb-rail-sheet">
+        <Sheet open={railSheet && !!sel && !wide} title={sel ? sel.name : 'Member'} sub={sel ? planName(sel.plan) + ' · ' + tagOf(sel, now) : ''} onClose={() => setRailSheet(false)} className="rmb-rail-sheet">
           {sel && <div className="rh rmb rmb-in-sheet"><Rail x={sel} now={now} act={act} inSheet /></div>}
         </Sheet>
       )}
@@ -159,20 +170,48 @@ function Head({ phone, bell, sum, onAdd }) {
   );
 }
 
-// The left cell of the band: the one big number, what the plans are worth, the three plans, and the booked ring.
-function Totals({ sum, phone }) {
-  const pct = sum.active > 0 ? sum.booked / sum.active : 0, open = sum.active - sum.booked;
-  const size = phone ? 84 : 132, stroke = phone ? 8 : 11, r = (size - stroke) / 2;
-  const ring = (
-    <div className="rmb-ring" style={{ width: size, height: size }} role="img" aria-label={sum.booked + ' of ' + sum.active + ' active members have their next visit booked'}>
-      <svg width={size} height={size} viewBox={'0 0 ' + size + ' ' + size} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="rmb-ring-track" />
-        {sum.active > 0 && <m.circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round" className="rmb-ring-fill"
-          transform={'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')'} initial={{ pathLength: 0 }} animate={{ pathLength: Math.max(0.001, pct) }} transition={KIT.settle} />}
-      </svg>
-      <b>{sum.active > 0 ? Math.round(pct * 100) + '%' : '–'}</b>
+// Computers: the totals as one line of figures over the cards.
+function Strip({ sum }) {
+  const open = sum.active - sum.booked;
+  return (
+    <dl className="rmb-strip" aria-label="Totals">
+      <div className="is-main"><dd data-rmb-active={sum.active}><Ticker value={sum.active} /></dd><dt>Active members</dt></div>
+      {['gold', 'silver', 'bronze'].map(p => <div key={p} data-rmb-tier={p}><dd className={'rmb-c-' + p}><Swap text={String(sum.tiers[p] || 0)} n={sum.tiers[p] || 0} /></dd><dt>{planName(p)}</dt></div>)}
+      <div><dd>{sum.value > 0 ? money(sum.value) : '–'}</dd><dt>In plans this year</dt></div>
+      <div><dd>{sum.booked} of {sum.active}</dd><dt className={open > 0 ? 'is-warn' : ''}>{open > 0 ? 'Next visit booked, ' + open + ' to book' : 'Next visit booked'}</dt></div>
+    </dl>
+  );
+}
+
+// Under the middle card: the customer link, then what you can do next.
+function Under({ x, act }) {
+  const [sure, setSure] = useState(false);
+  const req = x.status === 'request';
+  return (
+    <div className="rmb-under" data-rmb-need={req ? x.id : undefined}>
+      {(req || x.sm_contact_id == null) && <CustomerLine x={x} act={act} />}
+      <div className="rmb-under-acts">
+        {sure ? (<>
+          <span className="rmb-sure">Remove this request?</span>
+          <button type="button" className="rmb-btn is-rose" data-rmb-remove-yes onClick={() => act.remove(x)}>Yes, remove</button>
+          <button type="button" className="rmb-btn is-line" onClick={() => setSure(false)}>Keep</button>
+        </>) : req ? (<>
+          <m.button type="button" className="rmb-btn is-sky" data-rmb-confirm onClick={() => act.confirm(x)} whileTap={{ scale: 0.96 }} transition={KIT.press}><Icon name="check-circle" size={16} /><span>Confirm member</span></m.button>
+          <button type="button" className="rmb-btn is-rose" data-rmb-remove onClick={() => setSure(true)}>Remove</button>
+        </>) : (<>
+          {x.phone && <a className="rmb-btn is-sky" href={'tel:' + String(x.phone).replace(/[^0-9+]/g, '')}>Call {phoneText(x.phone)}</a>}
+          <button type="button" className="rmb-btn is-line" onClick={() => act.edit(x)}>Edit member</button>
+        </>)}
+      </div>
+      {x.kind === 'hold' && <p className="rmb-hint">A gift. Talk only to {x.gift_from || 'the buyer'} until {day(x.hold_until)}.</p>}
+      {x.kind === 'request' && <p className="rmb-hint">Confirm once they have signed and paid.</p>}
     </div>
   );
+}
+
+// Phones: the big number, what the plans are worth, the three plans, and the booked ring.
+function Totals({ sum }) {
+  const pct = sum.active > 0 ? sum.booked / sum.active : 0, size = 84, stroke = 8, r = (size - stroke) / 2;
   return (
     <section className="rmb-sum" aria-label="Totals">
       <div className="rmb-sum-top">
@@ -181,26 +220,28 @@ function Totals({ sum, phone }) {
           <p className="rmb-big" data-rmb-active={sum.active}><Ticker value={sum.active} /></p>
           <p className="rmb-sub">{sum.value > 0 ? <><b>{money(sum.value)}</b> in plans this year</> : 'No plan prices entered yet'}</p>
         </div>
-        {phone && <div className="rmb-pring">{ring}<small>Next visit booked</small></div>}
+        <div className="rmb-pring">
+          <div className="rmb-ring" style={{ width: size, height: size }} role="img" aria-label={sum.booked + ' of ' + sum.active + ' active members have their next visit booked'}>
+            <svg width={size} height={size} viewBox={'0 0 ' + size + ' ' + size} aria-hidden="true">
+              <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="rmb-ring-track" />
+              {sum.active > 0 && <m.circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round" className="rmb-ring-fill"
+                transform={'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')'} initial={{ pathLength: 0 }} animate={{ pathLength: Math.max(0.001, pct) }} transition={KIT.settle} />}
+            </svg>
+            <b>{sum.active > 0 ? Math.round(pct * 100) + '%' : '–'}</b>
+          </div>
+          <small>Next visit booked</small>
+        </div>
       </div>
       <dl className="rmb-trio">
         {['gold', 'silver', 'bronze'].map(p => (
           <div key={p}><dd className={'rmb-c-' + p}><Swap text={String(sum.tiers[p] || 0)} n={sum.tiers[p] || 0} /></dd><dt>{planName(p)}</dt></div>
         ))}
       </dl>
-      {!phone && (
-        <div className="rmb-ringrow">
-          {ring}
-          <p><span>Next visit booked</span><b>{sum.booked} of {sum.active}</b>
-            {sum.active === 0 ? <em className="is-mute">No active members yet</em>
-              : open > 0 ? <em>{open} {open === 1 ? 'member has' : 'members have'} nothing booked</em> : <em className="is-ok">Everyone has a visit on the schedule</em>}</p>
-        </div>
-      )}
     </section>
   );
 }
 
-// The right cell: the request that needs a manager, one at a time. When there are none it says so.
+// Phones: the request that needs a manager, one at a time. When there are none it says so.
 function Need({ x, n, at, now, act, onNext, sum }) {
   const [sure, setSure] = useState(false);
   useEffect(() => { setSure(false); }, [x && x.id]);
@@ -304,7 +345,7 @@ function Rail({ x, now, act, inSheet }) {
     x.last && ['Last visit', day(x.last, now)],
     ['Came from', sourceLine(x, now) || '–'],
     (x.address || x.city) && ['Home', [x.address, x.city].filter(Boolean).join(', ')],
-    x.phone && ['Phone', x.phone],
+    x.phone && ['Phone', phoneText(x.phone)],
     x.email && ['Email', x.email],
     x.gift_contact && ['Gift buyer', (x.gift_from ? x.gift_from + ', ' : '') + x.gift_contact]
   ].filter(Boolean);
