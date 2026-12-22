@@ -484,7 +484,7 @@
       o.dueDate = due; o.everyMonths = rep || null; delete o.everyMiles;
     }
     await save(o); changed();
-    return { saved: o, message: r ? 'Saved' : name + ' added to ' + truck };
+    return { saved: o, was: r, message: r ? 'Saved' : name + ' added to ' + truck };
   }
   async function removeItem(id){
     if(!mgr()) throw plain('A manager edits the schedule.');
@@ -531,8 +531,14 @@
     if(n === '' || !isFinite(n) || n <= 0) throw plain('Type the odometer reading.');
     if(!isDate(d) || d > today()) throw plain('Pick the date it was read.');
     if(cur && n < cur.miles && !f.force) throw plain(miles(n) + ' mi is lower than the last reading (' + miles(cur.miles) + ' mi).', 'lower');
-    await saveMiles(truck, n, d); changed();
-    return { message: truck + ': ' + miles(n) + ' mi' };
+    var was = mileageRow(truck), saved = await saveMiles(truck, n, d); changed();
+    return { saved: saved, was: was, message: truck + ': ' + miles(n) + ' mi' };
+  }
+  // Undo for the saves above: list = [{ saved, was }]. What was there comes back; what was new is removed.
+  async function undo(list){
+    if(!mgr()) throw plain('A manager edits the schedule.');
+    for(var i = 0; i < (list || []).length; i++){ var x = list[i]; if(x.was) await save(x.was); else if(M.recs[x.saved.id]) await remove(x.saved.id); }
+    changed();
   }
 
   // ---------- the mileage field on inspections ----------
@@ -545,7 +551,7 @@
     addMonths: addMonths, parseMileage: parseMileage, cleanMileage: cleanMileage, miles: miles, DEFAULTS: DEFAULTS,
     pickTruck: function(t){ M.truck = t || ''; }, openLog: openLog, openItem: openItem, openSetup: openSetup, openMiles: openMiles,
     rec: function(id){ return M.recs[id] || null; }, every: every, nextDue: nextDue, setupList: setupList,
-    logService: logService, saveItem: saveItem, removeItem: removeItem, setup: setup, setMiles: setMiles,
+    logService: logService, saveItem: saveItem, removeItem: removeItem, setup: setup, setMiles: setMiles, undo: undo,
     onChange: function(fn){ M.listeners.push(fn); }, get loaded(){ return M.loaded; }
   };
 })();

@@ -26,8 +26,6 @@ const Svg = ({ html, ...rest }) => <svg {...rest} dangerouslySetInnerHTML={{ __h
 const PEGS = 4;      // spots on the pegboard
 const HOOKS = 2;     // key hooks on the rack
 const TAGS = ['#F5C542', '#2A9FE0'];
-// The picked truck outlives the component: the page draws again from scratch after a reload or a window resize.
-let picked = '';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // Which drawing a tool gets, from its name. Only a name that says what the thing is gets that drawing (a pressure
@@ -235,22 +233,17 @@ function Shelf({ b, admin, onMaint, onRepairs, onEdit }) {
   );
 }
 
-export function Garage({ list, states, wks, repairsBy, insp, mgr, admin, me, mine, onInspect, onView, onReview, onRepairs, onMaint, onEdit }) {
+export function Garage({ list, states, wks, repairsBy, insp, mgr, admin, me, sel, onPick, onInspect, onView, onReview, onRepairs, onMaint, onEdit }) {
   useLive(true);
   const av = useAssetVersion();
   const people = useProfiles();
   const inv = useMemo(() => inventory(), [av]);
   const bays = useMemo(() => list.map(d => bayOf(d, states[norm(d.name)], wks[norm(d.name)], repairsBy[norm(d.name)] || [], insp, inv, people)),
     [list, states, wks, repairsBy, insp, inv, people, people.length]);
-  // Opens on your own truck, else the first one that needs something, else the first.
-  const [sel, setSel] = useState(picked);
+  // The page keeps which truck is picked: a door here and a row on the board are the same pick (TrucksPage.jsx).
   const [moved, setMoved] = useState(false);     // the bay only fades in after a door is picked, not when the page draws
-  const pick = n => { picked = n; setSel(n); setMoved(true); };
-  const start = useMemo(() => {
-    const own = bays.find(b => mine && tag(b.d.name) === tag(mine));
-    return (own || bays.find(b => b.status.tone === 'bad') || bays.find(b => b.status.tone === 'warn') || bays[0] || { d: { name: '' } }).d.name;
-  }, [bays.length, mine]);
-  const b = bays.find(x => x.d.name === sel) || bays.find(x => x.d.name === start) || bays[0];
+  const pick = n => { setMoved(true); onPick(n); };
+  const b = bays.find(x => x.d.name === sel) || bays[0];
   if (!b) return <div className="rk-empty"><Icon name="truck" size={24} /><b>No trucks yet</b><small>An admin adds the fleet with Edit trucks.</small></div>;
   const st = b.st, van = b.d.kind === 'van', out = !!st.shop;
   let act;

@@ -18,6 +18,7 @@ import { say } from './data.js';
 import '../home/home.css';
 import '../checks/checks.css';
 import './trucks.css';
+import './board.css';
 
 let root = null;
 
