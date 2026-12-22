@@ -41,7 +41,7 @@
 
 /* ---------- month ---------- */
 .rh-sv-body { min-width: 0; }
-.cp-month { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--sv-line); border-radius: 10px; overflow: hidden; background: var(--m-surface); }
+.cp-month { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: 1fr; min-height: var(--sv-room, 0); border: 1px solid var(--sv-line); border-radius: 10px; overflow: hidden; background: var(--m-surface); }
 .cp-month > i { font-style: normal; padding: 9px 10px; font-size: 12px; font-weight: 500; color: var(--m-text-3); border-bottom: 1px solid var(--sv-line); }
 .cp-month button { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 108px; padding: 8px; border: 0; border-top: 1px solid var(--sv-line); border-left: 1px solid var(--sv-line); background: none; text-align: left; font-family: var(--m-font); color: var(--m-text); cursor: pointer; min-width: 0; }
 .cp-month button:nth-of-type(5n + 1) { border-left: 0; }

@@ -1,12 +1,10 @@
-/* Hero HQ on laptops and desktops: pages stop growing and stay centered, pages rise in gently, and the previous
+/* Hero HQ on laptops and desktops: pages fill the window, pages rise in gently, and the previous
    sidebar (?nav=old) keeps its sliding highlight. The old desktop Home cards that lived here are gone. */
 
 @media (min-width: 1024px) {
-  /* Pages stop growing and stay centered. */
+  /* Pages fill the window (css/materialm.css); these are the side gutters. */
   #home, .tool-screen { padding-left: 32px !important; padding-right: 32px !important; }
   #employee-dashboard { max-width: 1440px; margin-left: auto; margin-right: auto; width: 100%; }
-  .tool-screen > .tool-topbar, .tool-screen > .tool-body { width: 100%; max-width: 1200px; margin-left: auto; margin-right: auto; }
-  #boards > .tool-topbar, #boards > .tool-body, #teamchat > .tool-topbar, #teamchat > .tool-body, #calendar > .tool-topbar, #calendar > .tool-body, #assets > .tool-topbar, #assets > .tool-body { max-width: 1600px; }
 
   /* Dashboard: short greeting instead of the banner; Start / End my day stays on phones. */
   #employee-dashboard > .m-welcome { display: none !important; }

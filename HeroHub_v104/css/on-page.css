@@ -1,0 +1,107 @@
+/* On the page, not in a tile (computers, 1024px and up: with the full sidebar, and with the icon rail a narrower window gets).
+   A page's information sits straight on the page background: no card fill, edge, shadow or round corners around it.
+   A page with one section has nothing around it at all; a page with several puts a hairline over each section and
+   space between them. Every page fills the window's width, and the Calendar its height too (ScheduleView `fit`).
+   What keeps a box: things you pick or press (Hero Club plans, forms to start, trucks in My Day), drawn things
+   (team cards, lockers, the supply room), pop-outs, and Home, whose cards are moved and sized one by one.
+   Loaded after shop.css so all three themes follow it. Phones are untouched. */
+@media (min-width: 1024px) {
+  /* A hairline on the page's own ground: --m-border is made for white cards and all but vanishes on the light page. */
+  html body:not(.hq-side) { --op-line: color-mix(in srgb, var(--m-text) 13%, transparent); }
+
+  /* ---------- one section: nothing around it ---------- */
+  html body:not(.hq-side) :is(
+    #calendar .hq-cal-card,
+    #teamchat > .m-chat-body,
+    #calc .hq-calc-wrap,
+    #products .pr-card,
+    #smjobs .smj-card,
+    #myday .md-wiz,
+    #announcements .rh.ra,
+    #hcmembers .rh.rmb
+  ) { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  html body:not(.hq-side) :is(#calendar .hq-cal-card, #products .pr-card, #smjobs .smj-card) { padding: 0 !important; }
+
+  /* ---------- several sections: a hairline over each ---------- */
+  html body:not(.hq-side) :is(
+    #boards .ws-card,
+    #digest .fx-card.dg-card,
+    #forms .fm-signed,
+    #leaderboard .rh-card,
+    #points .rh-card,
+    #pricing .rqr-card,
+    #settings #hq-settings .st-sec,
+    #timeoff .rh-card,
+    #touchup .rtq-card,
+    #heroclub :is(.rhc-sumcard, .rhc-personal)
+  ) { background: none !important; border: 0 !important; border-top: 1px solid var(--op-line) !important; border-radius: 0 !important;
+      box-shadow: none !important; padding: 18px 0 0 !important; overflow: visible; }
+  /* the card kit's top light and corner texture belong to a card */
+  html body:not(.hq-side) :is(#leaderboard, #points, #timeoff) .rh-card::after,
+  html body:not(.hq-side) :is(#leaderboard, #points, #timeoff) .rh-card > .rh-card-tex { display: none; }
+
+  /* Columns need more air once there are no edges between them. */
+  html body:not(.hq-side) :is(#leaderboard .rp-grid, #timeoff .rt-grid2, #points .rp-ways, #points .rp-guide-foot) { gap: 32px 40px; }
+  html body:not(.hq-side) #leaderboard :is(.rp-main, .rp-side) { gap: 32px; }
+  html body:not(.hq-side) #digest .dg-g { gap: 32px 40px; }
+  html body:not(.hq-side) #settings .st-grid { column-gap: 48px; }
+  html body:not(.hq-side) #settings .st-col { gap: 32px; }
+  html body:not(.hq-side) #touchup .rtq-card { margin-bottom: 32px; }
+
+  /* ---------- page by page ---------- */
+  /* Calendar: the grid is lines on the page. */
+  html body:not(.hq-side) #calendar :is(.rh-sv-grid, .cp-month) { background: none; }
+
+  /* Workspace: the same left and right edges as every other page. */
+  html body:not(.hq-side) #boards .ws-body { padding-left: 0; padding-right: 0; }
+  html body:not(.hq-side) #boards .ws-top { padding-left: 0; padding-right: 0; }
+  html body:not(.hq-side) #boards .ws-body > .ws-card.ws-tl { border-top: 0 !important; padding-top: 0 !important; }
+  html body:not(.hq-side) #boards .ws-drow { column-gap: 40px; }
+  html body:not(.hq-side) #boards .ws-row { background: none; }
+  html body:not(.hq-side) #boards .ws-table { background: none; border: 0; border-radius: 0; }
+
+  /* Products: stock counts spread across the row; the other tabs' lists are lines on the page. */
+  html body:not(.hq-side) #products .pr-cnts { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); }
+  html body:not(.hq-side) #products .pr-cnt { justify-content: space-between; }
+  html body:not(.hq-side) #products .pr-rows { border-width: 1px 0 0; border-radius: 0; background: none; }
+
+  /* Residential Quote: the running estimate is a side column; the last step uses the whole page. */
+  html body:not(.hq-side) #pricing .rqr-receipt { background: none; border: 0; border-left: 1px solid var(--op-line); border-radius: 0; padding: 0 0 0 18px; }
+  html body:not(.hq-side) #pricing .rqr-s3 { max-width: none; }
+
+  /* The first section on a page has the page title over it, so it needs no line of its own. */
+  html body:not(.hq-side) :is(#touchup .rtq-card:first-of-type, #settings #hq-settings .st-col > .st-sec:first-child) { border-top: 0 !important; padding-top: 0 !important; }
+  html body:not(.hq-side) #points .rp-sub { max-width: none; }
+  html body:not(.hq-side) #points .rp-guide-foot { margin-top: 32px; }
+
+  /* Chat: with no white behind them, other people's bubbles, the channel tiles and the search box carry the white themselves. */
+  html:not([data-theme="dark"]) body:not(.hq-side) #teamchat { --hc-bubble: var(--m-surface); }
+
+  /* Settings rows: a divided list, not a stack of boxes. */
+  html body:not(.hq-side) #settings #hq-settings .st-rows { gap: 0; }
+  html body:not(.hq-side) #settings #hq-settings .st-sec .st-row:not(.st-row-act) { background: none !important; border: 0 !important; border-radius: 0; padding: 12px 0; margin-top: 0; }
+  html body:not(.hq-side) #settings #hq-settings .st-sec .st-row:not(.st-row-act) + .st-row:not(.st-row-act) { border-top: 1px solid var(--op-line) !important; }
+
+  /* My Day: the summary is a side column behind a hairline; the Back / Next bar is the page's own colour. */
+  html body:not(.hq-side) #myday .md-head { padding: 0 0 16px; }
+  html body:not(.hq-side) #myday .md-steps { padding-left: 0; padding-right: 0; }
+  html body:not(.hq-side) #myday .md-pane { padding-left: 0; padding-right: 0; }
+  html body:not(.hq-side) #myday #hq-myday-root .md-foot { padding-left: 0; padding-right: 0; background: var(--m-bg); }
+  html body:not(.hq-side) #myday .md-rc { background: none !important; border: 0 !important; border-left: 1px solid var(--op-line) !important; border-radius: 0; box-shadow: none !important; padding: 0 0 0 24px; }
+
+  /* Uniforms: the order is a side column too. */
+  html body:not(.hq-side) #uniforms .uf-cart { background: none; border: 0; border-left: 1px solid var(--op-line); border-radius: 0; box-shadow: none; padding: 0 0 0 24px; }
+
+  /* Announcements and Hero Club members run their lines to the window's edge; their text lines up with the other pages. */
+  html body:not(.hq-side) #announcements .rh.ra { --ra-bg: var(--m-bg); margin: 0 -28px !important; }
+  html body:not(.hq-side) #hcmembers .rh.rmb { --rmb-bg: var(--m-bg); margin: 0 -24px !important; }
+  html body:not(.hq-side) #announcements .rap.is-desk :is(.rap-deck, .rap-row > :not(.ra-sel-bar)) { max-width: none; }
+  html body:not(.hq-side) #announcements .rap.is-desk :is(.rap-body, .rap-prev) { max-width: 90ch; }
+
+  /* Forms: the forms to start share the row. */
+  html body:not(.hq-side) #forms .fm-cards { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+  /* Team Directory: the locker is as wide as the page. */
+  html body:not(.hq-side) #profiles :is(.rpf.is-cards, .rpf-panel) { max-width: none; }
+  html body:not(.hq-side) #profiles .lk-note { width: min(100%, 460px); justify-self: center; }
+}
