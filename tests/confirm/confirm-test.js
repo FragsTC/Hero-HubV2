@@ -72,6 +72,7 @@ const CASES = {
     const d = await open(browser, base + '?demo'), p = d.page;
     await p.evaluate(() => window.goTo('truckinspect')); await p.waitForTimeout(1200);
     await p.locator('[data-rk-edit-fleet]').first().click();
+    await p.locator('[data-tb-fleet]').click();
     await p.waitForSelector('[data-rk-dialog="fleet"]');
     await ask(p, 'Delete it?'); await p.waitForSelector(BOX);
     await p.keyboard.press('Escape'); await p.waitForTimeout(450);
