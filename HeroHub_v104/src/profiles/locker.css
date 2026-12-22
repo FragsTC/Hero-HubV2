@@ -1,0 +1,79 @@
+/* The locker under the card on computers (Locker.jsx). It is the same navy in both themes, like the cards above it, so
+   its colours are its own. Its layout follows its own width (container), not the window: the side menu can be open. */
+.lk { --lk-ink: #EAEFF4; --lk-dim: #A9BBD0; --lk-link: #8FD0FA; --lk-line: rgba(255, 255, 255, .12);
+  container-type: inline-size; position: relative; overflow: hidden; border-radius: 24px; border: 1px solid #3B4D6B; color: var(--lk-ink); font-size: 14px; line-height: 1.4;
+  background: radial-gradient(ellipse 60% 90% at 50% 0%, #10456D 0%, transparent 70%), #12233A; box-shadow: 0 1px 0 rgba(255, 255, 255, .08) inset, 0 18px 40px rgba(8, 16, 28, .22); }
+.lk p, .lk h3, .lk figure, .lk blockquote { margin: 0; }
+.lk a { color: var(--lk-link); text-decoration: none; } .lk a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lk a:focus-visible, .lk button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
+
+.lk-top { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 20px 24px 0; }
+.lk-plate h3 { font-size: 24px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; color: #fff; }
+.lk-plate p { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-weight: 600; color: #F5C542; }
+.lk-acts { display: flex; gap: 8px; }
+.lk-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .3); background: none; font: 600 14px var(--m-font, inherit); color: #fff; cursor: pointer; }
+.lk-btn:hover { background: rgba(255, 255, 255, .08); }
+.lk-btn.is-main { border-color: #fff; background: #fff; color: #0067A6; } .lk-btn.is-main:hover { background: #E5F1F8; }
+
+.lk-in { position: relative; display: grid; grid-template-columns: minmax(336px, 1.05fr) minmax(220px, 1fr) auto; gap: 24px 36px; align-items: center; padding: 20px 24px 28px; }
+.lk-rail { position: relative; display: flex; justify-content: center; gap: 4px; }
+/* The pole, and the two mounts that hold it to the locker's sides. The gear is a fixed size so its hooks meet the pole. */
+.lk-rail::before { content: ""; position: absolute; left: 2px; right: 2px; top: 14px; height: 9px; border-radius: 3px; background: linear-gradient(#F2F6FB, #A9BBD0 35%, #6C829C 75%, #4B617B); box-shadow: 0 5px 8px rgba(5, 12, 22, .35); }
+.lk-rail::after { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 23px; border: solid #7D92AB; border-width: 0 6px; border-radius: 3px; pointer-events: none; }
+.lk-hang { position: relative; flex: none; width: 160px; }
+.lk-hang svg { display: block; width: 160px; height: 198px; overflow: visible; filter: drop-shadow(0 10px 10px rgba(5, 12, 22, .4)); }
+.lk-wire { fill: none; stroke: #C8D4E2; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.lk-wire.is-back { stroke: #8093A9; }
+.lk-tee { fill: #0A84CF; } .lk-tee-in { fill: #064F80; } .lk-tee-rib { fill: none; stroke: #0871B4; stroke-width: 4; }
+.lk-coat { fill: #3D5F87; } .lk-coat-in { fill: #1B3049; } .lk-coat-band { fill: #2F4C6E; } .lk-coat-lapel { fill: #4C719C; }
+.lk-fold { fill: rgba(5, 20, 40, .2); } .lk-lit { fill: rgba(255, 255, 255, .1); }
+.lk-seam { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: 1.2; stroke-linecap: round; }
+.lk-zip-tape, .lk-zip-edge, .lk-zip-teeth { fill: none; } .lk-zip-tape { stroke: #26405F; stroke-width: 4; } .lk-zip-edge { stroke: #26405F; stroke-width: 2; }
+.lk-zip-teeth { stroke: #C8D4E2; stroke-width: 1.2; stroke-dasharray: 1 1; }
+.lk-zip-metal { fill: #DCE4EE; stroke: #5D7189; stroke-width: .5; }
+.lk-string { fill: none; stroke: #EAEFF4; stroke-width: 1; }
+.lk-tag { fill: #fff; filter: drop-shadow(0 2px 2px rgba(5, 12, 22, .4)); }
+.lk-size { fill: #0D1B2D; font-family: var(--m-font, inherit); font-weight: 800; }
+.lk-money { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; color: var(--lk-dim); font-variant-numeric: tabular-nums; }
+.lk-money b { font-size: 18px; color: #fff; }
+.lk-link, .lk .rpf-copyt { flex: none; padding: 4px 0; border: 0; background: none; font: 600 13px var(--m-font, inherit); color: var(--lk-dim); cursor: pointer; }
+.lk-link:hover, .lk .rpf-copyt:hover { color: #fff; }
+
+.lk-ring { position: relative; flex: none; display: inline-grid; place-items: center; }
+.lk-ring > svg { position: absolute; inset: 0; }
+.lk-ring-t, .lk-ring-f { fill: none; stroke-width: 5; } .lk-ring-t { stroke: rgba(255, 255, 255, .14); } .lk-ring-f { stroke: #47D7BC; stroke-linecap: round; }
+.lk-ring-in { position: relative; display: grid; justify-items: center; color: #fff; }
+.lk-ring-in b { font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -.03em; } .lk-ring-in small { margin-top: 2px; font-size: 13px; color: var(--lk-dim); }
+
+.lk-notes { display: grid; gap: 18px; min-height: 120px; padding-top: 10px; }
+.lk-note { position: relative; padding: 20px 16px 12px; background: #FFF1B8; color: #1D2733; border-radius: 2px; box-shadow: 0 10px 18px rgba(5, 12, 22, .35); }
+.lk-note.is-1 { margin-left: 20px; background: #D8F0FF; } .lk-note.is-0 { margin-right: 20px; }
+.lk-note::before { content: ""; position: absolute; left: 50%; top: -9px; width: 74px; height: 20px; margin-left: -37px; background: rgba(255, 255, 255, .55); transform: rotate(-1.5deg); }
+.lk-note blockquote { padding: 0; border: 0; font-size: 15px; line-height: 1.4; font-weight: 600; color: inherit; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.lk-note figcaption { margin-top: 8px; font-size: 13px; color: #4A5663; }
+.lk-note.is-empty b { font-size: 16px; } .lk-note.is-empty p { margin-top: 4px; color: #4A5663; }
+.lk-more { font-weight: 600; color: var(--lk-dim); text-align: center; }
+
+.lk-days { display: flex; gap: 28px; padding-top: 6px; }
+.lk-day { display: grid; justify-items: center; align-content: start; gap: 12px; width: 116px; text-align: center; }
+.lk-day > :first-child { margin: 0; } .lk-day .lk-ring { margin-top: 6px; }
+.lk-day p { color: var(--lk-dim); } .lk-day p b { display: block; color: #fff; }
+.lk-cal { position: relative; width: 104px; height: 110px; border-radius: 10px; background: #fff; color: #111C2D; text-align: center; overflow: hidden; box-shadow: 0 10px 18px rgba(5, 12, 22, .35); }
+.lk-cal span { display: block; padding: 5px 0; background: #C8412C; color: #fff; font-size: 13px; font-weight: 700; }
+.lk-cal b { display: block; margin-top: 10px; font-size: 52px; line-height: 1; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.lk-cal.is-blank { opacity: .55; }
+
+.lk-shelf { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 18px 24px; border-top: 6px solid #27405E; background: #0D1B2D; }
+.lk-reach { display: grid; gap: 2px; min-width: 0; }
+.lk .lk-big { font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lk-mail { display: flex; align-items: baseline; gap: 10px; min-width: 0; } .lk-mail a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-none { color: var(--lk-dim); }
+.lk-aid { display: flex; align-items: center; gap: 14px; } .lk-aid svg { flex: none; } .lk-aid p { display: grid; } .lk-aid span { color: var(--lk-dim); }
+.lk-memo { position: relative; padding: 0 24px 20px; background: #0D1B2D; color: var(--lk-dim); } .lk-memo b { color: #fff; }
+.lk-conf { position: absolute; left: 50%; top: 90px; z-index: 5; pointer-events: none; } .lk-conf i { position: absolute; width: 8px; height: 13px; border-radius: 2px; }
+
+@container (max-width: 940px) {
+  .lk-in { grid-template-columns: minmax(336px, 1fr) auto; }
+  .lk-notes { grid-row: 2; grid-column: 1 / -1; grid-template-columns: 1fr 1fr; align-items: start; }
+  .lk-note.is-empty, .lk-note:only-child, .lk-more { grid-column: 1 / -1; }
+}

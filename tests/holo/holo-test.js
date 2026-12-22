@@ -48,7 +48,7 @@ const CASES = {
     check(await nameOf(p) === best, 'leader is not in the middle: ' + await nameOf(p) + ', want ' + best);
     const card = mid(p);
     check(await card.evaluate(e => e.classList.contains('is-top1')), 'no gold edge');
-    check(await p.locator(ROOT + ' #rpf-panel .rpf-ab-cols').isVisible() && await p.locator(ROOT + ' #rpf-panel a[href^="tel:"]').first().isVisible(), 'details or Call not showing');
+    check(await p.locator(ROOT + ' #rpf-panel .lk').isVisible() && await p.locator(ROOT + ' #rpf-panel a[href^="tel:"]').first().isVisible(), 'details or Call not showing');
     check(isFlat(await tf(card)), 'card is not flat at rest');
     await shot(p, 'deck-desktop'); await p.screenshot({ path: path.join(__dirname, 'shots', 'deck-desktop-full.png'), fullPage: true });
     const b = await card.boundingBox();
@@ -86,6 +86,51 @@ const CASES = {
     check(await p.locator(ROOT + ' [data-rpf-row]').count() === names.length && await p.locator(ROOT + ' .rpf-deck').count() === 0, 'list');
     check(await p.evaluate(() => localStorage.getItem('hq-profiles-view')) === 'list', 'view not remembered');
     await d.close(); check(!d.errors.length, d.errors.join(' | '));
+  },
+  // The locker under the card (Locker.jsx) shows the person's real sizes, uniform money, birthday, start date, shout outs and
+  // numbers; the gear swings when brushed, then hangs still; nothing spills out at a narrow window.
+  async locker(browser, base) {
+    const d = await open(browser, base + '?demo'), p = d.page, L = ROOT + ' .lk';
+    const x = await p.evaluate(id => window.empProfileData.find(r => r.id === id), await who(p));
+    const txt = (await p.locator(L).innerText()).replace(/\s+/g, ' ');
+    const sizes = await p.$$eval(L + ' .lk-size', e => e.map(t => t.textContent));
+    check(sizes.join() === [x.shirtSize, x.jacketSize].join(), 'sizes ' + sizes + ' want ' + x.shirtSize + ',' + x.jacketSize);
+    check(txt.includes(x.phone) && txt.includes(x.email) && txt.includes(x.emergencyName) && txt.includes(x.emergencyPhone), 'a number is missing: ' + txt);
+    check(!/Active|Hasn.t signed in|No login/.test(txt), 'sign-in line is back');
+    check(await p.locator(L + ' .lk-cal b').innerText() === String(+x.birthday.slice(8, 10)), 'calendar day');
+    const bal = await p.evaluate(q => window.hqUniformBalanceOf(q), x);
+    check(txt.includes('$' + bal.remaining) && txt.includes('left of $' + bal.allotment), 'uniform money: ' + txt);
+    const mine = await p.evaluate(async q => Object.values(await HubDB.getMap('hub_recognition')).filter(r => r.to_id === q.staffId && r.kind !== 'tech_of_month').map(r => r.reason), x);
+    const notes = await p.$$eval(L + ' .lk-note blockquote', e => e.map(n => n.textContent));
+    check(notes.length === Math.min(2, mine.length) && notes.every(n => mine.includes(n)), 'notes ' + JSON.stringify(notes) + ' of ' + JSON.stringify(mine));
+    const hang = p.locator(L + ' .lk-hang').first(), still = async () => isFlat(await tf(hang));
+    await p.locator(L).scrollIntoViewIfNeeded(); await p.mouse.move(5, 5); await p.waitForTimeout(1700); check(await still(), 'gear not still at rest');
+    await hang.hover(); await p.waitForTimeout(250); check(!(await still()), 'gear did not swing'); await p.waitForTimeout(1500); check(await still(), 'gear did not settle');
+    await p.locator(L).screenshot({ path: path.join(__dirname, 'shots', 'locker.png') });
+    for (const w of [1280, 1024]) {
+      await p.setViewportSize({ width: w, height: 1000 }); await p.waitForTimeout(500);
+      const out = await p.$eval(L, e => { const r = e.getBoundingClientRect(); return [...e.querySelectorAll('.lk-btn,.lk-rail,.lk-note,.lk-day,.lk-money,.lk-reach,.lk-aid')].filter(k => { const q = k.getBoundingClientRect(); return q.right > r.right + 1 || q.left < r.left - 1; }).map(k => k.className); });
+      check(!out.length, w + ' spills: ' + out); await p.locator(L).screenshot({ path: path.join(__dirname, 'shots', 'locker-' + w + '.png') });
+    }
+    await d.close(); check(!d.errors.length, d.errors.join(' | '));
+  },
+  // Someone with nothing filled in, then a birthday today (confetti once, none under reduced motion).
+  async locker_states(browser, base) {
+    for (const still of [false, true]) {
+      const d = await open(browser, base + '?demo', { still }), p = d.page, L = ROOT + ' .lk', id = await who(p);
+      const put = o => p.evaluate(([i, q]) => { Object.assign(window.empProfileData.find(r => r.id === i), q); document.dispatchEvent(new CustomEvent('hq:profiles-changed')); }, [id, o]);
+      await put({ shirtSize: '', jacketSize: '', birthday: '', hireDate: '', phone: '', email: '', emergencyName: '', emergencyPhone: '', emergencyEmail: '' }); await p.waitForTimeout(400);
+      const t = await p.locator(L).innerText();
+      check(/Not added/.test(t) && /No phone added/.test(t) && /No email added/.test(t) && !/emergency/i.test(t) && !/undefined|NaN|null/.test(t), 'empty: ' + t);
+      if (!still) await p.locator(L).screenshot({ path: path.join(__dirname, 'shots', 'locker-empty.png') });
+      const n = new Date(), md = String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+      await put({ birthday: '1990-' + md, hireDate: (n.getFullYear() - 3) + '-' + md, shirtSize: '2XL', jacketSize: '3XL' }); await p.waitForTimeout(700);
+      const u = (await p.locator(L).innerText()).replace(/\s+/g, ' ');
+      check(/Birthday today/.test(u) && /3 years today/.test(u), 'today: ' + u);
+      check((await p.locator(L + ' .lk-conf').count()) === (still ? 0 : 1), 'confetti, still=' + still);
+      if (!still) { await p.locator(L).screenshot({ path: path.join(__dirname, 'shots', 'locker-party.png') }); await p.waitForTimeout(2300); check(await p.$$eval(L + ' .lk-conf i', e => e.every(i => +getComputedStyle(i).opacity < 0.02)), 'confetti still showing'); }
+      await d.close(); check(!d.errors.length, d.errors.join(' | '));
+    }
   },
   async dark(browser, base) {
     const d = await open(browser, base + '?demo', { dark: true }), p = d.page;

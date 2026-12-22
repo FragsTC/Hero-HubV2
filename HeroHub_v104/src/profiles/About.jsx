@@ -1,11 +1,11 @@
 // What sits under the card in the middle: how to reach the person, then what to know about them.
 //
-// Phones get one row of equal actions, like a contact card (Call, Text, Email, Shout out), then plain rows. On a
-// computer nobody taps to call, so the number and address themselves are the links, in three short columns, and the
-// shout out is the one button. Nothing the card already says (role, truck, skills, points) is said again, and a line
-// with nothing in it is left out.
+// Phones get one row of equal actions, like a contact card (Call, Text, Email, Shout out), then plain rows. Computers
+// open the person's locker instead (Locker.jsx). Nothing the card already says (role, truck, skills, points) is said
+// again, and a line with nothing in it is left out.
 import React, { useState } from 'react';
-import { Button, Icon } from '../home/ui/index.jsx';
+import { Icon } from '../home/ui/index.jsx';
+import { Locker } from './Locker.jsx';
 
 // The icon set has no plain phone handset, so this one is drawn here at the set's weight.
 const Handset = () => <span className="rh-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg></span>;
@@ -17,7 +17,7 @@ export function day(v, year) {
   return new Date(+d[1], +d[2] - 1, +d[3]).toLocaleDateString('en-US', year ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'long', day: 'numeric' });
 }
 
-function Copy({ text }) {
+export function Copy({ text }) {
   const [done, setDone] = useState(false);
   const copy = () => {
     try { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {}); } catch (e) { /* nothing to copy with */ }
@@ -26,8 +26,9 @@ function Copy({ text }) {
   return <button type="button" className="rpf-copyt" onClick={copy} aria-label={'Copy ' + text}>{done ? 'Copied' : 'Copy'}</button>;
 }
 
-export function About({ x, phone, status, mine, onEdit }) {
-  const first = String(x.name || '').trim().split(/\s+/)[0] || 'them';
+export function About(props) { return props.phone ? <Rows {...props} /> : <Locker {...props} />; }
+
+function Rows({ x, status, mine, onEdit }) {
   const tel = digits(x.phone), etel = digits(x.emergencyPhone);
   const shout = () => window.hhShoutOpen && window.hhShoutOpen(x.name || '');
   let uni = '';
@@ -37,7 +38,7 @@ export function About({ x, phone, status, mine, onEdit }) {
 
   const contact = group('Contact', [
     row('Phone', x.phone ? <a href={'tel:' + tel}>{x.phone}</a> : <span className="rpf-muted">Not added</span>),
-    row('Email', x.email ? <><a href={'mailto:' + x.email} title={x.email}>{x.email}</a>{!phone && <Copy text={x.email} />}</> : <span className="rpf-muted">Not added</span>)
+    row('Email', x.email ? <><a href={'mailto:' + x.email} title={x.email}>{x.email}</a></> : <span className="rpf-muted">Not added</span>)
   ]);
   const emergency = group('Emergency contact', [
     row(x.emergencyRel || 'Name', x.emergencyName),
@@ -58,22 +59,15 @@ export function About({ x, phone, status, mine, onEdit }) {
   };
   return (
     <div className="rpf-ab">
-      {phone ? (
-        <div className="rpf-actbar">
-          {act('Call', 'call', tel ? { href: 'tel:' + tel } : { disabled: true })}
-          {act('Text', 'chat', tel ? { href: 'sms:' + tel } : { disabled: true })}
-          {act('Email', 'mail', x.email ? { href: 'mailto:' + x.email } : { disabled: true })}
-          {act('Shout out', 'star', { onClick: shout })}
-        </div>
-      ) : (
-        <div className="rpf-ab-top">
-          <Button icon="star" onClick={shout}>{'Give ' + first + ' a shout out'}</Button>
-          {onEdit && <Button kind="ghost" icon="edit" onClick={onEdit}>{mine ? 'Edit my profile' : 'Edit profile'}</Button>}
-        </div>
-      )}
+      <div className="rpf-actbar">
+        {act('Call', 'call', tel ? { href: 'tel:' + tel } : { disabled: true })}
+        {act('Text', 'chat', tel ? { href: 'sms:' + tel } : { disabled: true })}
+        {act('Email', 'mail', x.email ? { href: 'mailto:' + x.email } : { disabled: true })}
+        {act('Shout out', 'star', { onClick: shout })}
+      </div>
       <div className="rpf-ab-cols">{contact}{work}{emergency}</div>
       {x.notes && <section className="rpf-ab-g rpf-ab-notes"><h3>Notes</h3><p>{x.notes}</p></section>}
-      {phone && onEdit && <button type="button" className="rpf-ab-edit" onClick={onEdit}>{mine ? 'Edit my profile' : 'Edit profile'}</button>}
+      {onEdit && <button type="button" className="rpf-ab-edit" onClick={onEdit}>{mine ? 'Edit my profile' : 'Edit profile'}</button>}
     </div>
   );
 }

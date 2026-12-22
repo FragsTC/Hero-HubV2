@@ -1,5 +1,5 @@
 -- Customer galaxy (HeroHub_v104/src/galaxy): one row per ServiceMinder customer for managers and admins.
--- NOT APPLIED YET: waiting on Tim's OK. Until it is, the page says it is not switched on.
+-- REPLACED: 20261221200500_customer_galaxy_tier.sql was applied instead (2026-12-21). Do not run this one.
 --
 -- Read-only. It adds one function and changes no table. It reads the three job tables Hero HQ already keeps
 -- (hub_sm_history, hub_sm_jobs, hub_sm_cary_jobs) and returns, per customer, a compact array:

@@ -142,9 +142,7 @@ a.rpf-phone:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rpf-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .rpf-rail-on { position: absolute; inset: 0; border-radius: 12px; border: 2px solid var(--m-primary); }
 .rpf-panel { width: 100%; max-width: 1100px; padding: 20px 0 32px; }
-/* Under the card (About.jsx): one lead action, then short label and value rows on a shared grid. No boxes. */
-.rpf-ab-top { display: flex; justify-content: center; gap: 8px; margin-bottom: 28px; }
-.rpf-ab-top .rh-btn { min-height: 44px; padding: 0 18px; }
+/* Under the card on phones (About.jsx): label and value rows on a shared grid. No boxes. Computers: locker.css. */
 .rpf-ab-cols { display: flex; flex-wrap: wrap; gap: 28px 36px; }
 .rpf-ab-cols > .rpf-ab-g { flex: 1.25 1 270px; } .rpf-ab-cols > .rpf-ab-g + .rpf-ab-g { flex-grow: 1.1; } .rpf-ab-cols > .rpf-ab-g + .rpf-ab-g + .rpf-ab-g { flex: .8 1 230px; }
 .rpf-ab-g { min-width: 0; }
