@@ -30,7 +30,7 @@ function Note({ title, children, action }) {
 function Row({ d, on, onPick }) {
   return (
     <button type="button" className={'cgx-row' + (on ? ' is-on' : '')} data-cgx-row={d.i} aria-pressed={on} onClick={() => onPick(d.i)}>
-      <i aria-hidden="true" style={{ background: GROUP[d.group].color }} />
+      <i aria-hidden="true" style={{ background: d.color }} />
       <span className="cgx-row-main"><b>{d.name}</b><small>{(d.city || 'No town') + ' · ' + ago(d.months)}</small></span>
       <span className="cgx-row-amt">{money(d.spend)}</span>
     </button>
@@ -44,7 +44,7 @@ function Customer({ d, onClear }) {
       <div className="cgx-cust-head">
         <div>
           <h2>{d.name}</h2>
-          <p className="cgx-group"><i aria-hidden="true" style={{ background: g.color }} />{(g.club ? 'Hero Club ' : '') + g.label}{d.city ? ' · ' + d.city : ''}{d.commercial ? ' · Commercial' : ''}</p>
+          <p className="cgx-group"><i aria-hidden="true" style={{ background: d.color }} />{(g.club ? 'Hero Club ' : '') + g.label}{d.city ? ' · ' + d.city : ''}{d.commercial ? ' · Commercial' : ''}</p>
         </div>
         <button type="button" className="cgx-x" aria-label="Close customer" onClick={onClear}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
       </div>
@@ -99,7 +99,7 @@ export function GalaxyPage({ open }) {
       <div className="cgx-bar">
         <div className="cgx-lede">
           <h1>{num(total)} customers</h1>
-          <p>One dot each. The closer to the middle, the more recently we cleaned for them. Bigger dots have spent more.</p>
+          <p>One dot each. The closer to the middle, the more recently we cleaned for them. Bigger dots have spent more, and deeper shades have waited longer.</p>
         </div>
         <div className="hq-seg" role="group" aria-label="Town" style={{ '--n': towns.length, '--i': Math.max(0, towns.indexOf(town)) }}>
           {towns.map(t => <button key={t} type="button" data-cgx-town={t} aria-pressed={t === town} onClick={() => setTown(t)}>{t}</button>)}
@@ -115,10 +115,10 @@ export function GalaxyPage({ open }) {
           <div className="cgx-legend" role="group" aria-label="Show or hide a group">
             {shown.map(g => (
               <button key={g.key} type="button" className="cgx-key" data-cgx-group={g.key} aria-pressed={!off[g.key]} onClick={() => setOff(o => Object.assign({}, o, { [g.key]: !o[g.key] }))}>
-                <i aria-hidden="true" style={{ background: g.color }} />{g.label}<span>{num(cnt[g.key])}</span>
+                <i aria-hidden="true" className={g.shades ? 'is-ramp' : ''} style={{ background: g.shades ? 'linear-gradient(90deg, ' + g.shades.join(', ') + ')' : g.color }} />{g.label}<span>{num(cnt[g.key])}</span>
               </button>
             ))}
-            <p>Due means no visit in 11 months and nothing booked. Lapsed is 14 months or more.</p>
+            <p>Due means no visit in 11 months and nothing booked. Lapsed is 14 months or more. The fine dust is only for looks.</p>
           </div>
         </div>
         <aside className="cgx-side" aria-label="Customers">

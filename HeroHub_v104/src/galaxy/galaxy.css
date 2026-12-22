@@ -9,10 +9,17 @@
 #galaxy-root .cgx-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
 #galaxy-root .cgx-left { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 #galaxy-root .cgx-stage { position: relative; height: clamp(460px, calc(100vh - 300px), 900px); border-radius: var(--m-radius, 24px); overflow: hidden;
-  background: radial-gradient(ellipse 60% 55% at 50% 48%, #16304d 0%, #0e1b2c 55%, #0b1520 100%); box-shadow: var(--m-shadow); }
+  background: radial-gradient(ellipse 62% 60% at 50% 50%, #0c2a63 0%, #081a40 45%, #050d20 100%); box-shadow: var(--m-shadow); }
 #galaxy-root .cgx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #galaxy-root .cgx-tip { position: absolute; z-index: 2; margin: -62px 0 0 14px; pointer-events: none; display: flex; flex-direction: column; padding: 9px 12px; white-space: nowrap;
   border-radius: 12px; background: #1e2a3e; border: 1px solid #3b4d6b; box-shadow: 0 12px 30px rgba(0, 0, 0, .35); }
+#galaxy-root .cgx-tip.is-left { transform: translateX(calc(-100% - 28px)) !important; }
+#galaxy-root .cgx-zoom { position: absolute; right: 16px; bottom: 16px; z-index: 1; display: flex; gap: 6px; }
+#galaxy-root .cgx-zoom button { min-width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid #3b4d6b;
+  background: #1e2a3e; color: #eaeff4; font: 600 13px/1 var(--m-font, inherit); cursor: pointer; }
+#galaxy-root .cgx-zoom .cgx-zoom-all { padding: 0 12px; }
+#galaxy-root .cgx-zoom button:disabled { opacity: .45; cursor: default; }
+#galaxy-root .cgx-zoom svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 #galaxy-root .cgx-tip b { font-size: 14px; font-weight: 600; color: #eaeff4; }
 #galaxy-root .cgx-tip span { font-size: 13px; color: #a3b3cc; }
 
@@ -21,6 +28,7 @@
 #galaxy-root .cgx-key { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--m-border-strong);
   background: var(--m-surface); color: var(--m-text); font: 600 13px/1 var(--m-font, inherit); cursor: pointer; transition: opacity 150ms var(--hq-ease, ease), background-color 150ms var(--hq-ease, ease); }
 #galaxy-root .cgx-key i, #galaxy-root .cgx-row i, #galaxy-root .cgx-group i { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(17, 28, 45, .18); }
+#galaxy-root .cgx-key i.is-ramp { width: 26px; border-radius: 5px; }
 #galaxy-root .cgx-key span { font-weight: 500; color: var(--m-text-2); font-feature-settings: 'tnum' 1; }
 #galaxy-root .cgx-key[aria-pressed="false"] { opacity: .5; }
 #galaxy-root .cgx-key[aria-pressed="false"] i { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--m-text-3); }
@@ -63,9 +71,10 @@
 #galaxy-root .cgx-note h2 { margin: 0; font-size: 27px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; }
 #galaxy-root .cgx-note p { margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: var(--m-text-2); }
 
-#galaxy-root :is(.cgx-key, .cgx-row, .cgx-x, .cgx-btn):focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+#galaxy-root :is(.cgx-key, .cgx-row, .cgx-x, .cgx-btn, .cgx-zoom button):focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 @media (hover: hover) {
   #galaxy-root :is(.cgx-key, .cgx-row):hover { background: var(--m-hover); }
+  #galaxy-root .cgx-zoom button:not(:disabled):hover { background: #2b3a54; }
   #galaxy-root .cgx-x:hover { background: var(--m-hover); color: var(--m-text); }
   #galaxy-root .cgx-btn:hover { background: var(--m-primary-dark); }
 }
