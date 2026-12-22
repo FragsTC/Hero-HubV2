@@ -75,7 +75,7 @@ const CASES = {
       check(s.keys === Math.min(2, s.crew), t + ': keys do not match the crew: ' + JSON.stringify(s));
       check(s.art === s.kind, t + ': wrong drawing for a ' + s.kind);
       check((s.board === 'BUTTON') === !!s.last, t + ': clipboard opens only when there is an inspection');
-      const want = { 'Out of Service': 'Failed', 'Needs Review': 'Needs review', Resolved: 'Fixed' }[s.status] || (s.last ? 'Passed' : '');
+      const want = { 'Out of Service': 'Failed', 'Needs Review': 'Review', Resolved: 'Fixed' }[s.status] || (s.last ? 'Passed' : '');
       check(s.stamp === want, t + ': stamp says ' + s.stamp + ', the record says ' + (s.status || 'none'));
       check(s.odo === s.miles, t + ': odometer ' + s.odo + ', want ' + s.miles);
       check(!s.real || s.plate === s.real, t + ': plate ' + s.plate + ', want ' + s.real);

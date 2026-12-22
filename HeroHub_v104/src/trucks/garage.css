@@ -14,13 +14,18 @@
   transition: transform 150ms cubic-bezier(.22, 1, .36, 1); }
 .tg-door:hover { transform: translateY(-1px); }
 .tg-door:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 3px; }
-.tg-door-face { display: block; position: relative; height: 70px; border-radius: 12px 12px 4px 4px; border: 3px solid #B7C3D1; overflow: hidden;
-  background: repeating-linear-gradient(#DCE4EE 0 10px, #C3CEDB 10px 12px); }
-.tg-door.is-on .tg-door-face { border-color: #0074BA; box-shadow: 0 0 0 3px color-mix(in srgb, #0074BA 22%, transparent); }
-.tg-door-face::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 9px; background: #10202E; }
-.tg-door-face b { position: absolute; left: 12px; top: 9px; width: 38px; height: 38px; border-radius: 50%; background: #10202E; color: #fff; font-size: 19px; font-weight: 800; display: grid; place-items: center; }
-.tg-door-face i { position: absolute; right: 12px; top: 14px; width: 14px; height: 14px; border-radius: 50%; background: #8FA1B5; box-shadow: 0 0 0 3px rgba(16, 32, 46, .85); }
-.tg-door.is-ok .tg-door-face i { background: #13DEB9; } .tg-door.is-warn .tg-door-face i { background: #FFAE1F; } .tg-door.is-bad .tg-door-face i { background: #E5484D; }
+.tg-door-art { display: block; width: 100%; height: auto; border-radius: 8px; }
+.tg-door.is-on .tg-door-art { outline: 3px solid #0074BA; outline-offset: 2px; }
+.tg-d-wall { fill: #DCE3EC; stroke: #B7C3D1; stroke-width: 1; }
+.tg-d-plate { fill: #10202E; } .tg-d-no { fill: #fff; font: 800 13px var(--m-font, Inter, sans-serif); }
+.tg-d-bezel { fill: #10202E; } .tg-d-lamp { fill: #8FA1B5; }
+.tg-door.is-ok .tg-d-lamp { fill: #13DEB9; } .tg-door.is-warn .tg-d-lamp { fill: #FFAE1F; } .tg-door.is-bad .tg-d-lamp { fill: #E5484D; }
+.tg-d-in { fill: #12233A; } .tg-d-floor { fill: #1D3553; }
+.tg-d-panel { fill: #F6F8FB; } .tg-d-seam { fill: none; stroke: #9AA9BA; stroke-width: 1.2; }
+.tg-d-inset { fill: #E7ECF2; stroke: #C0CBD8; stroke-width: 1; }
+.tg-d-handle { fill: #5D6B7C; }
+.tg-d-frame { fill: none; stroke: #5D6B7C; stroke-width: 4; stroke-linejoin: miter; }
+.tg-d-slab { fill: #8A96A5; }
 .tg-door-name { display: block; padding: 8px 4px 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tg-door-st { display: block; padding: 2px 4px 0; font-size: 13px; font-weight: 600; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tg-door.is-ok .tg-door-st { color: var(--m-on-tint-success, var(--rh-ok)); } .tg-door.is-warn .tg-door-st { color: var(--m-on-tint-warning, var(--rh-warn)); } .tg-door.is-bad .tg-door-st { color: var(--rh-bad); }
@@ -79,7 +84,11 @@
 .tg-tube i { position: absolute; top: -34px; width: 2px; height: 32px; background: #5D7189; }
 .tg-tube i:first-child { left: 12%; } .tg-tube i:last-child { right: 12%; }
 .tg-tube i::before { content: ""; position: absolute; left: -8px; top: -5px; width: 18px; height: 5px; border-radius: 2px; background: #8FA1B5; }
-.tg-no { width: 96px; height: 96px; box-sizing: content-box; border-radius: 50%; border: 6px solid rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .2); font-size: 62px; line-height: 96px; font-weight: 800; text-align: center; }
+/* the bay number: an enamel sign screwed to the back wall, one screw in each corner */
+.tg-sign { position: relative; display: grid; place-items: center; width: 96px; height: 68px; border-radius: 8px; background: #0074BA; box-shadow: 0 0 0 2px #0A4E7E, 0 0 0 3px #fff inset, 0 10px 16px rgba(5, 12, 22, .45); }
+.tg-sign b { font-size: 40px; line-height: 1; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.tg-sign i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #F1F4F7, #7C8792); box-shadow: 0 0 0 1px rgba(5, 12, 22, .35); }
+.tg-sign i:nth-child(1) { left: 8px; top: 8px; } .tg-sign i:nth-child(2) { right: 8px; top: 8px; } .tg-sign i:nth-child(3) { left: 8px; bottom: 8px; } .tg-sign i:nth-child(4) { right: 8px; bottom: 8px; }
 .tg-truck > svg { display: block; width: 100%; height: auto; margin-bottom: 4px; }
 
 /* key rack: a wooden bar on the wall, hooks screwed into its underside */

@@ -59,7 +59,7 @@ function stampOf(last) {
   if (!last) return null;
   const st = last.status || 'Complete';
   if (st === 'Out of Service') return { text: 'Failed', tone: 'bad' };
-  if (st === 'Needs Review') return { text: 'Needs review', tone: 'warn' };
+  if (st === 'Needs Review') return { text: 'Review', tone: 'warn' };
   if (st === 'Resolved') return { text: 'Fixed', tone: 'ok' };
   return { text: 'Passed', tone: 'ok' };
 }
@@ -79,13 +79,39 @@ function bayOf(d, st, wk, reps, insp, inv, people) {
   return { d, st, wk, status, inWeek, last, gear, crew, cur, oil, reg, si, reps, list, note, stamp: stampOf(last), no: f.truckNo(name) };
 }
 
+// One garage door, drawn as the thing it is: a sectional door of four panels in its frame, a number plate over it and
+// a status lamp beside the plate. The picked truck's door is rolled up: only its top panel shows, the bay is behind it.
+const ROWS = [30, 47, 64, 81], COLS = [16, 49, 82, 115];
+function DoorArt({ no, open }) {
+  return (
+    <svg className="tg-door-art" viewBox="0 0 160 106" aria-hidden="true">
+      <rect x="1" y="1" width="158" height="99" rx="6" className="tg-d-wall" />
+      <rect x="60" y="6" width="40" height="17" rx="3" className="tg-d-plate" />
+      <text x="80" y="19.5" textAnchor="middle" className="tg-d-no">{no}</text>
+      <circle cx="136" cy="14.5" r="7" className="tg-d-bezel" /><circle cx="136" cy="14.5" r="4.5" className="tg-d-lamp" />
+      <rect x="10" y="28" width="140" height="72" className="tg-d-in" />
+      {open ? <>
+        <path d="M10 100L34 84H126L150 100Z" className="tg-d-floor" />
+        <rect x="12" y="30" width="136" height="12" className="tg-d-panel" /><path d="M12 42H148" className="tg-d-seam" />
+        {COLS.map(x => <rect key={x} x={x} y="32.5" width="29" height="7" rx="1" className="tg-d-inset" />)}
+      </> : <>
+        <rect x="12" y="30" width="136" height="68" className="tg-d-panel" />
+        {ROWS.map(y => <g key={y}>{y > 30 && <path d={'M12 ' + y + 'H148'} className="tg-d-seam" />}{COLS.map(x => <rect key={x} x={x} y={y + 3.5} width="29" height="10" rx="1" className="tg-d-inset" />)}</g>)}
+        <rect x="73" y="92.5" width="14" height="3" rx="1.5" className="tg-d-handle" />
+      </>}
+      <path d="M10 100V28H150V100" className="tg-d-frame" />
+      <rect x="0" y="100" width="160" height="6" rx="1" className="tg-d-slab" />
+    </svg>
+  );
+}
+
 function Doors({ bays, sel, onPick }) {
   return (
     <div className="tg-doors" role="group" aria-label="Pick a truck">
       {bays.map(b => (
         <button key={b.d.name} type="button" className={'tg-door is-' + b.status.tone + (b.d.name === sel ? ' is-on' : '')} aria-pressed={b.d.name === sel}
           onClick={() => onPick(b.d.name)} data-tg-door={b.d.name}>
-          <span className="tg-door-face" aria-hidden="true"><b>{b.no}</b><i /></span>
+          <DoorArt no={b.no} open={b.d.name === sel} />
           <span className="tg-door-name">{b.d.name}</span>
           <span className="tg-door-st">{b.status.text}</span>
         </button>
@@ -253,7 +279,7 @@ export function Garage({ list, states, wks, repairsBy, insp, mgr, admin, me, min
         <div className="tg-stage">
           <Pegboard b={b} mgr={mgr} />
           <div className="tg-truck">
-            <div className="tg-light" aria-hidden="true"><span className="tg-tube"><i /><i /></span><span className="tg-no">{b.no}</span></div>
+            <div className="tg-light" aria-hidden="true"><span className="tg-tube"><i /><i /></span><span className="tg-sign"><i /><i /><i /><i /><b>{b.no}</b></span></div>
             <Svg viewBox="0 0 760 316" role="img" aria-label={alt} html={art} data-tg-art={van ? 'van' : 'pickup'} />
           </div>
           <div className="tg-side">
