@@ -10,7 +10,6 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
 .rk .rk-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .rk .rh-btn { min-height: 36px; }
 .rk-bad-t { color: var(--rh-bad); font-weight: 600; }
-.rk-none { font-size: 13px; color: var(--m-text-3); }
 
 /* tones: one small square dot plus text, the same everywhere */
 .rk-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
@@ -20,8 +19,6 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
 .rk-st.is-warn { background: var(--rh-warn-soft); color: var(--m-on-tint-warning, var(--rh-warn)); }
 .rk-st.is-bad { background: var(--rh-bad-soft); color: var(--rh-bad); }
 .rk-st.is-pri { background: var(--m-primary-light); color: var(--m-on-tint-primary, var(--m-primary-text)); }
-.rk-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 1px; background: var(--m-text-3); }
-.rk-dot.is-ok { background: var(--rh-ok); } .rk-dot.is-warn { background: var(--rh-warn); } .rk-dot.is-bad { background: var(--rh-bad); } .rk-dot.is-idle { background: var(--m-border-strong, #C5CED9); }
 
 /* ---------- toolbar ---------- */
 .rk-top { padding: 0 0 12px; }
@@ -92,7 +89,6 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
 .rk-empty b { font-size: 15px; color: var(--m-text); }
 .rk-empty small { font-size: 13px; max-width: 46ch; }
 .rk-empty.is-small { padding: 18px 12px 20px; border-top: 1px solid var(--rh-line); }
-.rk-empty-b { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
 
 /* ---------- sheets (inspection, view) ---------- */
 .rc-layer.rk-layer.is-wide.is-side .rc-sheet { width: min(640px, 100vw); }

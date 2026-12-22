@@ -170,7 +170,6 @@ export function leftText(s) {
   if (m != null) p.push(m <= 0 ? miles(-m) + ' mi over' : miles(m) + ' mi to go');
   return p.join(', ');
 }
-export const MT_STATE = { overdue: ['bad', 'Overdue'], soon: ['warn', 'Due soon'], ok: ['ok', 'OK'], none: ['idle', 'Not set'] };
 export function curSub(cur, mgr) {
   if (!cur) return mgr ? 'Set it here, or it comes from the next inspection or Start my day.' : 'It comes from the next inspection or Start my day.';
   return (cur.src === 'inspection' ? 'From an inspection' : cur.src === 'start' ? 'From Start my day' : cur.src === 'manual' ? 'Set by ' + (cur.who || 'a manager') : 'At the last ' + String(cur.who || 'service').toLowerCase()) +
