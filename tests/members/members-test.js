@@ -85,7 +85,7 @@ const CASES = {
     const r = await d.page.evaluate(() => ({ rail: !!document.querySelector('#hq-members-root [data-rmb-rail]'), year: !!document.querySelector('#hq-members-root .rmb-year'),
       linked: !!document.querySelector('#hq-members-root [data-rmb-rail] .rmb-cust.is-linked'), bg: getComputedStyle(document.querySelector('#hq-members-root .rmb')).backgroundColor }));
     check(r.rail && r.year && r.linked, 'rail: ' + JSON.stringify(r));
-    check(r.bg === 'rgb(11, 16, 23)', 'dark surface is not obsidian: ' + r.bg);
+    check(r.bg === 'rgba(0, 0, 0, 0)', 'the page is a tile again (css/on-page.css): ' + r.bg);
     await shot(d.page, 'desk-dark-rail'); await d.done();
   },
   // The filter and the search narrow the list.

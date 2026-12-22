@@ -60,7 +60,10 @@ export function mountMyDay() {
   const el = document.createElement('div'); el.id = 'hq-myday-root'; el.className = 'fo-myday-root';
   const legacy = document.getElementById('fo-myday-root');
   body.insertBefore(el, legacy || null);
-  try { if (window.HQField) window.HQField.watch(el); } catch (e) { /* widths fall back to the defaults */ }
+  // The page's styles hang off .fd, so it goes on at once; js/field-data.js (which adds the width classes) can load after this.
+  el.classList.add('fd');
+  const watch = () => { try { if (window.HQField) window.HQField.watch(el); } catch (e) { /* widths fall back to the defaults */ } return !!window.HQField; };
+  if (!watch()) window.addEventListener('load', watch, { once: true });
   wireGlobals(screen);
   root = createRoot(el);
   root.render(<AuthProvider><App screen={screen} /></AuthProvider>);

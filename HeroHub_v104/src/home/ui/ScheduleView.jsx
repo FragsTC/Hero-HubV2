@@ -94,7 +94,29 @@ const swap = {
   exit: dir => ({ opacity: 0, x: dir * -20, transition: { duration: 0.08 } })
 };
 
-export function ScheduleView({ id, label, note, view, views, onView, atHome, onToday, onStep, stepName = 'Week', todayName, cols, detail, loading, hour = 46, swapKey, tabs, nowMin, actions, body, onSlot, slotName, bare, onPick }) {
+// `fit`: the hours stretch or shrink so the grid ends at the bottom of the window, leaving `fit` px under it for what
+// follows (a legend, the page's padding). It follows the window as it is resized. Hours never get shorter than FIT_MIN;
+// past that the page scrolls. Positions come from offsetTop, so a page still sliding in doesn't throw them off.
+const FIT_MIN = 40;
+const pageTop = el => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
+function useRoom(fit) {
+  const el = useRef(null), [room, setRoom] = useState(0);
+  const measure = () => { if (fit && el.current && el.current.offsetParent) setRoom(Math.max(0, window.innerHeight - pageTop(el.current) - fit)); };
+  const now = useRef(measure); now.current = measure;
+  const at = useRef(node => { if (node) { el.current = node; now.current(); } });
+  useLayoutEffect(measure);
+  useEffect(() => {
+    if (!fit) return undefined;
+    const on = () => now.current();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(on) : null;
+    if (ro) ro.observe(document.body);
+    window.addEventListener('resize', on);
+    return () => { window.removeEventListener('resize', on); if (ro) ro.disconnect(); };
+  }, [fit]);
+  return [at.current, room];
+}
+
+export function ScheduleView({ id, label, note, view, views, onView, atHome, onToday, onStep, stepName = 'Week', todayName, cols, detail, loading, hour: hourPx = 46, swapKey, tabs, nowMin, actions, body, onSlot, slotName, bare, onPick, fit = 0 }) {
   const root = useRef(null), dir = useRef(1);
   const [open, setOpen] = useState(null);
   // A tap on empty time (pages that can add things) leaves a faint tile there; tapping the tile is the add.
@@ -105,6 +127,8 @@ export function ScheduleView({ id, label, note, view, views, onView, atHome, onT
   const from = Math.max(5, Math.min(8, Math.floor(all.reduce((a, i) => Math.min(a, i.s), 480) / 60)));
   const to = Math.min(22, Math.max(17, Math.ceil(all.reduce((a, i) => Math.max(a, i.e), 1020) / 60)));
   const hours = []; for (let h = from; h < to; h++) hours.push(h);
+  const [fitRef, room] = useRoom(fit);
+  const hour = fit && room ? Math.max(FIT_MIN, Math.floor(room / hours.length)) : hourPx;
   const y = min => ((Math.max(from * 60, Math.min(to * 60, min)) - from * 60) / 60) * hour;
   const anyTop = cols.some(c => c.top && c.top.length);
   const picked = open && all.concat(cols.reduce((a, c) => a.concat(c.top || []), [])).filter(i => i.id === open.id)[0];
@@ -137,7 +161,7 @@ export function ScheduleView({ id, label, note, view, views, onView, atHome, onT
       </div>}
       {tabs}
       <AnimatePresence mode="wait" initial={false} custom={dir.current}>
-        {body ? <m.div key={swapKey} custom={dir.current} variants={swap} initial="enter" animate="center" exit="exit" className="rh-sv-body">{body}</m.div> : (
+        {body ? <m.div key={swapKey} custom={dir.current} variants={swap} initial="enter" animate="center" exit="exit" className="rh-sv-body" ref={fitRef} style={room ? { '--sv-room': room + 'px' } : undefined}>{body}</m.div> : (
         <m.div key={swapKey} custom={dir.current} variants={swap} initial="enter" animate="center" exit="exit" className={'rh-sv-grid' + (loading ? ' is-loading' : '')} style={{ '--n': cols.length, '--h': hour + 'px' }} aria-busy={loading || undefined}>
           {cols.length > 1 && <span className="rh-sv-corner" />}
           {cols.length > 1 && cols.map(c => <div key={c.key} className={'rh-sv-head' + (c.now ? ' is-now' : '')}><small>{c.small}</small>{c.big && <b>{c.big}</b>}{c.note && <span>{c.note}</span>}</div>)}
@@ -151,7 +175,7 @@ export function ScheduleView({ id, label, note, view, views, onView, atHome, onT
               ))}
             </div>
           ))}
-          <div className="rh-sv-gut" style={{ height: hours.length * hour }}>
+          <div className="rh-sv-gut" ref={fitRef} style={{ height: hours.length * hour }}>
             {hours.map((h, n) => <time key={h} style={{ top: n * hour }}>{(h % 12 || 12) + ':00'}<i>{h >= 12 ? 'PM' : 'AM'}</i></time>)}
           </div>
           {cols.map(c => (

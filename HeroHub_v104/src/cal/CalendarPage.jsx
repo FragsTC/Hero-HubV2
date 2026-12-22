@@ -148,7 +148,7 @@ export function CalendarPage() {
   useSyncExternalStore(sub, () => snap);
   const d = Object.assign({ typeLabel: cal().typeLabel }, cal().data());
   const [ref, w] = useWidth();
-  const width = w || window.innerWidth, wide = width >= 700, withSide = width >= 980;
+  const width = w || window.innerWidth, wide = width >= 700, withSide = width >= 980, desk = window.innerWidth >= 1024;
   const nav = useScheduleNav(wide);
   const [show, setShow] = useState({ co: true, ol: true });
   const month = wide && nav.view === 'month';
@@ -201,7 +201,7 @@ export function CalendarPage() {
           label={month ? monthName(nav.sel) : nav.label} note={month ? '' : total ? plural(total, 'item') : 'Nothing planned. Everyone’s working.'}
           atHome={month ? fromYmd(nav.sel).getMonth() === fromYmd(nav.today).getMonth() && fromYmd(nav.sel).getFullYear() === fromYmd(nav.today).getFullYear() : nav.atHome}
           onToday={nav.toToday} onStep={step} stepName={month ? 'Month' : nav.stepName} todayName={month ? 'This month' : nav.todayName}
-          swapKey={nav.view + (month ? nav.sel.slice(0, 7) : nav.view === 'week' ? nav.mon : nav.sel)} cols={cols} detail={detail} hour={wide ? 58 : 52} nowMin={nav.nowMin}
+          swapKey={nav.view + (month ? nav.sel.slice(0, 7) : nav.view === 'week' ? nav.mon : nav.sel)} cols={cols} detail={detail} hour={wide ? 58 : 52} fit={desk ? 60 : 0} nowMin={nav.nowMin}
           body={month ? <Month d={d} nav={nav} show={show} mgr={mgr} onDay={onDay} /> : null}
           onSlot={mgr ? (k, min) => openEvent({ date: k, start: hm(min) }) : null} slotName="Add an event"
           tabs={!wide && <Pills id="cal-days" label="Day" value={nav.sel} onChange={nav.pickDay} options={week.map(k => ({ id: k, label: fromYmd(k).toLocaleDateString('en-US', { weekday: 'narrow' }) + ' ' + fromYmd(k).getDate() }))} />}
