@@ -45,7 +45,7 @@
       var spanDays = first ? Math.max(1, (Date.now() - first.ts) / 864e5) : 30;
       var perDay = used > 0 ? used / Math.min(30, Math.max(spanDays, 3)) : 0;
       var cat = cur.category ? catOf(cur.category) : guessCat(name);
-      return { key: k, item: cur.item || cur.asset, unit: cur.unit || '', qty: qty, threshold: thr, par: par, notes: cur.notes || '', vendor: cur.vendor || '',
+      return { key: k, item: cur.item || cur.asset, unit: cur.unit || '', qty: qty, threshold: thr, par: par, notes: cur.notes || '', vendor: cur.vendor || '', container: cur.container || '',
         cat: cat, history: h, last: cur, perDay: perDay, daysLeft: perDay > 0 ? qty / perDay : null,
         state: thr > 0 && qty <= thr ? 'low' : thr > 0 && qty <= thr * 1.5 ? 'warn' : 'ok' };
     }).filter(Boolean).sort(function(a, b){ var o = { low: 0, warn: 1, ok: 2 }; return o[a.state] - o[b.state] || a.item.localeCompare(b.item); });
@@ -59,6 +59,7 @@
     var e = { id: 'consumable-' + s.key + '-' + Date.now(), type: 'Consumable', status: thr > 0 && qty <= thr ? 'Needs Reorder' : 'Available', tag: 'CONSUMABLE',
       asset: changes.item || s.item, item: changes.item || s.item, unit: changes.unit != null ? changes.unit : s.unit, qty: qty, threshold: thr,
       par: changes.par != null ? num(changes.par) : (num(s.last.par) || 0), category: changes.category || s.cat[0], notes: changes.notes != null ? changes.notes : s.notes,
+      vendor: s.vendor || '', container: changes.container != null ? changes.container : (s.container || ''),
       delta: Math.round((qty - s.qty) * 100) / 100, note: (extra && extra.note) || '', date: assetToday(), ts: Date.now(), createdBy: assetCurrentUserName() };
     if(changes.removed) e.removed = true;
     await assetSaveEntry(e);

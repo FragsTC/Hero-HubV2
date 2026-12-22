@@ -1,4 +1,4 @@
-// Supplies (managers): a card per supply with a tank that fills and drains, − / + that save after a short pause,
+// Supplies: the Supply room tab (the room itself is SupplyRoom.jsx), and the cards view: a card per supply with a tank that fills and drains, − / + that save after a short pause,
 // Restock with quick amounts, "about N days left" from real use, a reorder list to copy or text, and an Add / edit
 // sheet with the supply's recent changes. Each change is still one "Consumable" row of the asset log, written by
 // js/supplies.js (window.hqSupplyData.save), so the managers' low-supply notification works as before.
@@ -8,6 +8,8 @@ import * as m from 'motion/react-m';
 import { Sheet, Icon, Field, FormSheet, InfoSheet, Seg, useKeep, SPRING, Empty } from './parts.jsx';
 import { closeDialog, openDialog } from './dialogs.js';
 import { SUP, changed, snack, plural } from './data.js';
+import { DRUM, KINDS, kindOf, buyLine, amount } from './shelf.js';
+import { SupplyRoom, TakePanel } from './SupplyRoom.jsx';
 
 const fq = n => (SUP() ? SUP().fmtQty(n) : String(n));
 function leftText(s) { return s.daysLeft == null ? 'No use logged in 30 days' : s.daysLeft < 1 ? 'Less than a day left' : '≈ ' + plural(Math.round(s.daysLeft), 'day') + ' left'; }
@@ -54,29 +56,43 @@ function Tank({ s, qty }) {
   );
 }
 
-export function SuppliesPanel({ ver }) {
-  const [filter, setFilter] = useState('all'), [q, setQ] = useState('');
+// The Supply room tab. Managers on a computer get the room (SupplyRoom.jsx) or the cards below; phones and techs get
+// "What did you take?". The choice is remembered on the device.
+const VIEW = 'hq-supply-view';
+function savedView() { try { return localStorage.getItem(VIEW) === 'cards' ? 'cards' : 'room'; } catch (e) { return 'room'; } }
+export function SuppliesPanel({ ver, mgr, phone }) {
+  const [view, setView] = useState(savedView);
   const [pend, step] = useSteps();
   const all = useMemo(() => (SUP() ? SUP().list() : []), [ver]);
+  if (!SUP()) return <Empty icon="waterdrops" title="Supplies aren’t available" sub="Refresh the app and try again." />;
+  const pick = v => { setView(v); try { localStorage.setItem(VIEW, v); } catch (e) { /* this visit only */ } };
+  const low = all.filter(s => s.state === 'low').length, warn = all.filter(s => s.state === 'warn').length;
+  return (
+    <div className="rx-panel" data-rx-panel="supplies">
+      {mgr && <div className="rx-bar">
+        <p className="rx-sum"><b>{all.length}</b> {all.length === 1 ? 'supply' : 'supplies'}
+          <span className={low ? 'rx-bad-t' : 'rx-sum-d'}>{low} to reorder now</span>
+          <span className="rx-sum-d">{warn} getting low</span></p>
+        <span className="rx-gap" />
+        <Seg name="view" label="View" value={view} onChange={pick} options={[['room', phone ? 'Log what you took' : 'Room'], ['cards', 'Cards']]} />
+        {(phone || view === 'cards') && <button type="button" className="rh-btn is-ghost" onClick={() => openDialog('reorder')} data-rx-reorder><Icon name="clipboard-check" size={15} /><span>Reorder list{low + warn ? ' (' + (low + warn) + ')' : ''}</span></button>}
+        <button type="button" className="rh-btn is-primary" onClick={() => openDialog('supply', {})} data-rx-add-supply><Icon name="plus" size={15} /><span>Add supply</span></button>
+      </div>}
+      {!mgr || (phone && view === 'room') ? <TakePanel all={all} /> : view === 'room' ? <SupplyRoom all={all} pend={pend} step={step} /> : <Cards all={all} pend={pend} step={step} />}
+    </div>
+  );
+}
+
+function Cards({ all, pend, step }) {
+  const [filter, setFilter] = useState('all'), [q, setQ] = useState('');
   // Cards keep the order they were first shown in while the page is open, so a card never jumps away mid-tap.
   const order = useRef([]);
   all.forEach(s => { if (order.current.indexOf(s.key) < 0) order.current.push(s.key); });
   const sorted = all.slice().sort((a, b) => order.current.indexOf(a.key) - order.current.indexOf(b.key));
-  if (!SUP()) return <Empty icon="waterdrops" title="Supplies aren’t available" sub="Refresh the app and try again." />;
-  const low = all.filter(s => s.state === 'low'), warn = all.filter(s => s.state === 'warn');
   const shown = sorted.filter(s => (filter === 'all' || (filter === 'low' ? s.state !== 'ok' : s.cat[0] === filter)) && (!q || s.item.toLowerCase().indexOf(q.toLowerCase()) >= 0));
-  const healthy = all.length ? Math.round((all.length - low.length) / all.length * 100) : 100;
   const chips = [['all', 'All'], ['low', 'Needs reorder']].concat(SUP().CATS.map(c => [c[0], c[1]])).filter(f => f[0] === 'all' || f[0] === 'low' || all.some(s => s.cat[0] === f[0]));
   return (
-    <div className="rx-panel" data-rx-panel="supplies">
-      <div className="rx-bar">
-        <p className="rx-sum"><b>{healthy}%</b> stocked
-          <span className={low.length ? 'rx-bad-t' : 'rx-sum-d'}>{low.length} to reorder now</span>
-          <span className="rx-sum-d">{warn.length} getting low, {plural(all.length, 'supply', 'supplies')}</span></p>
-        <span className="rx-gap" />
-        <button type="button" className="rh-btn is-ghost" onClick={() => openDialog('reorder')} data-rx-reorder><Icon name="clipboard-check" size={15} /><span>Reorder list{low.length + warn.length ? ' (' + (low.length + warn.length) + ')' : ''}</span></button>
-        <button type="button" className="rh-btn is-primary" onClick={() => openDialog('supply', {})} data-rx-add-supply><Icon name="plus" size={15} /><span>Add supply</span></button>
-      </div>
+    <>
       {all.length > 0 && <div className="rx-filters">
         <div className="rx-chips" role="group" aria-label="Show">{chips.map(([k, l]) => (
           <button key={k} type="button" className={'rx-chip' + (filter === k ? ' is-on' : '')} aria-pressed={filter === k} onClick={() => setFilter(k)} data-rx-sup-filter={k}>{l}</button>))}</div>
@@ -108,7 +124,7 @@ export function SuppliesPanel({ ver }) {
             );
           })}
         </div>}
-    </div>
+    </>
   );
 }
 
@@ -124,8 +140,8 @@ export function SupplySheet({ d }) {
   useEffect(() => {
     if (!open) return;
     const fmt = n => (n || n === 0 ? fq(n) : '');
-    setF(s ? { item: s.item, cat: s.cat[0], unit: s.unit, qty: fmt(s.qty), threshold: fmt(s.threshold), par: s.last && Number(s.last.par) ? fmt(s.last.par) : '', notes: s.notes }
-      : { item: '', cat: 'chemicals', unit: 'gal', qty: '', threshold: '', par: '', notes: '' });
+    setF(s ? { item: s.item, cat: s.cat[0], unit: s.unit, qty: fmt(s.qty), threshold: fmt(s.threshold), par: s.last && Number(s.last.par) ? fmt(s.last.par) : '', notes: s.notes, container: s.container || '' }
+      : Object.assign({ item: '', cat: 'chemicals', unit: 'gal', qty: '', threshold: '', par: '', notes: '', container: '' }, d.preset));
   }, [open && d.at]);
   if (!SUP()) return <Sheet open={false} title="" onClose={closeDialog} />;
   const S = SUP(), x = keep.s;
@@ -133,7 +149,7 @@ export function SupplySheet({ d }) {
   async function run() {
     const name = String(f.item || '').trim();
     if (!name) { const e = new Error('Add the supply’s name.'); e.plain = true; throw e; }
-    const vals = { item: name, category: f.cat, unit: f.unit, qty: S.num(f.qty), threshold: S.num(f.threshold), par: S.num(f.par), notes: String(f.notes || '').trim() };
+    const vals = { item: name, category: f.cat, unit: f.unit, qty: S.num(f.qty), threshold: S.num(f.threshold), par: S.num(f.par), notes: String(f.notes || '').trim(), container: f.container || '' };
     if (keep.isNew) {
       if (S.find(S.keyOf(name))) { const e = new Error(name + ' is already tracked. Tap it to change it.'); e.plain = true; throw e; }
       await S.save({ key: S.keyOf(name), item: name, unit: vals.unit, qty: 0, threshold: 0, notes: '', cat: S.catOf(vals.category), last: {} }, vals, { note: 'Added' });
@@ -159,6 +175,8 @@ export function SupplySheet({ d }) {
         <Field label="Reorder at"><input className="rx-input" type="number" inputMode="decimal" min="0" step="0.5" value={f.threshold} onChange={e => set('threshold', e.target.value)} placeholder="e.g. 5" data-rx-sup-thr /></Field>
         <Field label="Full at" hint="Optional"><input className="rx-input" type="number" inputMode="decimal" min="0" step="0.5" value={f.par} onChange={e => set('par', e.target.value)} /></Field>
       </div>
+      <Field label="Kept in" hint="How it looks in the supply room"><select className="rx-input" value={f.container || ''} onChange={e => set('container', e.target.value)} data-rx-sup-kept>
+        <option value="">Pick for me</option>{KINDS.map(k => <option key={k[0]} value={k[0]}>{k[1]}</option>)}</select></Field>
       <Field label="Notes" hint="Optional"><input className="rx-input" value={f.notes || ''} onChange={e => set('notes', e.target.value)} maxLength={160} placeholder="Where it’s kept, where to buy it" /></Field>
       <p className="rx-help">Managers get a notification when it drops to the reorder level. “Full at” sets how full the tank looks.</p>
       {x && <div className="rx-hist"><h3>Recent changes</h3>
@@ -176,11 +194,14 @@ export function RestockSheet({ d }) {
   const open = !!d && d.kind === 'restock';
   const s = useKeep(open && SUP() ? SUP().find(d.key) || null : null);
   const [add, setAdd] = useState('5'), [typed, setTyped] = useState(''), [exact, setExact] = useState('');
-  const need = s ? Math.max(0, Math.ceil(s.par - s.qty)) : 0;
-  useEffect(() => { if (open && s) { setAdd(need > 0 ? String(need) : '5'); setTyped(''); setExact(''); } }, [open && d.at]);
+  const drum = !!s && kindOf(s) === 'drum';
+  // Drums come whole: fill up means as many full drums as fit under the full level.
+  const need = !s ? 0 : drum ? Math.max(0, Math.floor((s.par - s.qty) / DRUM + 0.001)) * DRUM : Math.max(0, Math.ceil(s.par - s.qty));
+  useEffect(() => { if (open && s) { setAdd(need > 0 ? String(need) : drum ? String(DRUM) : '5'); setTyped(''); setExact(''); } }, [open && d.at]);
   if (!s) return <Sheet open={false} title="" onClose={closeDialog} />;
   const S = SUP();
-  const quick = [['1', '+1'], ['5', '+5'], ['10', '+10']].concat(need > 0 && [1, 5, 10].indexOf(need) < 0 ? [[String(need), '+' + need + ' (fill up)']] : []);
+  const quick = drum ? [1, 2, 3, 4, 5].filter(n => n <= Math.max(2, need / DRUM)).map(n => [String(n * DRUM), plural(n, 'drum')])
+    : [['1', '+1'], ['5', '+5'], ['10', '+10']].concat(need > 0 && [1, 5, 10].indexOf(need) < 0 ? [[String(need), '+' + need + ' (fill up)']] : []);
   async function run() {
     const qty = exact !== '' ? S.num(exact) : s.qty + (typed !== '' ? S.num(typed) : S.num(add));
     if (qty < 0) { const e = new Error('The count can’t be below 0.'); e.plain = true; throw e; }
@@ -201,7 +222,7 @@ export function RestockSheet({ d }) {
 // ---------- the reorder list ----------
 export function ReorderSheet({ d, ver }) {
   const open = !!d && d.kind === 'reorder';
-  const lines = useMemo(() => (open && SUP() ? SUP().list().filter(s => s.state !== 'ok').map(s => { const buy = Math.max(1, Math.ceil(s.par - s.qty)); return { s, buy, text: s.item + ': ' + buy + ' ' + s.unit + ' (have ' + fq(s.qty) + ')' }; }) : []), [open, ver]);
+  const lines = useMemo(() => (open && SUP() ? SUP().list().filter(s => s.state !== 'ok').map(s => { const buy = buyLine(s, s.qty); return { s, buy, text: s.item + ': ' + buy + ' (have ' + amount(s.qty, s.unit) + ')' }; }) : []), [open, ver]);
   const text = 'Window Hero supply order ' + new Date().toLocaleDateString('en-US') + '\n' + lines.map(l => '• ' + l.text).join('\n');
   async function copy() { try { await navigator.clipboard.writeText(text); snack('Reorder list copied.'); } catch (e) { snack('Couldn’t copy. Select the list and copy it instead.', { kind: 'error' }); } }
   return (
@@ -211,7 +232,7 @@ export function ReorderSheet({ d, ver }) {
         <button type="button" className="rh-btn is-primary" onClick={copy} data-rx-copy><Icon name="document" size={15} /><span>Copy list</span></button></> : null}>
       {lines.length ? <>
         <p className="rx-help">Everything at or near its reorder level, with how much gets it back to full.</p>
-        <ul className="rx-order">{lines.map(l => <li key={l.s.key} className={'is-' + l.s.state}><span><Icon name={l.s.cat[2]} size={16} />{l.s.item}</span><b>{l.buy} {l.s.unit}</b><small>have {fq(l.s.qty)}</small></li>)}</ul>
+        <ul className="rx-order">{lines.map(l => <li key={l.s.key} className={'is-' + l.s.state}><span><Icon name={l.s.cat[2]} size={16} />{l.s.item}</span><b>{l.buy}</b><small>have {fq(l.s.qty)}</small></li>)}</ul>
       </> : <Empty icon="check-circle" title="Nothing to reorder" sub="Every supply is above its reorder level." />}
     </InfoSheet>
   );

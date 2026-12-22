@@ -1,7 +1,7 @@
 // Which Equipment sheet is open. One at a time: { kind, ...what it needs }, or null.
 //   tool { tag, mode } · add · edit { tag } · assign { tag } · truck { tag } · location { tag } · maint { tag }
-//   find { mode } · labels { items } · batch · scan { mode } · request { id } · requestForm { id } · supply { key }
-//   restock { key } · reorder
+//   find { mode } · labels { items } · batch · scan { mode } · request { id } · requestForm { id } · supply { key, preset }
+//   restock { key } · reorder · take { key }
 import { useSyncExternalStore } from 'react';
 
 let cur = null;
