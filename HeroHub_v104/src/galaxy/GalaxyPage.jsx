@@ -1,6 +1,6 @@
-// The Customer galaxy page: toolbar, the galaxy (Stage.jsx) and the side column (search, the picked customer, and
-// who is worth a call). Managers and admins, on a computer: under 1024px the page says so and loads nothing.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+// The Customer galaxy page: toolbar, the galaxy across the full width (Stage.jsx) with the picked customer's card
+// on top of it, and under it the search and who is worth a call. Managers and admins, on a computer: under 1024px the page says so and loads nothing.
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { loadGalaxy } from './data.js';
@@ -66,6 +66,12 @@ export function GalaxyPage({ open }) {
   const [off, setOff] = useState({});
   const [pick, setPick] = useState(null);
   const [q, setQ] = useState('');
+  const sky = useRef(null);
+  // Picked from a list under the galaxy: bring the galaxy, and the card on it, back into view.
+  const pickRow = useCallback(i => {
+    setPick(i);
+    if (sky.current) sky.current.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, []);
 
   const load = useCallback(force => {
     setState(s => ({ data: s.data, err: null, busy: true }));
@@ -111,7 +117,12 @@ export function GalaxyPage({ open }) {
       </div>
       <div className="cgx-body">
         <div className="cgx-left">
+          <div className="cgx-sky" ref={sky}>
           <Stage data={data} pass={pass} pick={pick} onPick={setPick} open={open} townOn={townOn} />
+          <AnimatePresence mode="wait" initial={false}>
+            {picked ? <Customer key={picked.i} d={picked} onClear={() => setPick(null)} /> : null}
+          </AnimatePresence>
+          </div>
           <div className="cgx-legend" role="group" aria-label="Show or hide a group">
             {shown.map(g => (
               <button key={g.key} type="button" className="cgx-key" data-cgx-group={g.key} aria-pressed={!off[g.key]} onClick={() => setOff(o => Object.assign({}, o, { [g.key]: !o[g.key] }))}>
@@ -125,13 +136,10 @@ export function GalaxyPage({ open }) {
           <div className="cgx-search">
             <label htmlFor="cgx-q">Find a customer</label>
             <input id="cgx-q" className="cgx-input" type="search" autoComplete="off" placeholder="Customer's name" value={q} onChange={e => setQ(e.target.value)} />
-            {needle.length >= 2 ? (found.length ? found.map(d => <Row key={d.i} d={d} on={pick === d.i} onPick={setPick} />) : <p className="cgx-none">No customer by that name.</p>) : null}
+            {needle.length >= 2 ? (found.length ? found.map(d => <Row key={d.i} d={d} on={pick === d.i} onPick={pickRow} />) : <p className="cgx-none">No customer by that name.</p>) : null}
           </div>
-          <AnimatePresence mode="wait" initial={false}>
-            {picked ? <Customer key={picked.i} d={picked} onClear={() => setPick(null)} /> : null}
-          </AnimatePresence>
-          {due.length ? <section className="cgx-list" data-cgx-list="due"><h2>Due now and worth a call</h2>{due.map(d => <Row key={d.i} d={d} on={pick === d.i} onPick={setPick} />)}</section> : null}
-          {lapsed.length ? <section className="cgx-list" data-cgx-list="lapsed"><h2>Lapsed and worth a call</h2>{lapsed.map(d => <Row key={d.i} d={d} on={pick === d.i} onPick={setPick} />)}</section> : null}
+          {due.length ? <section className="cgx-list" data-cgx-list="due"><h2>Due now and worth a call</h2>{due.map(d => <Row key={d.i} d={d} on={pick === d.i} onPick={pickRow} />)}</section> : null}
+          {lapsed.length ? <section className="cgx-list" data-cgx-list="lapsed"><h2>Lapsed and worth a call</h2>{lapsed.map(d => <Row key={d.i} d={d} on={pick === d.i} onPick={pickRow} />)}</section> : null}
         </aside>
       </div>
     </div>

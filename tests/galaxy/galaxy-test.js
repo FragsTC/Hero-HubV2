@@ -63,6 +63,18 @@ const CASES = {
     check(red > 400 && gold > 40, 'dots not painted: red ' + red + ', gold ' + gold);
     await shot(d.page, 'page-light'); await d.done();
   },
+  // The galaxy takes the full width, with search and the two call lists side by side under it. A customer picked down there
+  // shows on the galaxy, back in view.
+  async width(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const r = await d.page.evaluate(() => { const b = s => document.querySelector('#galaxy-root ' + s).getBoundingClientRect(), g = b('.cgx-stage'), all = b('.cgx'), f = b('.cgx-search'), u = b('[data-cgx-list="due"]'), l = b('[data-cgx-list="lapsed"]');
+      return { full: all.width - g.width < 2, under: f.top > g.bottom, row: Math.abs(f.top - u.top) < 2 && Math.abs(u.top - l.top) < 2 && f.right <= u.left && u.right <= l.left }; });
+    check(r.full && r.under && r.row, 'layout wrong: ' + JSON.stringify(r));
+    await d.page.click(G + '[data-cgx-list="lapsed"] .cgx-row >> nth=4'); await d.page.waitForTimeout(700);
+    const c = await d.page.evaluate(() => { const q = document.querySelector('#galaxy-root .cgx-cust').getBoundingClientRect(), g = document.querySelector('#galaxy-root .cgx-stage').getBoundingClientRect(); return { seen: document.elementFromPoint(q.left + 40, q.top + 12).closest('.cgx-cust') !== null && q.bottom <= innerHeight, on: q.top >= g.top && q.bottom <= g.bottom && q.right <= g.right }; });
+    check(c.seen && c.on, 'the card should be on the galaxy and in view: ' + JSON.stringify(c));
+    await shot(d.page, 'picked-from-list'); await d.done();
+  },
   // Hiding a group empties its colour; a town narrows the counts; Homes only drops commercial customers.
   async filters(browser, base) {
     const d = await open(browser, base + '?demo');

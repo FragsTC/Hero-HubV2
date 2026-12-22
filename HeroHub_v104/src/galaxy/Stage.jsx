@@ -163,7 +163,7 @@ export function Stage({ data, pass, pick, onPick, open, townOn }) {
       });
 
       // Words go last, each on its own dark plate, so a dot never runs through them. A word that would land on another is left out.
-      const used = [[w - 220, h - 64, w, h]];   // the zoom buttons
+      const used = [[0, h - 64, 220, h]];   // the zoom buttons (bottom left: the floating Quick button lives bottom right)
       function words(text, x, y, font, color, must) {
         c.font = font; const tw = c.measureText(text).width / 2 + 7, box = [x - tw, y - 11, x + tw, y + 11];
         if (!must && used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1])) return;
@@ -251,9 +251,9 @@ export function Stage({ data, pass, pick, onPick, open, townOn }) {
         aria-label={'Galaxy of ' + data.list.length.toLocaleString('en-US') + ' customers. Recent customers are near the middle and lapsed customers are on the rim, one arm per town. Use the search and the lists beside it to open a customer.'}
         onMouseDown={down} onMouseMove={move} onMouseLeave={leave} onClick={click} onDoubleClick={twice} />
       <div className="cgx-zoom" role="group" aria-label="Zoom">
-        {zoomed > 1 ? <button type="button" className="cgx-zoom-all" data-cgx-zoom-reset onClick={() => pan(1, 0, 0)}>Show all</button> : null}
         <button type="button" aria-label="Zoom out" data-cgx-zoom-out disabled={zoomed <= 1} onClick={() => aim(st.current.to.z / 1.6)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
         <button type="button" aria-label="Zoom in" data-cgx-zoom-in disabled={zoomed >= MAX_ZOOM} onClick={() => aim(st.current.to.z * 1.6)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg></button>
+        {zoomed > 1 ? <button type="button" className="cgx-zoom-all" data-cgx-zoom-reset onClick={() => pan(1, 0, 0)}>Show all</button> : null}
       </div>
       <AnimatePresence>
         {tip ? (
