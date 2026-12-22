@@ -234,6 +234,7 @@ const CASES = {
   async supplies_step(browser, base) {
     const d = await open(browser, base + '?demo'), p = d.page;
     await p.click('[data-rx-tab="supplies"]'); await p.waitForTimeout(400);
+    await p.click('[data-rx-seg="view"] button:has-text("Cards")'); await p.waitForTimeout(300);
     const card = p.locator('[data-rx-sup]').first(), key = await card.getAttribute('data-rx-sup');
     const before = await p.evaluate(k => window.hqSupplyData.find(k).qty, key);
     await card.locator('[data-rx-minus]').click();
@@ -244,6 +245,69 @@ const CASES = {
     await d.close();
     check(Number(shown) === before - 1 || parseFloat(shown) === before - 1, 'shown ' + shown + ' from ' + before);
     check(after === before - 1, 'saved ' + after + ' from ' + before);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // The supply room: five SH drums at their real level, every supply on a shelf, and a take that saves and updates the drawing.
+  async supply_room(browser, base) {
+    const d = await open(browser, base + '?demo'), p = d.page;
+    await p.click('[data-rx-tab="supplies"]'); await p.waitForSelector('[data-sr-room]'); await p.waitForTimeout(600);
+    const drums = () => p.evaluate(() => [...document.querySelectorAll('[data-sr-drum]')].map(e => +e.getAttribute('data-sr-drum')).join(','));
+    const qty = k => p.evaluate(x => window.hqSupplyData.find(x).qty, k);
+    const sh = await p.getAttribute('[data-sr-drums]', 'data-sr-drums'), start = await drums();
+    const n = await p.evaluate(() => ({ slots: document.querySelectorAll('[data-sr-slot]').length, sup: window.hqSupplyData.list().length, prod: window.hqProducts.fn.active().length, clip: +document.querySelector('[data-sr-clip]').getAttribute('data-sr-clip') }));
+    await p.click('[data-sr-finish]'); await p.waitForTimeout(1400);
+    const one = await drums(), q1 = await qty(sh);
+    await p.click('[data-sr-finish]'); await p.click('[data-sr-finish]'); await p.waitForTimeout(1400);
+    const q3 = await qty(sh), clip = await p.innerText('[data-sr-clip]');
+    await p.click('[data-sr-drums-in]'); await dialog(p, 'restock'); await p.click('.rx-layer [data-rx-ok]'); await gone(p); await p.waitForTimeout(500);
+    const back = await drums();
+    // A shelf item: pick it, take one, then change what it is kept in.
+    const slot = p.locator('[data-sr-slot="squeegee-rubber-14-in"]'), was = await qty('squeegee-rubber-14-in');
+    await slot.click(); await p.click('[data-sr-take]'); await p.waitForTimeout(1400);
+    const took = await qty('squeegee-rubber-14-in');
+    await p.click('[data-sr-edit]'); await dialog(p, 'supply'); await p.selectOption('[data-rx-sup-kept]', 'bin'); await p.click('.rx-layer [data-rx-ok]'); await gone(p); await p.waitForTimeout(400);
+    const kept = await p.evaluate(() => { const s = window.hqSupplyData.find('squeegee-rubber-14-in'); return s.container + '/' + s.vendor; });
+    // The cart loads the picked truck and empties.
+    const shop = () => p.evaluate(() => window.hqProducts.fn.active().reduce((t, x) => t + window.hqProducts.fn.qty(x.id, 'shop'), 0));
+    const s0 = await shop(); await p.click('[data-sr-load]'); await p.waitForTimeout(900); const s1 = await shop();
+    const c = await calm(p); await shot(p, 'supply-room');
+    await d.close();
+    check(start === '55,55,55,55,18', 'drums at the start: ' + start);
+    check(n.slots === n.sup - 1 + n.prod && n.clip >= 2, 'shelves: ' + JSON.stringify(n));
+    check(one === '55,55,55,55,0' && q1 === 220, 'finished a drum: ' + one + ', ' + q1);
+    check(q3 === 110 && /Sodium[\s\S]*buy 3 drums/.test(clip), 'reorder: ' + q3 + ' ' + clip);
+    check(back === '55,55,55,55,55', 'drums came in: ' + back);
+    check(took === was - 1, 'took one: ' + took + ' from ' + was);
+    check(kept === 'bin/Pro Window Supply', 'kept in: ' + kept);
+    check(s1 < s0, 'cart did not load: ' + s0 + ' to ' + s1);
+    check(!c.blur && !c.looping && !c.pills.length, 'calm: ' + JSON.stringify(c));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // No supplies at all (a new shop): five empty drum spots, and the add form comes filled in for SH drums.
+  async supply_room_empty(browser, base) {
+    const d = await open(browser, base + '?demo'), p = d.page;
+    await p.evaluate(async () => { const S = window.hqSupplyData; for (const s of S.list()) await S.save(s, { removed: true }); window.assetRenderAll(); });
+    await p.click('[data-rx-tab="supplies"]'); await p.click('[data-sr-add-drums]'); await dialog(p, 'supply');
+    await p.fill('[data-rx-sup-qty]', '165'); await p.click('.rx-layer [data-rx-ok]'); await gone(p); await p.waitForTimeout(500);
+    const drums = await p.evaluate(() => [...document.querySelectorAll('[data-sr-drum]')].map(e => e.getAttribute('data-sr-drum')).join(','));
+    await d.close();
+    check(drums === '55,55,55,0,0', 'drums: ' + drums);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // A tech on a phone: two taps log what was taken, and Undo puts it back.
+  async supply_take(browser, base) {
+    const d = await open(browser, base + '?demo=tech', PHONE), p = d.page;
+    await p.click('[data-rx-tab="supplies"]'); await p.waitForSelector('[data-sr-take-list]');
+    const s = await p.evaluate(() => ({ room: !!document.querySelector('[data-sr-room]'), add: !!document.querySelector('[data-rx-add-supply]'), wide: document.documentElement.scrollWidth > window.innerWidth + 1 }));
+    const qty = () => p.evaluate(() => window.hqSupplyData.find('microfiber-towels').qty), a = await qty();
+    await p.click('[data-sr-pick="microfiber-towels"]'); await dialog(p, 'take'); await p.click('[data-sr-amt="2"]'); await gone(p);
+    const b = await qty();
+    await p.locator('button:has-text("Undo")').first().click(); await p.waitForTimeout(700);
+    const e = await qty(); await shot(p, 'supply-take');
+    await d.close();
+    check(!s.room && !s.add && !s.wide, 'tech view: ' + JSON.stringify(s));
+    check(b === a - 2 && e === a, 'take and undo: ' + [a, b, e]);
     check(!d.errors.length, d.errors.join(' | '));
   },
 
@@ -273,7 +337,7 @@ const CASES = {
     await p.locator('[data-rx-row]').first().click(); await dialog(p, 'tool');
     const mgrActs = await p.locator('.rx-layer [data-rx-act="edit"]').count();
     await d.close();
-    check(!/supplies|maintenance|log/.test(s.tabs) && !s.add, 'tech sees manager parts: ' + JSON.stringify(s));
+    check(/supplies/.test(s.tabs) && !/maintenance|log/.test(s.tabs) && !s.add, 'tech sees manager parts: ' + JSON.stringify(s));
     check(ack === 'seen' || ack === 'already seen' || ack === 'no requests', 'ack: ' + ack);
     check(!mgrActs, 'tech sees manager actions in the tool sheet');
     check(!d.errors.length, d.errors.join(' | '));

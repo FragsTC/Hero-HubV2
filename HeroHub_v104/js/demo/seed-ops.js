@@ -253,7 +253,7 @@
       });
     }
     supply('Dish Soap Concentrate', 'gal', 'cleaning', 3, 10, 2, 'Sunbelt Supply', 15);
-    supply('Sodium Hypochlorite 12.5%', 'gal', 'chemicals', 10, 40, 9, 'Sunbelt Supply', 12);
+    supply('Sodium Hypochlorite 12.5%', 'gal', 'chemicals', 110, 275, 238, 'Sunbelt Supply', 12);
     supply('Oxalic Acid Brightener', 'bag', 'chemicals', 3, 12, 4, 'Sunbelt Supply', null);
     supply('Squeegee Rubber 14 in', 'box', 'cleaning', 2, 8, 6, 'Pro Window Supply', 21);
     supply('Microfiber Towels', 'bag', 'cleaning', 4, 12, 11, 'Pro Window Supply', 6);
