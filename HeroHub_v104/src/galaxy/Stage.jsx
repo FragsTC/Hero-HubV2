@@ -87,7 +87,7 @@ export function Stage({ data, pass, pick, onPick, open, townOn }) {
     const S = st.current; if (!open) return undefined;
     if (still) { S.intro = 1; S.dirty = true; return undefined; }
     S.intro = 0;
-    const run = animate(0, 1, { duration: 1.8, ease: [0.16, 1, 0.3, 1], onUpdate: v => { S.intro = v; S.dirty = true; } });
+    const run = animate(0, 1, { duration: 2.4, ease: [0.33, 1, 0.68, 1], onUpdate: v => { S.intro = v; S.dirty = true; } });
     return () => run.stop();
   }, [open, still]);
 
