@@ -2,7 +2,7 @@
 // today) and a search. A row opens the inspection; managers can mark an open one resolved straight from the row.
 import React, { useMemo, useState } from 'react';
 import { Icon, Pills } from '../home/ui/index.jsx';
-import { F, checks, today } from './data.js';
+import { F, checks, tag, today } from './data.js';
 import { Tone } from './Fleet.jsx';
 
 const STATUS_TONE = { Complete: 'ok', 'Needs Review': 'warn', 'Out of Service': 'bad', Resolved: 'idle' };
@@ -11,10 +11,11 @@ export const statusText = s => (s === 'Needs Review' ? 'Needs review' : s === 'O
 export const openStatus = s => s === 'Needs Review' || s === 'Out of Service';
 const PAGE = 50;
 
-export function History({ insp, filter, onFilter, mgr, onView, onResolve }) {
+export function History({ insp: every, truck, onAll, filter, onFilter, mgr, onView, onResolve }) {
   const [q, setQ] = useState('');
   const [n, setN] = useState(PAGE);
   const t = today();
+  const insp = useMemo(() => (truck ? every.filter(x => tag(x.truck) === tag(truck)) : every), [every, truck]);
   const counts = useMemo(() => ({
     '': insp.length,
     passed: insp.filter(x => x.status === 'Complete' || !x.status).length,
@@ -34,6 +35,7 @@ export function History({ insp, filter, onFilter, mgr, onView, onResolve }) {
   const f = F();
   return (
     <div className="rk-hist-list">
+      {truck && <p className="rk-note">Showing {truck}. <button type="button" className="rh-link rk-inline" onClick={onAll}>Show every truck</button></p>}
       <div className="rk-hbar">
         <Pills id="rk-hist" label="Show" value={filter} onChange={v => { onFilter(v); setN(PAGE); }}
           options={[{ id: '', label: 'All' }, { id: 'passed', label: 'Passed' }, { id: 'review', label: 'Needs review', n: counts.review }, { id: 'oos', label: 'Out of service', n: counts.oos }, { id: 'today', label: 'Today', n: counts.today }]} />

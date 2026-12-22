@@ -46,7 +46,7 @@ const CASES = {
       blur: [...document.querySelectorAll('#hq-trucks-root [data-tg] *')].some(e => /blur/.test(getComputedStyle(e).backdropFilter)) }));
     check(s.doors.join() === s.fleet.join() && s.doors.length > 0, 'doors do not match the fleet: ' + JSON.stringify(s));
     check(s.on.length === 1 && s.on[0] === await bay(p), 'one door picked, and it is the bay showing: ' + JSON.stringify(s.on));
-    check(!s.table && !s.wide && !s.loop && !s.blur, 'table / sideways scroll / loop / blur: ' + JSON.stringify(s));
+    check(s.table === s.fleet.length && !s.wide && !s.loop && !s.blur, 'board under it / sideways scroll / loop / blur: ' + JSON.stringify(s));
     // It opens on the truck that is out of service, with the tag on its mirror and the cone.
     const out = await p.evaluate(() => { const b = document.querySelector('[data-tg-bay]'); return { name: b.getAttribute('data-tg-bay'), cls: b.className, tag: /Do not/.test(b.querySelector('[data-tg-art]').textContent), st: window.HQField.state(b.getAttribute('data-tg-bay'), [], window.truckRows || []).shop }; });
     check(out.st && out.tag && /is-out/.test(out.cls), 'did not open on the out-of-service truck with its tag: ' + JSON.stringify(out));
@@ -144,22 +144,29 @@ const CASES = {
     await shot(p, 'garage-empty', ROOT + ' [data-tg]');
     await d.close(); check(!d.errors.length, d.errors.join(' | '));
   },
-  // Garage or List, kept on this device; the picked truck stays picked; a narrower window stacks the bay.
+  // Garage or Board, kept on this device; the picked truck stays picked; a narrower window stacks the bay.
   async views(browser, base) {
     const d = await open(browser, base + '?demo'), p = d.page;
     await pick(p, 'Truck 3');
-    await p.locator(ROOT + ' [data-rh-toggle="rk-v"] [data-rh-opt="list"]').click(); await p.waitForTimeout(500);
-    check(await p.locator(ROOT + ' [data-rk-truck]').count() > 0 && !(await p.locator(ROOT + ' [data-tg]').count()), 'List did not show the fleet table');
-    check(await p.evaluate(() => localStorage.getItem('hq-trucks-view')) === 'list', 'the choice was not kept');
+    await p.locator(ROOT + ' [data-rh-toggle="rk-v"] [data-rh-opt="board"]').click(); await p.waitForTimeout(500);
+    check(await p.locator(ROOT + ' [data-rk-truck]').count() > 0 && !(await p.locator(ROOT + ' [data-tg]').count()), 'Board did not hide the garage');
+    check(await p.evaluate(() => localStorage.getItem('hq-trucks-view')) === 'board', 'the choice was not kept');
     await p.locator(ROOT + ' [data-rh-toggle="rk-v"] [data-rh-opt="garage"]').click(); await p.waitForTimeout(500);
     check(await bay(p) === 'Truck 3', 'the picked truck was lost: ' + await bay(p));
+    // The board sits under the garage and follows the door; on a wide window so do the details beside it.
+    await p.setViewportSize({ width: 1800, height: 1400 }); await p.waitForTimeout(600);
+    await pick(p, 'Truck 2');
+    const y = await p.evaluate(() => ({ on: [...document.querySelectorAll('[data-rk-truck].is-on')].map(e => e.getAttribute('data-rk-truck')).join(), det: (document.querySelector('.tb-side [data-tb-details]') || { getAttribute: () => '' }).getAttribute('data-tb-details') }));
+    check(y.on === 'Truck 2' && y.det === 'Truck 2', 'door and board disagree: ' + JSON.stringify(y));
+    await p.locator('[data-tb-open="Truck 3"]').click(); await p.waitForTimeout(500);
+    check(await bay(p) === 'Truck 3', 'the row did not open its door');
     await p.setViewportSize({ width: 1180, height: 1400 }); await p.waitForTimeout(600);
     const s = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), t = r('.tg-truck'), w = r('.tg-wall'); return { stacked: w.top >= t.bottom - 1, wide: document.documentElement.scrollWidth > window.innerWidth, bay: document.querySelector('[data-tg-bay]').getAttribute('data-tg-bay') }; });
     check(s.stacked && !s.wide && s.bay === 'Truck 3', 'narrow window: ' + JSON.stringify(s));
     await shot(p, 'garage-narrow', ROOT + ' [data-tg]');
     await d.close(); check(!d.errors.length, d.errors.join(' | '));
   },
-  // Phones keep the list: no garage, no switch.
+  // Phones keep the board: no garage, no switch.
   async phone(browser, base) {
     const d = await open(browser, base + '?demo', { viewport: { width: 390, height: 844 }, mobile: true }), p = d.page;
     check(await p.locator(ROOT + ' [data-rk-truck]').count() > 0, 'no fleet list on a phone');

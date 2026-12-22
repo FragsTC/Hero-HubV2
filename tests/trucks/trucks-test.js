@@ -29,15 +29,32 @@ async function open(browser, url, opts = {}) {
     await page.evaluate(() => window.goTo('truckinspect'));
     await page.waitForFunction(() => document.querySelector('#hq-trucks-root [data-rk-truck], #hq-trucks-root [data-tg-bay], #hq-trucks-root .rk-empty, #fi-root .fl-row'), null, { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(600);
-    // Computers open on the garage (tests/garage); these cases are about the fleet list.
-    const list = page.locator('#hq-trucks-root [data-rh-toggle="rk-v"] [data-rh-opt="list"]');
-    if (await list.count()) { await list.click(); await page.waitForTimeout(400); }
+    // Computers open on the garage (tests/garage); these cases are about the board.
+    const board = page.locator('#hq-trucks-root [data-rh-toggle="rk-v"] [data-rh-opt="board"]');
+    if (await board.count()) { await board.click(); await page.waitForTimeout(400); }
   }
   return { ctx, page, errors, close: () => ctx.close() };
 }
 const shot = (page, name) => page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') });
 const TRUCKS = '#hq-trucks-root [data-rk-truck]';
-const page_ = d => d.page;
+// Opens a truck's details (beside the board on a wide window, else a sheet).
+const details = async (p, t) => { await p.locator('[data-tb-open="' + t + '"]').click(); await p.waitForSelector('[data-tb-details="' + t + '"]', { timeout: 5000 }); await p.waitForTimeout(500); };
+const shut = async p => { await p.keyboard.press('Escape'); await p.waitForTimeout(500); };
+// The demo truck list, with every figure cleared: what a fleet looks like before anyone sets it up.
+const blankOut = async p => {
+  await p.evaluate(async () => {
+    const all = HubDB.getMap.bind(HubDB), get = HubDB.get.bind(HubDB), put = HubDB.put.bind(HubDB);
+    const X = { hub_truck_inspections: {}, hub_truck_maintenance: {}, hub_truck_repairs: {}, hub_pw_logs: {} };
+    HubDB.getMap = async t => X[t] || all(t);
+    HubDB.put = async (t, k, v) => { if (X[t]) { X[t][k] = v; return undefined; } return put(t, k, v); };
+    HubDB.get = async (t, k) => (k === 'truck.fleet' ? null : get(t, k));
+    await HQField.loadFleet(true); await HQMaint.load(true); await HQRepairs.load(true);
+    window.goTo('home'); await new Promise(r => setTimeout(r, 400)); window.goTo('truckinspect'); await new Promise(r => setTimeout(r, 1500));
+    await HQField.loadFleet(true); await HQMaint.load(true); await HQRepairs.load(true);
+    document.dispatchEvent(new CustomEvent('hq:trucks-changed', { detail: {} }));
+  });
+  await p.waitForTimeout(1200);
+};
 // Looks for blur or a looping animation anywhere on the page or its sheets.
 const calm = p => p.evaluate(() => ({
   blur: [...document.querySelectorAll('#hq-trucks-root *, .rk-layer *')].some(e => /blur/.test(getComputedStyle(e).backdropFilter + getComputedStyle(e).filter)),
@@ -70,7 +87,8 @@ const CASES = {
       legacy: (document.getElementById('fi-root') || { innerHTML: '' }).innerHTML.length,
       oldForm: document.getElementById('ti-stepper').offsetParent !== null,
       trucks: document.querySelectorAll('#hq-trucks-root [data-rk-truck]').length,
-      secs: [...document.querySelectorAll('#hq-trucks-root [data-rk-sec]')].map(e => e.getAttribute('data-rk-sec')).join(','),
+      cols: [...document.querySelectorAll('#hq-trucks-root [data-tb] thead th')].map(e => e.innerText.trim()).join(','),
+      need: !!document.querySelector('#hq-trucks-root [data-tb-need]'),
       sum: (document.querySelector('#hq-trucks-root .rk-sum') || {}).innerText || '',
       pills: [...document.querySelectorAll('#hq-trucks-root button, #hq-trucks-root .rk-st')].filter(e => parseFloat(getComputedStyle(e).borderTopLeftRadius) >= 14 && e.offsetHeight < 48).length
     }));
@@ -81,7 +99,7 @@ const CASES = {
     await shot(d.page, 'manager-desktop-full');
     await d.close();
     check(s.on && s.legacy === 0 && !s.oldForm, 'legacy page still drew: ' + JSON.stringify(s));
-    check(s.trucks >= 3 && s.secs === 'rep,mt,hist', 'page parts: ' + JSON.stringify(s));
+    check(s.trucks >= 3 && s.need && s.cols === 'Truck,Mileage,Last inspection,Open repairs,Oil change,Tire rotation,Registration,Insurance,State inspection,'.slice(0, s.cols.length) && s.cols.split(',').length >= 9, 'page parts: ' + JSON.stringify(s));
     check(/inspected this week/.test(s.sum), 'no week count: ' + s.sum);
     check(s.pills === 0, s.pills + ' pill-shaped controls');
     check(!c.blur && !c.looping, 'blur or looping animation: ' + JSON.stringify(c));
@@ -180,10 +198,9 @@ const CASES = {
     await p.locator('#rk-submit').click();
     await p.waitForTimeout(1500);
     const q = await p.evaluate(() => HQOutbox.items().map(i => ({ kind: i.kind, table: i.table, truck: i.record && i.record.truck })));
-    const shown = await p.evaluate(t => !!document.querySelector('#hq-trucks-root [data-rk-insp]') && [...document.querySelectorAll('#hq-trucks-root [data-rk-insp]')].some(e => e.innerText.indexOf(t) >= 0), truck);
-    await p.locator('#hq-trucks-root [data-rk-sec="hist"] .rk-gh').click().catch(() => {});
-    await p.waitForTimeout(300);
-    const shown2 = await p.evaluate(t => [...document.querySelectorAll('#hq-trucks-root [data-rk-insp]')].slice(0, 3).some(e => e.innerText.indexOf(t) >= 0), truck);
+    const cell = await p.locator('#hq-trucks-root [data-rk-truck="' + truck + '"] [data-tb-cell="last"]').innerText();
+    await p.locator('[data-tb-history]').click(); await p.waitForTimeout(600);
+    const shown = await p.evaluate(t => [...document.querySelectorAll('.tb-hist [data-rk-insp]')].slice(0, 3).some(e => e.innerText.indexOf(t) >= 0), truck);
     await shot(p, 'offline-phone');
     await d.ctx.setOffline(false);
     await p.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -192,19 +209,20 @@ const CASES = {
     await d.close();
     check(wrapped, 'HubDB is not behind the outbox');
     check(q.some(i => i.table === 'hub_truck_inspections' && i.truck === truck), 'not queued: ' + JSON.stringify(q));
-    check(shown || shown2, 'queued inspection not on the page');
+    check(shown && /Passed/.test(cell), 'queued inspection not on the page: ' + cell);
     check(left === 0, left + ' inspections still waiting after the signal came back');
     check(!d.errors.length, d.errors.join(' | '));
   },
   // A tech sees no manager actions (Resolve, Review, Edit trucks, Log service) and repairs only for their trucks.
   async tech_page(browser, base) {
     const d = await open(browser, base + '?demo=tech'), p = d.page;
-    await p.locator('#hq-trucks-root [data-rk-sec="hist"] .rk-gh[aria-expanded="false"]').click().catch(() => {});
-    await p.locator('#hq-trucks-root [data-rk-sec="mt"] .rk-gh[aria-expanded="false"]').click().catch(() => {});
-    const html = await p.locator('#hq-trucks-root').innerText();
+    const truck = await p.locator(TRUCKS).first().getAttribute('data-rk-truck');
+    await details(p, truck);
+    const html = await p.locator('#hq-trucks-root').innerText() + await p.locator('[data-tb-details]').innerText();
+    const edits = await p.locator('[data-tb-add], [data-rk-edit-fleet], [data-tb-setup], [data-tb-details] .rk-icon[aria-label^="Edit"], [data-tb-details] [aria-label^="Log service"], [data-tb-details] [aria-label^="Mark fixed"]').count();
     await shot(p, 'tech-desktop');
     await d.close();
-    check(!/\bResolve\b|\bReview\b|Edit trucks|Log service|Set mileage/.test(html), 'tech sees manager actions');
+    check(!/\bResolve\b|\bReview\b|Edit trucks|Log service|Set mileage|Mark resolved|Mark fixed/.test(html) && edits === 0, 'tech sees manager actions: ' + edits);
     check(!d.errors.length, d.errors.join(' | '));
   },
   // Phone: the blue page header, two-line truck rows, the + button opens the inspection sheet from the bottom.
@@ -233,19 +251,22 @@ const CASES = {
   // service" filter, and a past inspection.
   async links(browser, base) {
     const d = await open(browser, base + '?demo'), p = d.page;
-    await p.evaluate(() => window.fiOpenMaint()); await p.waitForTimeout(500);
-    const mt = await p.locator('#hq-trucks-root [data-rk-sec="mt"] .rk-gh').getAttribute('aria-expanded');
-    await p.evaluate(() => window.truckSetFilter('oos')); await p.waitForTimeout(500);
-    const tab = await p.locator('#hq-trucks-root [data-rh-toggle="rk-hist"] [aria-selected="true"]').innerText();
+    await p.evaluate(() => window.fiOpenMaint()); await p.waitForTimeout(700);
+    const mt = await p.locator('[data-tb-details] [data-rk-sec="mt"]').isVisible().catch(() => false);
+    await shut(p);
+    await p.evaluate(() => window.truckSetFilter('oos')); await p.waitForTimeout(700);
+    const tab = await p.locator('.tb-hist [data-rh-toggle="rk-hist"] [aria-selected="true"]').innerText();
+    await shut(p);
     const id = await p.evaluate(() => (HQRepairs.openItems(fiInspections())[0] || {}).id || '');
     await p.evaluate(id => window.fiOpenRepair(id), id); await p.waitForTimeout(600);
     const rep = await p.locator('[data-rk-dialog="repair"]').count();
-    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-    await p.locator('#hq-trucks-root [data-rk-insp] .rk-hmain').first().click(); await p.waitForTimeout(500);
+    await shut(p);
+    await p.locator('[data-tb-history]').click(); await p.waitForTimeout(600);
+    await p.locator('.tb-hist [data-rk-insp] .rk-hmain').first().click(); await p.waitForTimeout(500);
     const view = await p.locator('.rk-layer [data-rk-view]').count();
     await shot(p, 'view');
     await d.close();
-    check(mt === 'true', 'fiOpenMaint did not open Maintenance');
+    check(mt, 'fiOpenMaint did not open Maintenance');
     check(/Out of service/.test(tab), 'truckSetFilter(oos) shows ' + tab);
     check(!id || rep === 1, 'fiOpenRepair did not open the repair');
     check(view === 1, 'a past inspection did not open');
@@ -264,7 +285,9 @@ const CASES = {
   // Repair detail and "Mark resolved" are React sheets now: assign an owner, then mark it fixed; resolve an inspection.
   async dialogs_repair(browser, base) {
     const d = await open(browser, base + '?demo'), p = d.page;
-    const id = await p.locator('[data-rk-repair]').nth(1).getAttribute('data-rk-repair');
+    // The second worst repair: not the one that keeps a truck out of service.
+    const it = await p.evaluate(() => { const r = HQRepairs.openItems(fiInspections()).find(x => !x.must) || {}; return { id: r.id, truck: r.truck }; }), id = it.id;
+    await details(p, it.truck);
     await p.locator('[data-rk-repair="' + id + '"]').click();
     await p.waitForSelector('[data-rk-dialog="repair"]', { timeout: 5000 });
     const legacy = await p.evaluate(() => !!document.querySelector('.rp-back, #rp-modal, .hh-sheet-back'));
@@ -276,9 +299,11 @@ const CASES = {
     const owned = await p.evaluate(i => { const r = window.HQRepairs.find(i); return { owner: r.ownerId, status: r.status }; }, id);
     await p.locator('[data-rk-dialog="repair"] textarea').fill('Topped up and rechecked');
     await p.locator('[data-rk-act="fixed"]').click(); await p.waitForTimeout(900);
-    const done = await p.evaluate(i => ({ status: window.HQRepairs.find(i).status, open: !!document.querySelector('[data-rk-dialog="repair"]'), row: !!document.querySelector('#hq-trucks-root [data-rk-sec="rep"] [data-rk-repair="' + i + '"]') }), id);
+    const done = await p.evaluate(i => ({ status: window.HQRepairs.find(i).status, open: !!document.querySelector('[data-rk-dialog="repair"]'), row: !!document.querySelector('[data-tb-details] [data-rk-repair="' + i + '"]') }), id);
     // Resolve the out-of-service inspection.
-    await p.evaluate(() => { const b = [...document.querySelectorAll('#hq-trucks-root button')].find(x => /resolve/i.test(x.innerText)); b.click(); });
+    await shut(p);
+    await details(p, await p.locator('[data-tb-go="rep"]:has-text("Out of service")').first().getAttribute('data-tb-for'));
+    await p.locator('[data-tb-resolve]').click();
     await p.waitForSelector('[data-rk-dialog="resolve"]', { timeout: 5000 });
     await shot(p, 'dialog-resolve');
     await p.locator('[data-rk-dialog="resolve"] textarea, [data-rk-dialog="resolve"] input').first().fill('Replaced brake light bulb');
@@ -288,7 +313,7 @@ const CASES = {
     await d.close();
     check(!legacy && steps === 4, 'repair sheet: ' + JSON.stringify({ legacy, steps }));
     check(owned.owner === opt && owned.status !== 'fixed', 'assign: ' + JSON.stringify(owned));
-    check(done.status === 'fixed' && !done.open, 'fixed: ' + JSON.stringify(done));
+    check(done.status === 'fixed' && !done.open && !done.row, 'fixed: ' + JSON.stringify(done));
     check(!res.open && res.oos === 0, 'resolve: ' + JSON.stringify(res));
     check(!c.blur && !c.looping, 'calm: ' + JSON.stringify(c));
     check(!d.errors.length, d.errors.join(' | '));
@@ -297,10 +322,10 @@ const CASES = {
   // Maintenance dialogs: log a service, set mileage (with the lower-reading warning), add and remove an item.
   async dialogs_maint(browser, base) {
     const d = await open(browser, base + '?demo'), p = d.page;
-    await p.locator('#hq-trucks-root [data-rk-sec="mt"] .rk-gh[aria-expanded="false"]').click().catch(() => {});
+    await details(p, 'Truck 1');
     const mid = await p.locator('[data-rk-maint]').first().getAttribute('data-rk-maint');
     const before = await p.evaluate(i => (window.HQMaint.rec(i).history || []).length, mid);
-    await p.locator('[data-rk-maint="' + mid + '"]').getByRole('button', { name: 'Log service' }).click();
+    await p.locator('[data-rk-maint="' + mid + '"]').getByRole('button', { name: /^Log service/ }).click();
     await p.waitForSelector('[data-rk-dialog="log"]', { timeout: 5000 });
     await shot(p, 'dialog-log');
     await p.locator('.rk-dlg [data-rk-ok]').click(); await p.waitForTimeout(900);
@@ -319,7 +344,7 @@ const CASES = {
     await p.locator('[data-rk-dialog="item"] input').first().fill('Brake check'); await p.waitForTimeout(400);
     await p.locator('[data-rk-dialog="item"] input[inputmode], [data-rk-dialog="item"] input[type=number]').first().fill('5000');
     await p.locator('.rk-dlg [data-rk-ok]').click(); await p.waitForTimeout(900);
-    const added = await p.evaluate(() => { const r = [...document.querySelectorAll('#hq-trucks-root .rk-mtruck *')].find(e => e.children.length === 0 && e.textContent === 'Brake check'); return { open: !!document.querySelector('[data-rk-dialog="item"]'), shown: !!r, err: (document.querySelector('.rk-dlg [role=alert]') || {}).innerText || '' }; });
+    const added = await p.evaluate(() => { const r = [...document.querySelectorAll('[data-tb-details] .rk-mtruck *')].find(e => e.children.length === 0 && e.textContent === 'Brake check'); return { open: !!document.querySelector('[data-rk-dialog="item"]'), shown: !!r, err: (document.querySelector('.rk-dlg [role=alert]') || {}).innerText || '' }; });
     await d.close();
     check(logged.n === before + 1 && !logged.open, 'log: ' + JSON.stringify(logged) + ' before ' + before);
     check(warn.open && warn.warn && /anyway/i.test(warn.ok), 'lower warning: ' + JSON.stringify(warn));
@@ -332,11 +357,12 @@ const CASES = {
   async dialogs_editors(browser, base) {
     const d = await open(browser, base + '?demo'), p = d.page;
     await p.locator('[data-rk-edit-fleet]').first().click();
+    await p.locator('[data-tb-fleet]').click();
     await p.waitForSelector('[data-rk-dialog="fleet"]', { timeout: 5000 });
     const n0 = await p.locator('[data-rk-fl="name"]').count();
     await p.locator('[data-rk-fl="name"]').first().fill('Truck 1A');
     await p.locator('.rk-dlg [data-rk-ok]').click(); await p.waitForTimeout(1000);
-    const fleet = await p.evaluate(() => ({ open: !!document.querySelector('[data-rk-dialog="fleet"]'), row: !!document.querySelector('#hq-trucks-root [data-rk-truck="Truck 1A"]'), err: (document.querySelector('.rk-dlg [role=alert]') || {}).innerText || '' }));
+    const fleet = await p.evaluate(() => ({ open: !!document.querySelector('[data-rk-dialog="fleet"]'), row: !!document.querySelector('#hq-trucks-root [data-rk-truck="Truck 1A"]'), fields: !!document.querySelector('[data-tb-f="Truck 1A|mi"]'), err: (document.querySelector('.rk-dlg [role=alert]') || {}).innerText || '' }));
     await p.locator('#hq-trucks-root .rk-tools').getByRole('button', { name: /New inspection/ }).click();
     await p.waitForSelector('.rk-layer [data-rk-form]', { timeout: 5000 });
     const items0 = await p.locator('.rk-layer .rk-ck-item').count();
@@ -352,9 +378,78 @@ const CASES = {
     await p.locator('.rk-dlg [data-rk-ok]').click(); await p.waitForTimeout(1000);
     const cl = await p.evaluate(() => ({ editor: !!document.querySelector('[data-rk-dialog="checklist"]'), items: document.querySelectorAll('.rk-layer .rk-ck-item').length, has: /ladder racks secure/i.test((document.querySelector('.rk-layer [data-rk-form]') || {}).innerText || ''), err: (document.querySelector('.rk-dlg [role=alert]') || {}).innerText || '' }));
     await d.close();
-    check(n0 > 0 && !fleet.open && fleet.row, 'fleet: ' + JSON.stringify(fleet));
+    check(n0 > 0 && !fleet.open && fleet.row && fleet.fields, 'fleet: ' + JSON.stringify(fleet));
     check(!esc.editor && esc.form, 'escape should close only the editor: ' + JSON.stringify(esc));
     check(!cl.editor && cl.has && cl.items === items0 + 1, 'checklist: ' + JSON.stringify(cl) + ' was ' + items0);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // The board fills the window at every size: no sideways scroll, no clipped figure, no tile around it. Details sit
+  // beside it when the page is wide and open as a sheet when it is not.
+  async board_sizes(browser, base) {
+    const d = await open(browser, base + '?demo'), p = d.page, out = [];
+    for (const w of [2200, 1720, 1440, 1180, 1030]) {
+      await p.setViewportSize({ width: w, height: 1000 }); await p.waitForTimeout(500);
+      const t = await p.locator(TRUCKS).nth(1).getAttribute('data-rk-truck');
+      if (!await p.locator('[data-tb-details="' + t + '"]').count()) await details(p, t);
+      out.push(await p.evaluate(w => {
+        const tb = document.querySelector('[data-tb]'), pg = document.querySelector('[data-rk-page]').getBoundingClientRect(), b = tb.getBoundingClientRect(), side = document.querySelector('.tb-side'), cs = getComputedStyle(tb);
+        return { w, over: document.documentElement.scrollWidth - innerWidth, gap: Math.round(pg.right - (side || tb).getBoundingClientRect().right), left: Math.round(b.left - pg.left), docked: !!side, sheet: !!document.querySelector('.rk-layer [data-tb-details]'), wide: pg.width >= 1240,
+          box: cs.boxShadow !== 'none' || parseFloat(cs.borderTopWidth) > 1, clip: [...tb.querySelectorAll('.tb-c b')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').length };
+      }, w));
+      if (await p.locator('.rk-layer').count()) await shut(p);
+    }
+    await shot(p, 'board-narrow');
+    await d.close();
+    out.forEach(o => check(o.over <= 0 && o.gap <= 40 && o.left <= 40 && !o.box && !o.clip && o.docked === o.wide && o.sheet === !o.wide, 'at ' + o.w + ': ' + JSON.stringify(o)));
+    check(out[0].docked && !out[4].docked, 'details never changed place: ' + JSON.stringify(out));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // Needs attention lists what is broken, late or due, worst first, and each line opens that truck's details.
+  async attention(browser, base) {
+    const d = await open(browser, base + '?demo'), p = d.page;
+    const rows = await p.evaluate(() => [...document.querySelectorAll('[data-tb-go]')].map(e => ({ t: e.getAttribute('data-tb-for'), go: e.getAttribute('data-tb-go'), tag: e.querySelector('em').innerText.trim(), bad: e.querySelector('em').className === 'is-bad' })));
+    const firstWarn = rows.findIndex(r => !r.bad), lastBad = rows.map(r => r.bad).lastIndexOf(true);
+    await p.locator('[data-tb-go]').first().click(); await p.waitForTimeout(700);
+    const got = await p.locator('[data-tb-details]').getAttribute('data-tb-details');
+    await d.close();
+    check(rows.length > 0 && (firstWarn < 0 || lastBad < firstWarn), 'order: ' + JSON.stringify(rows));
+    check(got === rows[0].t, 'opened ' + got + ', wanted ' + rows[0].t);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // A fleet with nothing on file: no made-up figures. Add fills one blank in its row, a bad entry is refused, Undo
+  // takes it out again. "Set up all" turns the board into fields; Copy to all fills a date down; a lower mileage asks.
+  async fill_in(browser, base) {
+    const d = await open(browser, base + '?demo'), p = d.page;
+    await blankOut(p);
+    const b = await p.evaluate(() => ({ need: document.querySelector('[data-tb-need]').innerText, adds: document.querySelectorAll('[data-tb-add]').length, trucks: document.querySelectorAll('[data-rk-truck]').length, figs: [...document.querySelectorAll('[data-tb] .tb-c b')].map(e => e.innerText).filter(x => /\d/.test(x)) }));
+    const row = p.locator('[data-rk-truck="Truck 1"]'), cell = k => row.locator('[data-tb-cell="' + k + '"]');
+    await cell('mi').locator('[data-tb-add]').click();
+    await p.locator('[data-tb-inline]').fill('abc'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+    const refused = await p.locator('.tb-err').innerText().catch(() => '');
+    await p.locator('[data-tb-inline]').fill('61,240'); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
+    const saved = await cell('mi').innerText();
+    await p.getByRole('button', { name: 'Undo' }).click(); await p.waitForTimeout(1500);
+    const undone = await cell('mi').locator('[data-tb-add]').count();
+    await p.locator('[data-tb-setup]').click(); await p.waitForTimeout(300);
+    const f = (t, k) => p.locator('[data-tb-f="' + t + '|' + k + '"]');
+    await f('Truck 1', 'mi').fill('61240'); await f('Truck 1', 'oil').fill('58600'); await f('Truck 1', 'ins').fill('2027-03-14');
+    await p.locator('[data-tb-copy="ins"]').click();
+    const copied = await f('Truck 2', 'ins').inputValue();
+    await shot(p, 'board-edit');
+    await p.locator('[data-tb-save]').click(); await p.waitForTimeout(2000);
+    const after = await p.evaluate(() => ({ ed: !!document.querySelector('[data-tb-f]'), oil: document.querySelector('[data-rk-truck="Truck 1"] [data-tb-cell="oil"]').innerText, ins: [...document.querySelectorAll('[data-tb-cell="ins"]')].map(e => e.innerText).filter(t => /Mar 14/.test(t)).length }));
+    await p.locator('[data-rk-edit-fleet]').click(); await p.waitForTimeout(300);
+    await f('Truck 1', 'mi').fill('60000'); await p.locator('[data-tb-save]').click(); await p.waitForTimeout(600);
+    const ask = await p.locator('.hqc').innerText().catch(() => '');
+    await p.locator('.hqc').getByRole('button', { name: 'Cancel' }).click(); await p.waitForTimeout(400);
+    const still = await f('Truck 1', 'mi').inputValue();
+    await d.close();
+    check(/Set up all/.test(b.need) && b.adds === b.trucks * 6 && !b.figs.length, 'blank board: ' + JSON.stringify(b));
+    check(refused, 'letters were taken as a mileage');
+    check(/61,240/.test(saved) && undone === 1, 'add then undo: ' + saved + ' / ' + undone);
+    check(copied === '2027-03-14', 'Copy to all: ' + copied);
+    check(!after.ed && /2,360 mi/.test(after.oil) && after.ins === b.trucks, 'saved all: ' + JSON.stringify(after));
+    check(/60000|60,000/.test(ask) && still === '60000', 'lower mileage: ' + ask + ' / ' + still);
     check(!d.errors.length, d.errors.join(' | '));
   },
   // ?trucks=old brings back the previous page on this device; ?trucks=new turns React back on.
