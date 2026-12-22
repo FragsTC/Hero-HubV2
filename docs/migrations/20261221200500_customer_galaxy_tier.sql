@@ -1,6 +1,5 @@
 -- Hero Club plan colours in the customer galaxy.
--- NOT APPLIED. Run this only after hub_customer_galaxy() itself is live (docs/migrations/20261221160000_customer_galaxy.sql).
--- It replaces that function so tier = the plan of the customer's ACTIVE, linked Hero Club membership.
+-- APPLIED 2026-12-21 (Tim's OK), as migration customer_galaxy. It was run on its own, in place of 20261221160000_customer_galaxy.sql, so tier = the plan of the customer's ACTIVE, linked Hero Club membership.
 
 -- ---------------------------------------------------------------------------------------------------------
 -- Customer galaxy: fill the tier slot. This is the galaxy function from 20261221160000_customer_galaxy.sql
