@@ -35,12 +35,13 @@ async function open(browser, url, opts = {}) {
 const shot = (p, name) => (process.env.SHOTS ? p.screenshot({ path: path.join(__dirname, 'shots', name + '.png') }) : null);
 const G = '#galaxy-root ';
 const keys = p => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#galaxy-root .cgx-key')].map(b => [b.dataset.cgxGroup, +b.querySelector('span').textContent.replace(/,/g, '')])));
-// How many canvas pixels are painted in a colour close to this one: proves the dots are really drawn.
-const painted = (p, rgb) => p.evaluate(want => {
+// How many canvas pixels lean this way. Dots are see-through and add up as light, so the test looks at hue, not at an
+// exact colour. 'warm' = lapsed (red over blue and green), 'gold' = red and green well over blue.
+const painted = (p, kind) => p.evaluate(want => {
   const c = document.querySelector('#galaxy-root .cgx-canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
-  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 150 && Math.abs(d[i] - want[0]) < 26 && Math.abs(d[i + 1] - want[1]) < 26 && Math.abs(d[i + 2] - want[2]) < 26) n++;
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2]; if (d[i + 3] > 120 && (want === 'gold' ? r > 150 && g > 120 && b < g - 40 : r > 150 && g < r - 60 && b > g - 30)) n++; }
   return n;
-}, rgb);
+}, kind);
 
 const CASES = {
   // A manager on a computer: the page opens from goTo, every customer is counted, and all six colours are painted.
@@ -58,17 +59,30 @@ const CASES = {
     check(r.menu, 'no menu row for the page'); check(!r.overflow, 'page is wider than the window');
     const k = await keys(d.page);
     check(Object.values(k).reduce((a, b) => a + b, 0) === 1400 && k.gold > 0 && k.due > 0 && k.lapsed > 0, 'group counts wrong: ' + JSON.stringify(k));
-    const red = await painted(d.page, [240, 103, 107]), gold = await painted(d.page, [245, 197, 66]);
+    const red = await painted(d.page, 'warm'), gold = await painted(d.page, 'gold');
     check(red > 400 && gold > 40, 'dots not painted: red ' + red + ', gold ' + gold);
     await shot(d.page, 'page-light'); await d.done();
+  },
+  // The galaxy takes the full width, with search and the two call lists side by side under it. A customer picked down there
+  // shows on the galaxy, back in view.
+  async width(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const r = await d.page.evaluate(() => { const b = s => document.querySelector('#galaxy-root ' + s).getBoundingClientRect(), g = b('.cgx-stage'), all = b('.cgx'), f = b('.cgx-search'), u = b('[data-cgx-list="due"]'), l = b('[data-cgx-list="lapsed"]');
+      return { full: all.width - g.width < 2, under: f.top > g.bottom, row: Math.abs(f.top - u.top) < 2 && Math.abs(u.top - l.top) < 2 && f.right <= u.left && u.right <= l.left }; });
+    check(r.full && r.under && r.row, 'layout wrong: ' + JSON.stringify(r));
+    await d.page.click(G + '[data-cgx-list="lapsed"] .cgx-row >> nth=4'); await d.page.waitForTimeout(700);
+    const c = await d.page.evaluate(() => { const q = document.querySelector('#galaxy-root .cgx-cust').getBoundingClientRect(), g = document.querySelector('#galaxy-root .cgx-stage').getBoundingClientRect(); return { seen: document.elementFromPoint(q.left + 40, q.top + 12).closest('.cgx-cust') !== null && q.bottom <= innerHeight, on: q.top >= g.top && q.bottom <= g.bottom && q.right <= g.right }; });
+    check(c.seen && c.on, 'the card should be on the galaxy and in view: ' + JSON.stringify(c));
+    await shot(d.page, 'picked-from-list'); await d.done();
   },
   // Hiding a group empties its colour; a town narrows the counts; Homes only drops commercial customers.
   async filters(browser, base) {
     const d = await open(browser, base + '?demo');
     const before = await keys(d.page);
+    const lit = await painted(d.page, 'warm');
     await d.page.click(G + '[data-cgx-group="lapsed"]'); await d.page.waitForTimeout(300);
     check(await d.page.getAttribute(G + '[data-cgx-group="lapsed"]', 'aria-pressed') === 'false', 'legend button did not toggle');
-    check(await painted(d.page, [240, 103, 107]) < 40, 'lapsed dots still painted after hiding the group');
+    const left = await painted(d.page, 'warm'); check(left < lit * 0.1, 'lapsed dots still painted after hiding the group: ' + left + ' of ' + lit);
     await d.page.click(G + '[data-cgx-group="lapsed"]');
     await d.page.click(G + '[data-cgx-town="Cary"]'); await d.page.waitForTimeout(300);
     const cary = await keys(d.page), sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -104,16 +118,48 @@ const CASES = {
   },
   // It turns slowly, stops under the pointer, and holds still for reduced motion.
   async motion(browser, base) {
-    const moved = async (page, ms) => { const el = page.locator(G + '.cgx-canvas'), a = await el.screenshot(); await page.waitForTimeout(ms); return !a.equals(await el.screenshot()); };
-    const d = await open(browser, base + '?demo', { motion: 'no-preference' });
-    check(await moved(d.page, 2500), 'the galaxy should turn');
+    const turn = page => page.getAttribute(G + '.cgx-canvas', 'data-cgx-turn').then(Number);
+    const moved = async (page, ms) => { const a = await turn(page); await page.waitForTimeout(ms); return Math.abs(await turn(page) - a) > 0.001; };
+    const d = await open(browser, base + '?demo', { motion: 'no-preference', wait: 3000 });
+    check(await moved(d.page, 1500), 'the galaxy should turn');
     const box = await d.page.locator(G + '.cgx-canvas').boundingBox();
-    await d.page.mouse.move(box.x + 12, box.y + 12); await d.page.waitForTimeout(300);
+    await d.page.mouse.move(box.x + 12, box.y + 12); await d.page.waitForTimeout(1500);
     check(!(await moved(d.page, 1500)), 'the galaxy should stop under the pointer');
     await d.done();
-    const s = await open(browser, base + '?demo');
-    check(!(await moved(s.page, 1500)), 'the galaxy moved under reduced motion');
+    // The canvas's own pixels, not a screenshot: a screenshot also catches the rounded edge of the page around it.
+    const s = await open(browser, base + '?demo'), pixels = () => s.page.evaluate(() => document.querySelector('#galaxy-root .cgx-canvas').toDataURL()), a = await pixels();
+    await s.page.waitForTimeout(1500);
+    check(a.length > 50000 && a === await pixels(), 'the galaxy moved under reduced motion');
     await s.done();
+  },
+  // Dots keep apart, and stay at the distance their last job says (the nudge in or out is small).
+  async layout() {
+    const M = await import('../../HeroHub_v104/src/galaxy/model.js'), now = new Date(2026, 11, 22, 12), rows = [];
+    let s = 5; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
+    const towns = [['Durham', .33], ['Cary', .65], ['Chapel Hill', .85], ['Raleigh', .995], ['Sanford', 1]];
+    for (let i = 0; i < 4400; i++) { const q = R(), day = new Date(+now - R() * 36 * 30.4375 * 864e5); rows.push(['d', i + 1, 'Sample ' + i, towns.find(t => q <= t[1])[0], day.toISOString().slice(0, 10), 1, Math.round(150 * Math.exp(R() * R() * 4.4)), null, false, null]); }
+    const t0 = Date.now(), g = M.build(rows, now), took = Date.now() - t0, L = g.list.map(d => ({ x: Math.cos(d.ang) * d.r, y: Math.sin(d.ang) * d.r, d }));
+    let touching = 0;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j]; if (Math.hypot(a.x - b.x, a.y - b.y) < a.d.size + b.d.size) touching++; }
+    check(touching < 45, touching + ' pairs of dots overlap');
+    check(g.list.every(d => Math.abs(d.r - M.radiusFor(d.months)) <= 7.01), 'a dot left its month');
+    check(took < 1500, 'placing 4,400 dots took ' + took + ' ms');
+    console.log('     4,400 dots placed in ' + took + ' ms, ' + touching + ' overlapping pairs');
+  },
+  // Zoom: the buttons, a pinch, drag to move without picking anybody, and Show all. A plain wheel is left to the page.
+  async zoom(browser, base) {
+    const d = await open(browser, base + '?demo'), z = () => d.page.getAttribute(G + '.cgx-canvas', 'data-cgx-zoom').then(Number), b = await d.page.locator(G + '.cgx-canvas').boundingBox();
+    const x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await d.page.mouse.move(x, y); await d.page.mouse.wheel(0, -200); await d.page.waitForTimeout(200);
+    check(await z() === 1, 'a plain wheel should not zoom');
+    await d.page.click(G + '[data-cgx-zoom-in]'); check(await z() === 1.6, 'zoom in button');
+    await d.page.mouse.move(x, y); await d.page.keyboard.down('Control'); await d.page.mouse.wheel(0, -60); await d.page.keyboard.up('Control'); await d.page.waitForTimeout(200);
+    check(await z() > 2.5, 'pinch should zoom: ' + await z());
+    await d.page.mouse.down(); await d.page.mouse.move(x + 120, y + 40, { steps: 6 }); await d.page.mouse.up(); await d.page.waitForTimeout(300);
+    check(!(await d.page.$(G + '.cgx-cust')), 'a drag should not open a customer');
+    await shot(d.page, 'zoomed');
+    await d.page.click(G + '[data-cgx-zoom-reset]'); check(await z() === 1 && !(await d.page.$(G + '[data-cgx-zoom-reset]')), 'Show all should go back');
+    await d.done();
   },
   // Dark theme, and the states with no data: the function missing, a failed load with Try again, a phone.
   async states(browser, base) {

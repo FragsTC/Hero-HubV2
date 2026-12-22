@@ -1,6 +1,6 @@
-// The Customer galaxy page: toolbar, the galaxy (Stage.jsx) and the side column (search, the picked customer, and
-// who is worth a call). Managers and admins, on a computer: under 1024px the page says so and loads nothing.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+// The Customer galaxy page: toolbar, the galaxy across the full width (Stage.jsx) with the picked customer's card
+// on top of it, and under it the search and who is worth a call. Managers and admins, on a computer: under 1024px the page says so and loads nothing.
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { loadGalaxy } from './data.js';
@@ -30,7 +30,7 @@ function Note({ title, children, action }) {
 function Row({ d, on, onPick }) {
   return (
     <button type="button" className={'cgx-row' + (on ? ' is-on' : '')} data-cgx-row={d.i} aria-pressed={on} onClick={() => onPick(d.i)}>
-      <i aria-hidden="true" style={{ background: GROUP[d.group].color }} />
+      <i aria-hidden="true" style={{ background: d.color }} />
       <span className="cgx-row-main"><b>{d.name}</b><small>{(d.city || 'No town') + ' · ' + ago(d.months)}</small></span>
       <span className="cgx-row-amt">{money(d.spend)}</span>
     </button>
@@ -44,7 +44,7 @@ function Customer({ d, onClear }) {
       <div className="cgx-cust-head">
         <div>
           <h2>{d.name}</h2>
-          <p className="cgx-group"><i aria-hidden="true" style={{ background: g.color }} />{(g.club ? 'Hero Club ' : '') + g.label}{d.city ? ' · ' + d.city : ''}{d.commercial ? ' · Commercial' : ''}</p>
+          <p className="cgx-group"><i aria-hidden="true" style={{ background: d.color }} />{(g.club ? 'Hero Club ' : '') + g.label}{d.city ? ' · ' + d.city : ''}{d.commercial ? ' · Commercial' : ''}</p>
         </div>
         <button type="button" className="cgx-x" aria-label="Close customer" onClick={onClear}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
       </div>
@@ -66,6 +66,12 @@ export function GalaxyPage({ open }) {
   const [off, setOff] = useState({});
   const [pick, setPick] = useState(null);
   const [q, setQ] = useState('');
+  const sky = useRef(null);
+  // Picked from a list under the galaxy: bring the galaxy, and the card on it, back into view.
+  const pickRow = useCallback(i => {
+    setPick(i);
+    if (sky.current) sky.current.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, []);
 
   const load = useCallback(force => {
     setState(s => ({ data: s.data, err: null, busy: true }));
@@ -99,7 +105,7 @@ export function GalaxyPage({ open }) {
       <div className="cgx-bar">
         <div className="cgx-lede">
           <h1>{num(total)} customers</h1>
-          <p>One dot each. The closer to the middle, the more recently we cleaned for them. Bigger dots have spent more.</p>
+          <p>One dot each. The closer to the middle, the more recently we cleaned for them. Bigger dots have spent more, and deeper shades have waited longer.</p>
         </div>
         <div className="hq-seg" role="group" aria-label="Town" style={{ '--n': towns.length, '--i': Math.max(0, towns.indexOf(town)) }}>
           {towns.map(t => <button key={t} type="button" data-cgx-town={t} aria-pressed={t === town} onClick={() => setTown(t)}>{t}</button>)}
@@ -111,27 +117,29 @@ export function GalaxyPage({ open }) {
       </div>
       <div className="cgx-body">
         <div className="cgx-left">
+          <div className="cgx-sky" ref={sky}>
           <Stage data={data} pass={pass} pick={pick} onPick={setPick} open={open} townOn={townOn} />
+          <AnimatePresence mode="wait" initial={false}>
+            {picked ? <Customer key={picked.i} d={picked} onClear={() => setPick(null)} /> : null}
+          </AnimatePresence>
+          </div>
           <div className="cgx-legend" role="group" aria-label="Show or hide a group">
             {shown.map(g => (
               <button key={g.key} type="button" className="cgx-key" data-cgx-group={g.key} aria-pressed={!off[g.key]} onClick={() => setOff(o => Object.assign({}, o, { [g.key]: !o[g.key] }))}>
-                <i aria-hidden="true" style={{ background: g.color }} />{g.label}<span>{num(cnt[g.key])}</span>
+                <i aria-hidden="true" className={g.shades ? 'is-ramp' : ''} style={{ background: g.shades ? 'linear-gradient(90deg, ' + g.shades.join(', ') + ')' : g.color }} />{g.label}<span>{num(cnt[g.key])}</span>
               </button>
             ))}
-            <p>Due means no visit in 11 months and nothing booked. Lapsed is 14 months or more.</p>
+            <p>Due means no visit in 11 months and nothing booked. Lapsed is 14 months or more. The fine dust is only for looks.</p>
           </div>
         </div>
         <aside className="cgx-side" aria-label="Customers">
           <div className="cgx-search">
             <label htmlFor="cgx-q">Find a customer</label>
             <input id="cgx-q" className="cgx-input" type="search" autoComplete="off" placeholder="Customer's name" value={q} onChange={e => setQ(e.target.value)} />
-            {needle.length >= 2 ? (found.length ? found.map(d => <Row key={d.i} d={d} on={pick === d.i} onPick={setPick} />) : <p className="cgx-none">No customer by that name.</p>) : null}
+            {needle.length >= 2 ? (found.length ? found.map(d => <Row key={d.i} d={d} on={pick === d.i} onPick={pickRow} />) : <p className="cgx-none">No customer by that name.</p>) : null}
           </div>
-          <AnimatePresence mode="wait" initial={false}>
-            {picked ? <Customer key={picked.i} d={picked} onClear={() => setPick(null)} /> : null}
-          </AnimatePresence>
-          {due.length ? <section className="cgx-list" data-cgx-list="due"><h2>Due now and worth a call</h2>{due.map(d => <Row key={d.i} d={d} on={pick === d.i} onPick={setPick} />)}</section> : null}
-          {lapsed.length ? <section className="cgx-list" data-cgx-list="lapsed"><h2>Lapsed and worth a call</h2>{lapsed.map(d => <Row key={d.i} d={d} on={pick === d.i} onPick={setPick} />)}</section> : null}
+          {due.length ? <section className="cgx-list" data-cgx-list="due"><h2>Due now and worth a call</h2>{due.map(d => <Row key={d.i} d={d} on={pick === d.i} onPick={pickRow} />)}</section> : null}
+          {lapsed.length ? <section className="cgx-list" data-cgx-list="lapsed"><h2>Lapsed and worth a call</h2>{lapsed.map(d => <Row key={d.i} d={d} on={pick === d.i} onPick={pickRow} />)}</section> : null}
         </aside>
       </div>
     </div>
