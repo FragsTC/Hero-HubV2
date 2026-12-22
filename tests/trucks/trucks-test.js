@@ -27,8 +27,11 @@ async function open(browser, url, opts = {}) {
   await page.waitForTimeout(1500);
   if (!opts.stay) {
     await page.evaluate(() => window.goTo('truckinspect'));
-    await page.waitForFunction(() => document.querySelector('#hq-trucks-root [data-rk-truck], #hq-trucks-root .rk-empty, #fi-root .fl-row'), null, { timeout: 15000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelector('#hq-trucks-root [data-rk-truck], #hq-trucks-root [data-tg-bay], #hq-trucks-root .rk-empty, #fi-root .fl-row'), null, { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(600);
+    // Computers open on the garage (tests/garage); these cases are about the fleet list.
+    const list = page.locator('#hq-trucks-root [data-rh-toggle="rk-v"] [data-rh-opt="list"]');
+    if (await list.count()) { await list.click(); await page.waitForTimeout(400); }
   }
   return { ctx, page, errors, close: () => ctx.close() };
 }

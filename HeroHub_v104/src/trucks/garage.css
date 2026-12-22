@@ -1,0 +1,145 @@
+/* The garage on the Trucks page (Garage.jsx), computers only. The bay is the same navy in both themes, like the lockers
+   (src/profiles/locker.css), so its colours are its own; the doors above it sit on the page and follow the theme.
+   Its layout follows its own width (container), not the window: the side menu can be open.
+   Every hanging thing has a real joint, drawn in garage-art.js. Sizes of the drawings are fixed so hooks meet what
+   they hold. Nothing moves on its own. Buttons are 10px-radius rectangles (no pills). */
+.tg { container: tgbay / inline-size; display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; }
+.tg p, .tg h2 { margin: 0; }
+.tg-defs { position: absolute; }
+.tg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- the doors ---------- */
+.tg-doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px 12px; }
+.tg-door { min-width: 0; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; text-align: left; font: inherit; color: var(--m-text);
+  transition: transform 150ms cubic-bezier(.22, 1, .36, 1); }
+.tg-door:hover { transform: translateY(-1px); }
+.tg-door:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 3px; }
+.tg-door-art { display: block; width: 100%; height: auto; border-radius: 8px; }
+.tg-door.is-on .tg-door-art { outline: 3px solid #0074BA; outline-offset: 2px; }
+.tg-d-wall { fill: #DCE3EC; stroke: #B7C3D1; stroke-width: 1; }
+.tg-d-plate { fill: #10202E; } .tg-d-no { fill: #fff; font: 800 13px var(--m-font, Inter, sans-serif); }
+.tg-d-bezel { fill: #10202E; } .tg-d-lamp { fill: #8FA1B5; }
+.tg-door.is-ok .tg-d-lamp { fill: #13DEB9; } .tg-door.is-warn .tg-d-lamp { fill: #FFAE1F; } .tg-door.is-bad .tg-d-lamp { fill: #E5484D; }
+.tg-d-in { fill: #12233A; } .tg-d-floor { fill: #1D3553; }
+.tg-d-panel { fill: #F6F8FB; } .tg-d-seam { fill: none; stroke: #9AA9BA; stroke-width: 1.2; }
+.tg-d-inset { fill: #E7ECF2; stroke: #C0CBD8; stroke-width: 1; }
+.tg-d-handle { fill: #5D6B7C; }
+.tg-d-frame { fill: none; stroke: #5D6B7C; stroke-width: 4; stroke-linejoin: miter; }
+.tg-d-slab { fill: #8A96A5; }
+.tg-door-name { display: block; padding: 8px 4px 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tg-door-st { display: block; padding: 2px 4px 0; font-size: 13px; font-weight: 600; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tg-door.is-ok .tg-door-st { color: var(--m-on-tint-success, var(--rh-ok)); } .tg-door.is-warn .tg-door-st { color: var(--m-on-tint-warning, var(--rh-warn)); } .tg-door.is-bad .tg-door-st { color: var(--rh-bad); }
+
+/* ---------- the bay ---------- */
+.tg-bay { --tg-ink: #EAEFF4; --tg-dim: #A9BBD0; --tg-link: #8FD0FA; position: relative; overflow: hidden; border-radius: 24px; border: 1px solid #3B4D6B; background: #12233A; color: var(--tg-ink);
+  font-size: 14px; line-height: 1.4; box-shadow: 0 1px 0 rgba(255, 255, 255, .08) inset, 0 18px 40px rgba(8, 16, 28, .22); }
+.tg-bay button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
+.tg-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 20px 24px 0; }
+.tg-top h2 { font-size: 24px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; color: #fff; }
+.tg-top p { margin-top: 4px; color: var(--tg-dim); }
+.tg-top p b { font-weight: 700; color: var(--tg-dim); }
+.tg-top p b.is-ok { color: #4FE3D0; } .tg-top p b.is-warn { color: #FFC65C; } .tg-top p b.is-bad { color: #FF8FB0; }
+.tg-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.tg-btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .3); background: none; font: 600 14px var(--m-font, inherit); color: #fff; cursor: pointer; }
+.tg-btn:hover { background: rgba(255, 255, 255, .08); }
+.tg-btn.is-main { border-color: #fff; background: #fff; color: #0067A6; padding: 0 18px; } .tg-btn.is-main:hover { background: #E5F1F8; }
+.tg-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--tg-link); cursor: pointer; text-align: left; }
+.tg-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tg-cap { margin: 0 0 8px !important; font-size: 13px; font-weight: 600; color: var(--tg-dim); }
+.tg-none { margin-top: 8px !important; font-size: 13px; color: var(--tg-dim); max-width: 262px; }
+
+/* wall on the left, truck in the middle, keys and clipboard on the right; the floor runs under all three */
+.tg-stage { display: grid; grid-template-columns: 276px minmax(0, 1fr) 262px; grid-template-areas: "wall truck side"; align-items: end; gap: 20px 28px; padding: 20px 24px 0;
+  background: linear-gradient(transparent calc(100% - 58px), #0B1726 calc(100% - 58px)); }
+.tg-wall { grid-area: wall; min-width: 0; margin-bottom: 78px; }
+.tg-truck { grid-area: truck; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 16px; }
+.tg-side { grid-area: side; min-width: 0; display: flex; flex-direction: column; gap: 22px; margin-bottom: 78px; }
+@container tgbay (max-width: 1139px) { .tg-stage { gap: 20px 16px; } }
+@container tgbay (max-width: 999px) {
+  .tg-stage { grid-template-columns: minmax(0, 276px) minmax(0, 1fr); grid-template-areas: "truck truck" "wall side"; background: none; align-items: start; }
+  .tg-truck { margin: 0 -24px; padding: 0 24px; background: linear-gradient(transparent calc(100% - 58px), #0B1726 calc(100% - 58px)); }
+  .tg-truck > svg { max-width: 760px; }
+  .tg-wall, .tg-side { margin-bottom: 24px; }
+  .tg-side { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
+}
+
+/* pegboard */
+.tg-peg { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; padding: 14px 10px 12px; border-radius: 8px; border: 4px solid #6E5A44;
+  background-color: #C9AE8A; background-image: radial-gradient(#7A6248 1.6px, transparent 2px); background-size: 16px 16px; box-shadow: 0 12px 22px rgba(5, 12, 22, .4); }
+.tg-gear { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.tg-gear svg { display: block; width: 112px; height: 172px; overflow: visible; filter: drop-shadow(0 7px 5px rgba(40, 28, 14, .5)); }
+.tg-gear.is-bare svg { height: 58px; overflow: hidden; filter: drop-shadow(0 4px 3px rgba(40, 28, 14, .45)); }
+.tg-label { margin: 6px 0 8px; padding: 4px 8px 5px; max-width: 100%; box-sizing: border-box; border-radius: 3px; background: #fff; color: #0D1B2D; font-size: 13px; line-height: 1.25; text-align: center; box-shadow: 0 2px 3px rgba(40, 28, 14, .4); }
+.tg-label b { display: block; font-weight: 800; }
+.tg-label span { display: block; font-weight: 500; color: #3A4756; overflow-wrap: anywhere; }
+/* a note taped to an empty board: two bits of tape hold its top corners */
+.tg-tape { grid-column: 1 / -1; position: relative; margin: 8px 8px 6px !important; padding: 14px 12px 10px; background: #FFFBEF; color: #2A2418; font-size: 13px; line-height: 1.4; font-weight: 500; transform: rotate(-1.2deg); box-shadow: 0 4px 6px rgba(40, 28, 14, .35); }
+.tg-tape::before, .tg-tape::after { content: ""; position: absolute; top: -7px; width: 34px; height: 14px; background: rgba(245, 235, 200, .82); box-shadow: 0 1px 2px rgba(40, 28, 14, .3); }
+.tg-tape::before { left: -8px; transform: rotate(-32deg); } .tg-tape::after { right: -8px; transform: rotate(30deg); }
+.tg-foot { margin-top: 10px !important; font-size: 13px; color: var(--tg-dim); }
+
+/* the truck under the shop light: two chains from ceiling anchors hold the tube */
+.tg-light { display: flex; flex-direction: column; align-items: center; gap: 22px; width: 100%; }
+.tg-tube { position: relative; width: 56%; height: 10px; margin-top: 16px; border-radius: 5px; background: #F3F8FC; box-shadow: 0 0 0 3px #5D7189, 0 14px 60px 18px rgba(143, 208, 250, .22); }
+.tg-tube i { position: absolute; top: -34px; width: 2px; height: 32px; background: #5D7189; }
+.tg-tube i:first-child { left: 12%; } .tg-tube i:last-child { right: 12%; }
+.tg-tube i::before { content: ""; position: absolute; left: -8px; top: -5px; width: 18px; height: 5px; border-radius: 2px; background: #8FA1B5; }
+/* the bay number: an enamel sign screwed to the back wall, one screw in each corner */
+.tg-sign { position: relative; display: grid; place-items: center; width: 96px; height: 68px; border-radius: 8px; background: #0074BA; box-shadow: 0 0 0 2px #0A4E7E, 0 0 0 3px #fff inset, 0 10px 16px rgba(5, 12, 22, .45); }
+.tg-sign b { font-size: 40px; line-height: 1; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.tg-sign i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #F1F4F7, #7C8792); box-shadow: 0 0 0 1px rgba(5, 12, 22, .35); }
+.tg-sign i:nth-child(1) { left: 8px; top: 8px; } .tg-sign i:nth-child(2) { right: 8px; top: 8px; } .tg-sign i:nth-child(3) { left: 8px; bottom: 8px; } .tg-sign i:nth-child(4) { right: 8px; bottom: 8px; }
+.tg-truck > svg { display: block; width: 100%; height: auto; margin-bottom: 4px; }
+
+/* key rack: a wooden bar on the wall, hooks screwed into its underside */
+.tg-rack { display: flex; gap: 14px; padding: 0 12px; border-top: 8px solid #6E5A44; border-radius: 3px; }
+.tg-key { display: flex; flex-direction: column; align-items: center; }
+.tg-key svg { display: block; width: 110px; height: 120px; overflow: visible; filter: drop-shadow(0 7px 6px rgba(5, 12, 22, .5)); }
+.tg-key.is-bare svg { height: 38px; filter: drop-shadow(0 4px 3px rgba(5, 12, 22, .45)); }
+.tg-key-name { margin-top: 4px; font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; text-align: center; }
+.tg-key-name span { display: block; font-size: 13px; font-weight: 500; color: var(--tg-dim); }
+
+/* clipboard */
+.tg-board { position: relative; display: block; align-self: flex-start; width: 100%; max-width: 260px; box-sizing: border-box; margin-top: 18px; padding: 34px 12px 12px; border: 0; border-radius: 8px; background: #A9794C; font: inherit; text-align: left; box-shadow: 0 14px 22px rgba(5, 12, 22, .45); }
+button.tg-board { cursor: pointer; } button.tg-board:hover .tg-paper { background: #F6FAFD; }
+.tg-clip { position: absolute; left: 50%; top: -18px; width: 120px; height: 46px; margin-left: -60px; filter: drop-shadow(0 3px 3px rgba(5, 12, 22, .45)); }
+.tg-paper { position: relative; display: block; padding: 14px 14px 12px; border-radius: 2px; background: #fff; color: #1D2733; }
+.tg-paper-h { display: block; font-size: 15px; font-weight: 800; }
+.tg-paper-s { display: block; min-height: 36px; padding-right: 100px; margin: 2px 0 8px; font-size: 13px; color: #4A5663; }
+.tg-ck { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; border-top: 1px solid #E3E8EE; }
+.tg-ck svg { flex: none; width: 16px; height: 16px; }
+.tg-ck rect { fill: none; stroke: #5F6B76; stroke-width: 1.5; }
+.tg-tick { fill: none; stroke: #00806F; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.tg-cross { fill: none; stroke: #C8412C; stroke-width: 2.4; stroke-linecap: round; }
+.tg-ck.is-bad { font-weight: 700; }
+.tg-stamp { position: absolute; right: 8px; top: 12px; padding: 3px 10px; border: 3px solid currentColor; border-radius: 6px; font-style: normal; font-size: 17px; font-weight: 800; transform: rotate(-9deg); background: rgba(255, 255, 255, .8); }
+.tg-stamp.is-ok { color: #00806F; } .tg-stamp.is-warn { color: #9A5B00; } .tg-stamp.is-bad { color: #C8412C; }
+.tg-paper-f { display: block; margin-top: 8px; padding-top: 6px; border-top: 1px solid #E3E8EE; font-size: 13px; color: #4A5663; }
+
+/* the shelf */
+.tg-shelf { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 36px; padding: 18px 24px 22px; border-top: 6px solid #27405E; background: #0D1B2D; }
+.tg-shelf .tg-cap { margin-bottom: 6px !important; font-weight: 400; }
+.tg-sub { margin-top: 4px !important; font-size: 13px; color: var(--tg-dim); }
+.tg-digits { display: inline-flex; gap: 2px; padding: 4px; border-radius: 6px; background: #05090F; border: 1px solid #3B4D6B; }
+.tg-digits span { width: 22px; height: 30px; border-radius: 3px; background: #1B2430; color: #fff; font-size: 20px; line-height: 30px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.tg-big { font-size: 22px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.tg-big span { font-size: 14px; font-weight: 500; color: var(--tg-dim); }
+.tg-oil { display: block; padding: 8px 12px; border: 0; border-radius: 6px; background: #F3F8FC; color: #1D2733; font: inherit; text-align: left; cursor: pointer; transform: rotate(-1.5deg); box-shadow: 0 8px 14px rgba(5, 12, 22, .4); }
+.tg-oil b { display: block; font-size: 13px; font-weight: 800; color: #0067A6; }
+.tg-oil-at { display: block; margin-top: 2px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tg-oil em { display: block; font-style: normal; font-size: 13px; font-weight: 600; color: #4A5663; }
+.tg-oil.is-ok em { color: #00806F; } .tg-oil.is-warn em { color: #9A5B00; } .tg-oil.is-bad em { color: #C8412C; }
+.tg-plate { flex: none; width: 216px; box-sizing: border-box; padding: 5px 8px 6px; border-radius: 9px; background: #fff; border: 2px solid #C3CCD6; outline: 1px solid #5F6B77; color: #12305A; text-align: center; box-shadow: 0 8px 14px rgba(5, 12, 22, .4); }
+.tg-plate-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 22px; font-size: 13px; font-style: italic; font-weight: 700; color: #C8202F; }
+.tg-mon, .tg-yr { min-width: 30px; box-sizing: border-box; padding: 1px 5px; border-radius: 2px; font-style: normal; font-weight: 800; }
+.tg-mon { background: #fff; border: 1px solid #12305A; color: #12305A; } .tg-yr { background: #0B7A65; color: #fff; }
+.tg-yr.is-warn { background: #9A5B00; } .tg-yr.is-bad { background: #C8412C; }
+.tg-mon:empty, .tg-yr:empty { visibility: hidden; }
+.tg-plate-no { font-size: 32px; line-height: 1.1; font-weight: 800; letter-spacing: .07em; white-space: nowrap; overflow: hidden; }
+.tg-plate.is-blank .tg-plate-no { color: #B7C3D1; }
+.tg-plate-st { font-size: 13px; font-weight: 700; }
+.tg-facts { flex: 1 1 200px; min-width: 0; color: var(--tg-dim); }
+.tg-facts p + p { margin-top: 4px; }
+.tg-facts b { color: #fff; }
+
+@media (prefers-reduced-motion: reduce) { .tg-door, .tg-door:hover { transition: none; transform: none; } }
