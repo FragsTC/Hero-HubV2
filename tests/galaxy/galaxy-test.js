@@ -126,9 +126,10 @@ const CASES = {
     await d.page.mouse.move(box.x + 12, box.y + 12); await d.page.waitForTimeout(1500);
     check(!(await moved(d.page, 1500)), 'the galaxy should stop under the pointer');
     await d.done();
-    const s = await open(browser, base + '?demo'), el = s.page.locator(G + '.cgx-canvas'), a = await el.screenshot();
+    // The canvas's own pixels, not a screenshot: a screenshot also catches the rounded edge of the page around it.
+    const s = await open(browser, base + '?demo'), pixels = () => s.page.evaluate(() => document.querySelector('#galaxy-root .cgx-canvas').toDataURL()), a = await pixels();
     await s.page.waitForTimeout(1500);
-    check(a.equals(await el.screenshot()), 'the galaxy moved under reduced motion');
+    check(a.length > 50000 && a === await pixels(), 'the galaxy moved under reduced motion');
     await s.done();
   },
   // Dots keep apart, and stay at the distance their last job says (the nudge in or out is small).
