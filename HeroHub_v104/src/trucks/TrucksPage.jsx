@@ -13,16 +13,22 @@ import { useAuth } from '../shell/AuthContext.jsx';
 import { mutate, reload, useResource } from '../home/data/resource.js';
 import { Dialogs, openDialog } from './Dialogs.jsx';
 import { snack } from '../home/data/legacy.js';
-import { Icon } from '../home/ui/index.jsx';
+import { HaloToggleGroup, Icon } from '../home/ui/index.jsx';
 import { useMedia } from '../checks/useMedia.js';
 import { bridge } from './bridge.js';
 import { Fleet, maintBadges } from './Fleet.jsx';
+import { Garage } from './Garage.jsx';
 import { Repairs } from './Repairs.jsx';
 import { Maint } from './Maint.jsx';
 import { History } from './History.jsx';
 import { View } from './View.jsx';
 import { InspectForm, pickTruck } from './InspectForm.jsx';
 import { F, R, MT, trucksRes, useLegacyVersion, norm, tag, weekRows, weekSummary, plural, say, maintTrucks } from './data.js';
+
+// Computers show the fleet as the garage or as the list, kept on this device. Phones always get the list.
+const VIEW = 'hq-trucks-view';
+const VIEWS = [{ id: 'garage', label: 'Garage' }, { id: 'list', label: 'List' }];
+function readView() { try { return localStorage.getItem(VIEW) === 'list' ? 'list' : 'garage'; } catch (e) { return 'garage'; } }
 
 function useStaff(on) {
   const [rows, setRows] = useState(() => window.fieldStaffCache || null);
@@ -86,6 +92,9 @@ export function TrucksPage() {
   const [repTruck, setRepTruck] = useState('');     // repairs narrowed to one truck
   const [mtTruck, setMtTruck] = useState('');       // maintenance: the truck shown in detail
   const [folded, setFolded] = useState(() => ({ rep: false, mt: phone, hist: phone }));
+  const [gview, setGview] = useState(readView);
+  const pickView = v => { setGview(v); try { localStorage.setItem(VIEW, v); } catch (e) { /* this visit only */ } };
+  const garage = !phone && gview === 'garage';
   const me = useMemo(() => ({ uid, username: (user && user.username) || '' }), [uid, user]);
 
   const who = useRef(uid);
@@ -155,6 +164,9 @@ export function TrucksPage() {
   useEffect(() => { if (ready) bridge.ready(); }, [ready]);
   useEffect(() => () => bridge.detach(), []);
 
+  const isMe = r => (r.staff_id && r.staff_id === uid) || (!!r.employee && norm(r.employee) === norm(me.username));
+  // The garage opens on the signed-in person's assigned truck (Team Directory), when they have one.
+  let myTruck = ''; try { const t = typeof window.hhMyTruck === 'function' ? window.hhMyTruck() : null; myTruck = t && t.assigned ? t.truck : ''; } catch (e) { myTruck = ''; }
   const x = view ? insp.find(r => String(r.id) === String(view)) || null : null;
   const failed = !ready && state.error;
   const d = derived;
@@ -172,6 +184,7 @@ export function TrucksPage() {
             </p>
           ) : <p className="rk-sum">{failed ? 'Couldn’t load the fleet. Check your signal.' : 'Loading the fleet…'}</p>}
           <span className="rk-gap" />
+          {!phone && d && d.list.length > 0 && <HaloToggleGroup id="rk-v" label="Show the fleet as" value={gview} onChange={pickView} options={VIEWS} />}
           {admin && F() && <button type="button" className="rh-btn rk-btn is-ghost" onClick={() => openDialog('fleet')} data-rk-edit-fleet><Icon name="edit" size={15} /><span>Edit trucks</span></button>}
           <button type="button" className="rh-btn is-primary" onClick={() => inspect('')} disabled={!d}><Icon name="plus" size={15} /><span>New inspection</span></button>
         </div>
@@ -197,9 +210,13 @@ export function TrucksPage() {
           </div>
         )}
 
-        <Fleet list={d.list} states={d.states} wks={d.wks} repairsBy={d.repairsBy} maintBy={d.maintBy} mgr={mgr}
-          me={r => (r.staff_id && r.staff_id === uid) || (!!r.employee && norm(r.employee) === norm(me.username))}
-          onInspect={inspect} onView={id => setView(id)} onReview={resolve} onRepairs={openRepairs} onMaint={openMaint} />
+        {garage ? (
+          <Garage list={d.list} states={d.states} wks={d.wks} repairsBy={d.repairsBy} insp={insp} mgr={mgr} admin={admin} me={isMe} mine={myTruck}
+            onInspect={inspect} onView={id => setView(id)} onReview={resolve} onRepairs={openRepairs} onMaint={openMaint} onEdit={() => openDialog('fleet')} />
+        ) : (
+          <Fleet list={d.list} states={d.states} wks={d.wks} repairsBy={d.repairsBy} maintBy={d.maintBy} mgr={mgr} me={isMe}
+            onInspect={inspect} onView={id => setView(id)} onReview={resolve} onRepairs={openRepairs} onMaint={openMaint} />
+        )}
 
         <Section id="rep" title={repTruck ? 'Repairs on ' + repTruck : mgr ? 'Open repairs' : 'Repairs on your truck'} tone="bad"
           count={(repTruck ? d.repairs.filter(r => tag(r.truck) === tag(repTruck)) : d.repairs).length} folded={folded.rep} onFold={() => setFolded(f => Object.assign({}, f, { rep: !f.rep }))}>
