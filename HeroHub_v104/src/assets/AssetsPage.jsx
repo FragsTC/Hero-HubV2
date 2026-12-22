@@ -1,5 +1,5 @@
 // The Equipment page (Operations > Equipment, screen id `assets`) in React. Every tool with where it is and who has
-// it; check a tool out or back in from its row; your tools; equipment requests; supplies, maintenance and the
+// it; check a tool out or back in from its row; your tools; equipment requests; the supply room; maintenance and the
 // activity log for managers; the tool rules. Each tool, form, label, the camera and every request opens in a sheet.
 //
 // Laid out like Trucks and Checks: straight on the page, hairline rows, no cards inside cards. A toolbar with the
@@ -20,8 +20,9 @@ import { AddSheet, EditSheet, AssignSheet, TruckSheet, LocationSheet, MaintSheet
 import { LabelsSheet, BatchSheet, ScanSheet } from './Labels.jsx';
 import { RequestsPanel, RequestSheet, RequestForm } from './Requests.jsx';
 import { SuppliesPanel, SupplySheet, RestockSheet, ReorderSheet } from './Supplies.jsx';
+import { TakeSheet } from './SupplyRoom.jsx';
 
-const TABS = [['all', 'All equipment'], ['mine', 'My tools'], ['requests', 'Requests'], ['supplies', 'Supplies', 1], ['maintenance', 'Maintenance', 1], ['log', 'Activity log', 1], ['rules', 'Tool rules']];
+const TABS = [['all', 'All equipment'], ['mine', 'My tools'], ['requests', 'Requests'], ['supplies', 'Supply room'], ['maintenance', 'Maintenance', 1], ['log', 'Activity log', 1], ['rules', 'Tool rules']];
 const STATUS_CHIPS = [['', 'All'], ['Available', 'Available'], ['Checked Out', 'Checked out'], ['On Truck', 'On a truck'], ['Needs Repair', 'Needs repair']];
 
 // What the old tab names mean here (assetTab('check-out'), 'consumables', 'inventory' and the rest still work).
@@ -253,7 +254,7 @@ export function AssetsPage() {
           {tab === 'all' && <AllPanel list={list} mgr={mgr} q={q} setQ={setQ} status={status} setStatus={setStatus} cat={cat} setCat={setCat} onOpen={openTool} />}
           {tab === 'mine' && <MinePanel list={list} onOpen={openTool} />}
           {tab === 'requests' && <RequestsPanel rows={reqRows} mgr={mgr} uid={uid} />}
-          {tab === 'supplies' && mgr && <SuppliesPanel ver={ver} />}
+          {tab === 'supplies' && <SuppliesPanel ver={ver} mgr={mgr} phone={phone} />}
           {tab === 'maintenance' && mgr && <MaintPanel list={list} onOpen={openTool} />}
           {tab === 'log' && mgr && <LogPanel ver={ver} />}
           {tab === 'rules' && <RulesPanel />}
@@ -263,7 +264,7 @@ export function AssetsPage() {
       <AddSheet d={d} /><EditSheet d={d} /><AssignSheet d={d} /><TruckSheet d={d} /><LocationSheet d={d} /><MaintSheet d={d} /><FindSheet d={d} />
       <LabelsSheet d={d} /><BatchSheet d={d} /><ScanSheet d={d} onTag={scanned} />
       <RequestSheet d={d} mgr={mgr} uid={uid} /><RequestForm d={d} />
-      <SupplySheet d={d} /><RestockSheet d={d} /><ReorderSheet d={d} ver={ver} />
+      <SupplySheet d={d} /><RestockSheet d={d} /><ReorderSheet d={d} ver={ver} /><TakeSheet d={d} />
     </div>
   );
 }
