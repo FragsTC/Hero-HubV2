@@ -22,6 +22,8 @@ html[data-theme="dark"] .rh { --rh-gold: #E7B844; --rh-gold-soft: #3F3520; --rh-
 .rh-top small { display: block; font-size: 13px; font-weight: 600; color: var(--m-text-3); letter-spacing: .01em; }
 .rh .rh-top h1 { color: var(--m-text); margin: 2px 0 0; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
 .rh-top-acts { display: flex; gap: 8px; flex: none; }
+/* The room the shop takes while it loads (src/home/shop), so the cards below do not jump. */
+.rh-shop-wait { box-sizing: border-box; width: 100%; height: calc(min((100vw - 330px) * .57, 100vh - 176px) + 96px); }
 .rh-icon-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--m-text) 14%, transparent);
   background: var(--m-surface); color: var(--m-text); font: 500 13.5px var(--m-font); cursor: pointer; box-shadow: 0 1px 1px rgba(17, 28, 45, .04); }
 .rh-icon-btn.is-round { width: 40px; padding: 0; justify-content: center; }

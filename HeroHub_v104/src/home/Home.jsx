@@ -1,5 +1,5 @@
 // The Home screen. Which cards show, and where, is decided by role here; each card looks after its own data.
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { LayoutGroup, LazyMotion, MotionConfig, domMax } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useAuth } from '../shell/AuthContext.jsx';
@@ -22,6 +22,27 @@ import { HOLIDAY_END, boardPriority, checksOut, weekJobs } from './data/loaders.
 import { firstName, greeting, ymd } from './util.js';
 import { SizeProvider, useSizes } from './sizes.jsx';
 import { useFill } from './fill.js';
+
+// The walk-in shop: computers only, loaded on its own so a phone never downloads it. If it can't load or hits an error,
+// Home is simply its cards.
+const Shop = lazy(() => import('./shop/Shop.jsx'));
+class Quiet extends React.Component {
+  constructor(p) { super(p); this.state = { off: false }; }
+  static getDerivedStateFromError() { return { off: true }; }
+  componentDidCatch(e) { console.error('The shop on Home did not load', e); }
+  render() { return this.state.off ? null : this.props.children; }
+}
+const DESK = '(min-width: 1024px)';
+function useDesk() {
+  const read = () => window.matchMedia(DESK).matches && !document.body.classList.contains('hq-side');
+  const [on, setOn] = useState(read);
+  useEffect(() => {
+    const q = window.matchMedia(DESK), up = () => setOn(read()), mo = new MutationObserver(up);
+    q.addEventListener('change', up); mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    return () => { q.removeEventListener('change', up); mo.disconnect(); };
+  }, []);
+  return on;
+}
 
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.04 } } };
 
@@ -77,6 +98,7 @@ export function Home() {
   const pulse = !!(isManager && jobs.data && jobs.data.can && jobs.data.all);
   const [grid, setGrid] = useState(null);   // a state, not a ref: the grid only exists once someone is signed in
   useFill(grid);
+  const desk = useDesk();
   if (!signedIn) return null;
   return (
     <LazyMotion features={domMax} strict>
@@ -86,6 +108,7 @@ export function Home() {
             <div className={'rh ' + (isManager ? 'rh-mgr' : 'rh-tech')}>
               <Top />
               <Hint />
+              {desk && <Quiet><Suspense fallback={<div className="rh-shop-wait" aria-hidden="true" />}><Shop pulse={pulse} /></Suspense><h2 className="rh-cards-h">Your cards</h2></Quiet>}
               {/* Source order is the reading order on a phone. On wider screens each card takes 4, 8 or 12 of 12 columns; wide monitors fit more per row (home.css, fill.js). */}
               <m.div ref={setGrid} className="rh-grid" variants={stagger} initial="hidden" animate="show">
                 {/* Hero Club Holiday Rush: managers only, gone on its own after Jan 5, 2027. */}
