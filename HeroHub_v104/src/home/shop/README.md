@@ -22,6 +22,6 @@ Home on a computer opens with a walk-in shop: the storefront, the front office a
 
 ## The pictures
 
-2560 by 1460 webp, rendered in Blender. `out` and `off` are the storefront and front office in D (day), E (evening) and R (rain). Files ending in `l` are tiny versions shown while the real one loads. `stock/` holds each kind of supply on every shelf spot, 2 full, 1 half, 0 low; drums come in one level because you can't see into one.
+2560 by 1460 webp, rendered in Blender. `out` and `off` are the storefront and front office in D (day), E (evening) and R (rain). Files ending in `l` are tiny versions shown while the real one loads. `stock/` holds each kind of supply on every shelf spot, 0 full, 1 half, 2 low; drums come in one level because you can't see into one.
 
 The scene files are kept in the project files under `shop-front-home/`, newest version last.
