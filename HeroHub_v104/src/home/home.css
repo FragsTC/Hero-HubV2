@@ -64,6 +64,22 @@ html[data-theme="dark"] .rh { --rh-gold: #E7B844; --rh-gold-soft: #3F3520; --rh-
   @container rhhome (min-width: 2100px) { .rh-grid { --rh-cols: 16; --rh-s: 4; --rh-m: 6; --rh-l: 8; gap: 24px; } }
 }
 .rh-hint { margin: -6px 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--m-primary-light); color: var(--m-text); font-size: 13.5px; }
+.rh-hint p { margin: 0; }
+.rh-only-sm { display: none; }
+.rh-hidden-list { display: contents; }
+.rh-hidden { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.rh-hidden .rh-link { padding-left: 4px; margin-right: 0; }
+.rh-hidden b { margin-right: 4px; font-weight: 600; }
+.rh-put, .rh-hide { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--m-text) 14%, transparent);
+  background: var(--m-surface); color: var(--m-text); font: 500 13.5px var(--m-font); cursor: pointer; }
+.rh-put:hover, .rh-hide:hover { background: var(--m-hover, var(--m-grey100)); }
+.rh-edit { display: flex; align-items: center; gap: 8px; flex: none; }
+/* A narrow card keeps its title: Hide is the icon alone there. */
+@container rhcard (max-width: 400px) { .rh-hide { width: 36px; padding: 0; justify-content: center; } .rh-hide span:not(.rh-ic) { display: none; } }
+.rh-shop-edit { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 10px; color: var(--m-text); font-size: 14px; }
+.rh-none { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 64px 16px; text-align: center; color: var(--m-text-2, var(--m-text-3)); }
+.rh-grid:not(:empty) ~ .rh-none { display: none; }
+.rh-none p { margin: 0; font-size: 15px; }
 .rh-hint ~ .rh-grid .rh-card { outline: 1.5px dashed var(--m-border-strong, var(--rh-line)); outline-offset: 3px; }
 .rh-icon-btn.is-on { background: var(--m-primary); border-color: transparent; color: #fff; }
 
@@ -207,7 +223,12 @@ button.rh-row-top:hover { background: var(--m-hover, var(--m-grey100)); }
   .rh-card { padding: 16px; border-radius: 20px; }
   .rh-reveal-in { padding-left: 4px; }
   .rh-icon-btn .rh-hide-sm { display: none; }
-  .rh-icon-btn[data-rh-sizes] { display: none; }
+  /* One column on a phone, so sizes are left to the wider screens; hiding cards works here too. */
+  .rh-hint .rh-hide-sm, .rh-edit .rh-pills { display: none; }
+  .rh-only-sm { display: inline; }
+  .rh .rh-hide { width: auto; padding: 0 12px; }
+  .rh .rh-hide span:not(.rh-ic) { display: inline; }
+  .rh-none .rh-icon-btn { width: auto; padding: 0 14px; }
   .rh-icon-btn { width: 44px; padding: 0; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -662,7 +683,7 @@ html[data-theme="dark"] .rh-hbtn { background: #E8EEF6; color: #10202E; }
 
 /* Touch screens: every control is at least 44px to tap (DESIGN.md tap-min). Mouse sizes stay as they are. */
 @media (pointer: coarse) {
-  .rh-btn, .rh-icon-btn, .rh-link, .rh-more, .hr-btn, .rqr-more, .hqc-btn, .rpf-skill, .rtu-fold, .rx-check, .ro-switch, .rh-insp-also button { min-height: 44px !important; }
+  .rh-btn, .rh-icon-btn, .rh-link, .rh-put, .rh-hide, .rh-more, .hr-btn, .rqr-more, .hqc-btn, .rpf-skill, .rtu-fold, .rx-check, .ro-switch, .rh-insp-also button { min-height: 44px !important; }
   .rh-icon-btn.is-round, .rh-mini, .rh-scrub-btn { min-width: 44px; min-height: 44px !important; }
   .rh-mini { width: 44px; height: 44px; }
   .rh-pill { min-height: 36px; }
