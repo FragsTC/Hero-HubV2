@@ -28,7 +28,7 @@ export function QuickLaunch({ area }) {
   const ids = (chosen || DEFAULTS[isManager ? 'mgr' : 'tech']).filter(id => byId[id]).slice(0, MAX);
   const put = next => {
     setLocal(next);
-    Promise.resolve(save(Object.assign({}, saved || {}, { launch: next }))).catch(() => snack('Couldn\u2019t save your shortcuts. They\u2019ll stay until you close the app.', { kind: 'error' }));
+    Promise.resolve(save(cur => Object.assign({}, cur, { launch: next }))).catch(() => snack('Couldn\u2019t save your shortcuts. They\u2019ll stay until you close the app.', { kind: 'error' }));
   };
   const toggle = id => {
     if (ids.indexOf(id) >= 0) return put(ids.filter(x => x !== id));

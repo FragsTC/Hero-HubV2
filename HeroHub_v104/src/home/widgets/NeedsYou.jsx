@@ -47,7 +47,7 @@ export function NeedsYou({ area }) {
   // Shown straight away; the save follows. Pins for things that are gone are dropped on the next save.
   const setPinned = next => {
     setLocalPins(next);
-    Promise.resolve(save(Object.assign({}, saved || {}, { pins: next }))).catch(() => snack('Couldn\u2019t save that pin. It\u2019ll stay until you close the app.', { kind: 'error' }));
+    Promise.resolve(save(cur => Object.assign({}, cur, { pins: next }))).catch(() => snack('Couldn\u2019t save that pin. It\u2019ll stay until you close the app.', { kind: 'error' }));
   };
   const [all, setAll] = useState(false);
   const setWho = w => { setWhoState(w); try { localStorage.setItem('hq-prio-who', w); } catch (e) { /* this device only */ } };

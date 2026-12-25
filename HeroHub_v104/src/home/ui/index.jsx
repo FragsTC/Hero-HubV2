@@ -6,7 +6,7 @@
 import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, useReducedMotion, useSpring } from 'motion/react';
 import * as m from 'motion/react-m';
-import { useSizes } from '../sizes.jsx';
+import { KEEP, useSizes } from '../sizes.jsx';
 
 export const SPRING = KIT.move;
 export const SOFT = KIT.settle;
@@ -18,9 +18,9 @@ export function Icon({ name, size = 20, className }) {
 
 const cardIn = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: SOFT } };
 // One bento card. `area` names it: that sets where it sits, and which size (S / M / L) the person chose for it.
-// While sizes are being changed, the header shows the three sizes; the highlight slides between them.
+// While Home is being edited, the header shows the three sizes (the highlight slides between them) and Hide.
 export function Card({ area, title, icon, count, tone, note, action, children, className, label }) {
-  const { size, setSize, edit } = useSizes();
+  const { size, setSize, hide, edit } = useSizes();
   const sz = size(area);
   return (
     <m.section layout="position" className={'rh-card rh-a-' + area + ' rh-s-' + sz + (tone ? ' is-' + tone : '') + (className ? ' ' + className : '')} variants={cardIn}
@@ -36,12 +36,18 @@ export function Card({ area, title, icon, count, tone, note, action, children, c
             {count > 0 && <m.span key="n" className="rh-count" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }} transition={SPRING}>{count}</m.span>}
           </AnimatePresence>
         </div>
-        {edit ? <Pills id={'size-' + area} label={'Size of ' + (label || title)} value={sz} onChange={s => setSize(area, s)} options={[{ id: 's', label: 'S' }, { id: 'm', label: 'M' }, { id: 'l', label: 'L' }]} /> : action}
+        {edit ? <div className="rh-edit"><Pills id={'size-' + area} label={'Size of ' + (label || title)} value={sz} onChange={s => setSize(area, s)} options={[{ id: 's', label: 'S' }, { id: 'm', label: 'M' }, { id: 'l', label: 'L' }]} />
+          {KEEP.indexOf(area) < 0 && <HideButton name={label || title} onClick={() => hide(area)} />}</div> : action}
       </header>
       {note && <p className="rh-card-note">{note}</p>}
       {children}
     </m.section>
   );
+}
+// Takes a card off Home. It goes to the Hidden list at the top, and so does the keyboard's place.
+export function HideButton({ name, onClick }) {
+  const press = () => { onClick(); requestAnimationFrame(() => { const b = document.querySelector('[data-rh-hidden] button:last-child'); if (b) b.focus({ preventScroll: true }); }); };
+  return <button type="button" className="rh-hide" onClick={press} aria-label={'Hide ' + name} data-rh-hide><Icon name="eye-off" size={16} /><span>Hide</span></button>;
 }
 export function LinkButton({ children, onClick, icon }) {
   return <button type="button" className="rh-link" onClick={onClick}>{children}<Icon name={icon || 'chevron-right'} size={16} /></button>;
