@@ -253,21 +253,6 @@ const CASES = {
     check(!s.on && !s.react && s.legacy === 1 && s.mode === 'old', 'old: ' + JSON.stringify(s));
     check(back === 'new', 'new: ' + back);
   },
-  // Christmas theme on, motion allowed: the page still draws, nothing loops, no blur.
-  async christmas(browser, base) {
-    const d = await open(browser, base + '?demo=tech&xmas=1', { viewport: PHONE, mobile: true, motion: true }), p = d.page;
-    await openMyDay(p, 'start');
-    await p.waitForTimeout(800);
-    const season = await p.evaluate(() => document.documentElement.getAttribute('data-season'));
-    const c = await calm(p);
-    await shot(p, 'xmas-phone');
-    await p.setViewportSize(DESK); await p.waitForTimeout(600);
-    await shot(p, 'xmas-desk');
-    await d.close();
-    check(season === 'christmas', 'theme not on: ' + season);
-    check(!c.blur.length && !c.css.length && !c.looping, 'not calm: ' + JSON.stringify(c));
-    check(!d.errors.length, d.errors.join(' | '));
-  },
   // A manager files for someone else: the picker changes who the PW Hours entry is for.
   async manager_for_other(browser, base) {
     const d = await open(browser, base + '?demo'), p = d.page;

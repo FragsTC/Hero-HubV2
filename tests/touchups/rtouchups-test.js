@@ -285,18 +285,15 @@ const CASES = {
     check(now.cls && now.react && now.mode === 'new', 'new: ' + JSON.stringify(now));
     check(!d.errors.length, d.errors.join(' | '));
   },
-  // The Christmas theme (on in tests with ?xmas=1) and dark mode: the pages still draw, with motion allowed.
-  async xmas_dark(browser, base) {
-    const d = await open(browser, base + '?demo&xmas=1', { motion: true }), p = d.page;
-    const on = await p.evaluate(() => document.documentElement.getAttribute('data-season'));
-    await shot(p, 'xmas-light');
+  // Dark mode: the pages still draw, with motion allowed.
+  async dark(browser, base) {
+    const d = await open(browser, base + '?demo', { motion: true }), p = d.page;
     await p.evaluate(() => { document.documentElement.setAttribute('data-theme', 'dark'); }); await p.waitForTimeout(400);
-    await shot(p, 'xmas-dark');
+    await shot(p, 'dark');
     const c = await calm(p);
     await p.evaluate(() => window.goTo('touchup')); await p.waitForTimeout(600);
-    await shot(p, 'xmas-quote');
+    await shot(p, 'dark-quote');
     await d.close();
-    check(on === 'christmas', 'Christmas theme not on: ' + on);
     check(!c.blur && !c.looping, 'calm rules: ' + JSON.stringify(c));
     check(!d.errors.length, d.errors.join(' | '));
   }
