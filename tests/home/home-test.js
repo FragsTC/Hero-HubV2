@@ -202,7 +202,7 @@ const CASES = {
     await d.page.waitForTimeout(1200);
     const after = await info();
     await shot(d.page, 'sizes');
-    await d.page.getByRole('button', { name: 'Reset' }).click();
+    await d.page.getByRole('button', { name: 'Reset Home' }).click();
     await d.page.waitForTimeout(1000);
     const reset = await info();
     await d.close();
@@ -211,6 +211,70 @@ const CASES = {
     check(after.size === 'l' && after.share > 95 && after.rows > before.rows && after.pref && after.pref.needs === 'l', 'after ' + JSON.stringify(after));
     check(reset.size === 'm' && reset.pref && !reset.pref.needs, 'reset ' + JSON.stringify(reset));
     check(!d.errors.length, d.errors.join(' | '));
+  },
+  // Edit Home: hide two cards, they leave the page and are listed; a reload keeps them away; showing one puts it back
+  // where it was, at the size it had. Reset brings the rest back. The other Home choices (pins, shortcuts) survive.
+  async hide_and_show(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const first = await cards(d.page);
+    const pref = () => d.page.evaluate(() => window.hqPrefs.all(true).then(p => p.home || {}));
+    await d.page.evaluate(() => window.hqPrefs.set('home', c => Object.assign({}, c, { launch: ['calendar'] })));
+    await d.page.locator('[data-rh-sizes]').click();
+    await d.page.locator('[data-rh-card="ups"] .rh-pill', { hasText: /^L$/ }).click();
+    await d.page.locator('[data-rh-card="ups"] [data-rh-hide]').click();
+    await d.page.locator('[data-rh-card="checks"] [data-rh-hide]').click();
+    await d.page.waitForTimeout(900);
+    const gone = await cards(d.page), listed = await d.page.locator('[data-rh-hidden] button').allInnerTexts(), p1 = await pref();
+    const focus = await d.page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-rh-show'));
+    await shot(d.page, 'hidden');
+    await d.page.locator('[data-rh-show="ups"]').click();
+    await d.page.waitForTimeout(900);
+    const back = await cards(d.page), size = await d.page.locator('[data-rh-card="ups"]').getAttribute('data-rh-size');
+    await d.page.getByRole('button', { name: 'Reset Home' }).click();
+    await d.page.waitForTimeout(900);
+    const reset = await cards(d.page), p2 = await pref();
+    // Hide every card: Home says so and offers the way back.
+    for (let n = await d.page.locator('.rh-card [data-rh-hide]').count(); n > 0; n--) await d.page.locator('.rh-card [data-rh-hide]').first().click();
+    await d.page.locator('[data-rh-sizes]').click();
+    await d.page.waitForTimeout(500);
+    const none = await d.page.locator('.rh-none').innerText().catch(() => '');
+    const snap = await d.page.evaluate(() => Object.keys(localStorage).filter(k => /^hq-rhome-hidden:/.test(k)).map(k => localStorage.getItem(k)).join());
+    await d.close();
+    check(gone.join() === first.filter(c => c !== 'ups' && c !== 'checks').join(), 'after hiding: ' + gone.join());
+    check(listed.map(t => t.trim()).join() === 'Upsells,Checks', 'hidden list: ' + listed.join());
+    check(p1.hidden.join() === 'ups,checks' && p1.launch.join() === 'calendar' && p1.sizes.ups === 'l', 'saved: ' + JSON.stringify(p1));
+    check(focus === 'checks', 'focus after hiding: ' + focus);
+    check(back.join() === first.filter(c => c !== 'checks').join() && size === 'l', 'after showing: ' + back.join() + ' ' + size);
+    check(reset.join() === first.join() && !p2.hidden.length && p2.launch.join() === 'calendar', 'after reset: ' + reset.join() + ' ' + JSON.stringify(p2));
+    check(/All your cards are hidden/.test(none), 'nothing said when every card is hidden');
+    check(/ups/.test(snap), 'this device does not remember what is hidden');
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // A saved choice is respected from the first paint, the shop included; a tech can hide cards on a phone but never My day.
+  async hidden_on_load(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.locator('[data-rh-sizes]').click();
+    await d.page.getByRole('button', { name: 'Hide the shop' }).click();
+    await d.page.waitForTimeout(700);
+    const shop = await d.page.locator('.sf').count(), offer = await d.page.locator('[data-rh-show="shop"]').count();
+    await d.page.locator('[data-rh-show="shop"]').click();
+    await d.page.waitForTimeout(1200);
+    const again = await d.page.locator('.sf').count();
+    await d.close();
+    const t = await open(browser, base + '?demo=tech', { viewport: { width: 390, height: 844 } });
+    await t.page.locator('[data-rh-sizes]').click();
+    await t.page.waitForTimeout(400);
+    const mine = await t.page.locator('[data-rh-card="myday"] [data-rh-hide]').count(), sizes = await t.page.locator('.rh-edit .rh-pills:visible').count();
+    await shot(t.page, 'phone-edit');
+    await t.page.locator('[data-rh-card="weather"] [data-rh-hide]').click();
+    await t.page.evaluate(() => window.hqPrefs.set('home', c => Object.assign({}, c, { hidden: ['weather', 'myday'] })));
+    await t.page.waitForTimeout(700);
+    const got = await cards(t.page), shopBtn = await t.page.locator('[data-rh-show="shop"]').count(), wide = await t.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    await t.close();
+    check(shop === 0 && offer === 1 && again === 1, 'shop: ' + [shop, offer, again]);
+    check(mine === 0 && got[0] === 'myday' && got.indexOf('weather') < 0, 'tech: ' + mine + ' ' + got.join());
+    check(sizes === 0 && shopBtn === 0 && wide <= 0, 'phone: ' + [sizes, shopBtn, wide]);
+    check(!d.errors.length && !t.errors.length, d.errors.concat(t.errors).join(' | '));
   },
   // Work weather takes its panel from the sky, and Upsells / Checks never show a bare dash or an empty card.
   async weather_and_rings(browser, base) {

@@ -5,6 +5,7 @@ import { ensurePresence, getOnline, subscribe as subscribeOnline } from '../lib/
 import { useAuth } from './AuthContext.jsx';
 
 // One key of the person's saved preferences: const [home, saveHome] = usePref('home');
+// saveHome(cur => next) changes part of it, starting from what the server has now.
 // `value` is undefined until the first read finishes. saveHome(next) returns a promise that rejects if it fails.
 export function usePref(key) {
   const { user } = useAuth();

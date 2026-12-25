@@ -22,15 +22,16 @@ export function spanText(s, e) { return ap(s) === ap(e) ? clock(s) + ' \u2013 ' 
 export function lengthText(mins) { const h = Math.floor(mins / 60), r = mins % 60; return (h ? h + ' h' : '') + (h && r ? ' ' : '') + (r || !h ? r + ' min' : ''); }
 
 // The card's own width, so the caller can pick week or day without guessing from the window.
+// The element is a state, not a ref: a card that draws nothing until its data arrives is still measured when it does.
 export function useWidth() {
-  const ref = useRef(null), [w, setW] = useState(0);
+  const [el, setEl] = useState(null), [w, setW] = useState(0);
   useEffect(() => {
-    if (!ref.current || typeof ResizeObserver !== 'function') return undefined;
+    if (!el || typeof ResizeObserver !== 'function') return undefined;
     const ro = new ResizeObserver(es => setW(Math.round(es[0].contentRect.width)));
-    ro.observe(ref.current);
+    ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-  return [ref, w];
+  }, [el]);
+  return [setEl, w];
 }
 
 // Side-by-side lanes for blocks that overlap: each run of overlapping blocks shares the column's width evenly.

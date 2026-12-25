@@ -40,14 +40,17 @@ export async function get(key, fresh) { return (await all(fresh))[key]; }
 // What is known right now without waiting (undefined until the first read finishes).
 export function peek(key) { return uid === me() && data ? data[key] : undefined; }
 
-// Saves one key (undefined or null removes it). Rejects if the save fails, so the caller can tell the person.
+// Saves one key (undefined or null removes it). Pass a function to change only part of a key: it gets what the
+// server has now and returns what to save, so two features sharing a key never write over each other.
+// Rejects if the save fails, so the caller can tell the person.
 export function set(key, value) {
   const run = async () => {
     if (uid !== me()) forget();
     const id = uid;
     if (!id) throw new Error('Not signed in');
     const cur = Object.assign({}, await fetchRow());
-    if (value === undefined || value === null) delete cur[key]; else cur[key] = value;
+    const next = typeof value === 'function' ? value(cur[key]) : value;
+    if (next === undefined || next === null) delete cur[key]; else cur[key] = next;
     const res = await hubdb().client.from(TABLE).upsert({ user_id: id, data: cur, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
     if (res.error) throw res.error;
     if (id === uid) { data = cur; changed(); }
