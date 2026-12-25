@@ -65,19 +65,12 @@
     if(slide) return section('look', 'sun', 'warning', 'Appearance', '',
       '<div class="fx-seg st-theme st-seg" data-i="' + idx + '" style="--i:' + idx + '" role="radiogroup" aria-label="Theme"><i class="st-thumb" aria-hidden="true"></i>' + opts.map(function(o){
         return '<button type="button" role="radio" aria-checked="' + (m === o[0]) + '" class="' + (m === o[0] ? 'on' : '') + '" data-st-theme="' + o[0] + '"><span>' + o[1] + '</span></button>';
-      }).join('') + '</div><p class="st-applies">' + (m === 'shop' ? 'The shop TV’s look. Stays dark day and night.' : 'Applies on this device only.') + '</p>' + xmasRow());
+      }).join('') + '</div><p class="st-applies">' + (m === 'shop' ? 'The shop TV’s look. Stays dark day and night.' : 'Applies on this device only.') + '</p>');
     return section('look', 'sun', 'warning', 'Appearance', 'How Hero HQ looks on this device.',
       row('Theme', m === 'system' ? 'Follows your phone or computer’s setting.' : m === 'shop' ? 'The shop TV’s look. Stays dark day and night, on this device only.' : 'Applies on this device only.',
         '<div class="fx-seg st-theme' + (slide ? ' st-seg" data-i="' + idx + '" style="--i:' + idx : '') + '" role="radiogroup" aria-label="Theme">' + (slide ? '<i class="st-thumb" aria-hidden="true"></i>' : '') + opts.map(function(o){
           return '<button type="button" role="radio" aria-checked="' + (m === o[0]) + '" class="' + (m === o[0] ? 'on' : '') + '" data-st-theme="' + o[0] + '">' + ic(o[2], 18) + '<span>' + o[1] + '</span></button>';
-        }).join('') + '</div>', 'is-stack') + xmasRow());
-  }
-  // Christmas theme (js/hq-xmas.js) sits on top of the theme above. The row shows only until it ends (Jan 5 2027).
-  function xmasRow(){
-    var x = window.hqXmas; if(!x || !x.inSeason) return '';
-    var on = x.on();
-    return row('Christmas theme', 'Garland, lights and holiday colors. Turns off on its own after Jan 5. On this device only.',
-      '<button type="button" role="switch" class="sb-switch st-sw' + (on ? ' is-on' : '') + '" aria-checked="' + on + '" aria-label="Christmas theme on this device" data-st-xmas="' + (on ? 'off' : 'on') + '"><span></span></button>');
+        }).join('') + '</div>', 'is-stack'));
   }
 
   function pushHtml(){
@@ -373,7 +366,6 @@
   document.addEventListener('click', function(e){
     var root = $('hq-settings'); if(!root || !root.contains(e.target)) return;
     var b = e.target.closest('button'); if(!b) return;
-    if(b.hasAttribute('data-st-xmas')){ if(window.hqXmas) window.hqXmas.set(b.getAttribute('data-st-xmas') === 'on'); render(); return; }
     if(b.hasAttribute('data-st-theme')){ S.pick = b.getAttribute('data-st-theme'); var pt = { x: e.clientX || 0, y: e.clientY || 0 }; render(); if(window.hhSetThemeMode) window.hhSetThemeMode(S.pick, pt.x || pt.y ? pt : null); clearTimeout(S.pickT); S.pickT = setTimeout(function(){ S.pick = null; if(active() || reactOn()) render(); }, 900); return; }
     if(b.hasAttribute('data-st-push')){
       if(!window.hhNotify) return;
@@ -419,7 +411,6 @@
     signOut: function(){ if(typeof window.authSignOut === 'function') window.authSignOut(); }
   };
   document.addEventListener('hh-theme-change', function(){ if(active() || reactOn()) render(); });
-  document.addEventListener('hq-xmas-change', function(){ if(active() || reactOn()) render(); });
   document.addEventListener('hh-notify-change', function(){ if(active()) loadPush(); });
   document.addEventListener('hq-sm-setup-change', function(){ if(active() || reactOn()) render(); });
   document.addEventListener('hq-passkey-change', function(){ if(active() || reactOn()) render(); });

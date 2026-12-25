@@ -49,33 +49,18 @@ export function Appearance({ phone }) {
       ))}
     </div>
   );
-  const xmas = <Xmas phone={phone} />;
   if (phone) {
     return (
       <Section id="look" tone="warning" title="Appearance" phone>
         {seg}
         <p className="st-applies">{cur === 'shop' ? 'The shop TV’s look. Stays dark day and night.' : 'Applies on this device only.'}</p>
-        {xmas}
       </Section>
     );
   }
   return (
     <Section id="look" tone="warning" title="Appearance" sub="How Hero HQ looks on this device.">
       <Row label="Theme" help={help} extra="is-stack">{seg}</Row>
-      {xmas}
     </Section>
-  );
-}
-
-// The Christmas theme switch (js/hq-xmas.js), only while it is in season. It ends Jan 5 2027; then the row goes away.
-function Xmas({ phone }) {
-  const x = window.hqXmas;
-  const season = !!(x && (typeof x.inSeason === 'function' ? x.inSeason() : x.inSeason) && typeof x.on === 'function' && typeof x.set === 'function');
-  if (!season) return null;
-  return (
-    <Row phone={phone} tile={['star', 'peach']} label="Christmas theme" help="Garland, lights and holiday colors. Turns off on its own after Jan 5. On this device only.">
-      <Switch on={!!x.on()} label="Christmas theme on this device" onChange={v => x.set(v)} />
-    </Row>
   );
 }
 

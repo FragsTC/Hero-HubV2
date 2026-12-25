@@ -26,7 +26,7 @@ function serve(port, root) {
   });
   return new Promise(r => s.listen(port, '127.0.0.1', () => r(s)));
 }
-async function open(browser, base, { q = '?demo', viewport = DESK, theme = 'light', now = WED + 'T08:20', xmas = false, motion = 'reduce', go = true } = {}) {
+async function open(browser, base, { q = '?demo', viewport = DESK, theme = 'light', now = WED + 'T08:20', motion = 'reduce', go = true } = {}) {
   const ctx = await browser.newContext({ viewport, serviceWorkers: 'block', reducedMotion: motion, colorScheme: theme, acceptDownloads: true, isMobile: viewport.width < 600, hasTouch: viewport.width < 600 });
   const page = await ctx.newPage(), errors = [], requests = [];
   ctx.on('request', r => requests.push(r.url()));
@@ -36,11 +36,10 @@ async function open(browser, base, { q = '?demo', viewport = DESK, theme = 'ligh
   await page.goto(base + q);
   await page.waitForFunction(() => window.hqShell && window.hqShell.ready && window.authUser && window.HQDemo, null, { timeout: 15000 }).catch(() => {});
   await wait(page, 1200);
-  await page.evaluate(({ now, theme, xmas }) => {
+  await page.evaluate(({ now, theme }) => {
     HQDemo.ontimeNow = now; HQDemo.ontime.reseed();
     if (window.hhSetThemeMode) hhSetThemeMode(theme);
-    if (xmas) document.documentElement.setAttribute('data-season', 'christmas'); else document.documentElement.removeAttribute('data-season');
-  }, { now, theme, xmas });
+  }, { now, theme });
   if (go) {
     await page.evaluate(() => window.goTo('ontime'));
     await page.waitForFunction(r => document.querySelector(r + ' [data-ro-person], ' + r + ' .ro-empty, #ontime-root .ot-pc'), ROOT, { timeout: 15000 }).catch(() => {});
@@ -70,11 +69,11 @@ function clean(d, tag) {
 }
 
 const CASES = {
-  // The React page draws, the previous one stays empty; tabs; rows with tones; calm in light, dark and Christmas.
+  // The React page draws, the previous one stays empty; tabs; rows with tones; calm in light and dark.
   async page(browser, base) {
     for (const [vp, w] of [[DESK, 1440], [PHONE, 390]]) {
-      for (const [theme, xmas] of [['light', false], ['dark', false], ['light', true], ['dark', true]]) {
-        const d = await open(browser, base, { viewport: vp, theme, xmas });
+      for (const theme of ['light', 'dark']) {
+        const d = await open(browser, base, { viewport: vp, theme });
         const p = d.page;
         const s = await p.evaluate(r => ({
           on: document.documentElement.classList.contains('hq-rontime'),
@@ -89,8 +88,8 @@ const CASES = {
         check(s.tabs === 'today,score,jobs,settings,test', 'tabs: ' + s.tabs);
         check(/Wednesday, April 14/.test(s.sub) && /Office by/.test(s.sub) && /checked in/.test(s.sub), 'header: ' + s.sub);
         const c = await calm(p);
-        check(!c.blur && !c.looping && !c.pills.length && !c.hscroll, 'calm ' + w + ' ' + theme + (xmas ? ' xmas' : '') + ': ' + JSON.stringify(c));
-        await shot(p, 'today-' + w + '-' + theme + (xmas ? '-xmas' : ''));
+        check(!c.blur && !c.looping && !c.pills.length && !c.hscroll, 'calm ' + w + ' ' + theme + ': ' + JSON.stringify(c));
+        await shot(p, 'today-' + w + '-' + theme);
         clean(d, 'page ' + w + ' ' + theme); await d.close();
       }
     }
