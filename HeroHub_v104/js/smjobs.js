@@ -14,14 +14,15 @@
 // the person signs out (auth.js calls hqSm.clearCache()) and when a different person signs in.
 // Owner preview: hqSm.previewAs(userId, name) shows the tech layout for that person (hub_sm_jobs p_as) under a "Viewing as" banner
 // with Stop; it never touches the device cache.
-// Views (all trucks only, 900px and wider): Day (a time grid, trucks as columns), Week (trucks by days) and Month (a calendar).
+// Views (all trucks only, 900px and wider): Wall (one clipboard per truck, drawn by src/jobs/Wall.jsx; the first view when
+// React is on, and missing when it is not), Day (a time grid, trucks as columns), Week (trucks by days) and Month (a calendar).
 // One hub_sm_jobs call per visible range, clipped to today -90..+90. The chosen view is kept per device in localStorage under
 // 'hh-smjobs-view' (the view name only, never job data). Under 900px the switch is hidden and the one-day card list shows.
 // window.hqSm = { me, can(), refresh(), open(), jobsFor(fromKey, toKey, asUser), clearCache(), previewAs(), stopPreview(), syncTile(user), syncRow() }   (keys are 'YYYY-MM-DD' Eastern days)
 (function(){
   'use strict';
   var TZ = 'America/New_York', DAYS = 15, MAXD = 90, STALE_MS = 2 * 3600000;
-  var VK = 'hh-smjobs-view', VIEWS = ['day', 'week', 'month'];
+  var VK = 'hh-smjobs-view', VIEWS = ['wall', 'day', 'week', 'month'];
   var S = { me: null, meUid: '', meErr: false, meLoading: null, jobs: [], loaded: false, jobsLoading: null, err: false, day: '', today: '', mday: '', showCancel: false, sheet: null, as: null, view: readView(), want: '' };
 
   function $(id){ return document.getElementById(id); }
@@ -64,9 +65,11 @@
   // 900 to 1179 px (iPad, the Duo's inner screen, split screen): Day and Week fit the width instead of scrolling sideways.
   var CQ = window.matchMedia ? window.matchMedia('(max-width: 1179px)') : null;
   function compact(){ return !!(CQ && CQ.matches); }
-  function readView(){ try{ var v = localStorage.getItem(VK); return VIEWS.indexOf(v) >= 0 ? v : 'day'; }catch(e){ return 'day'; } }
+  function readView(){ try{ var v = localStorage.getItem(VK); return VIEWS.indexOf(v) >= 0 ? v : 'wall'; }catch(e){ return 'wall'; } }
   function saveView(v){ try{ localStorage.setItem(VK, v); }catch(e){} }
-  function curView(){ return isAll() && WQ && WQ.matches ? S.view : 'list'; }
+  function wallOn(){ var g = window.hqJobsGrid; return !!(g && g.attachWall && g.on()); }
+  function views(){ return wallOn() ? VIEWS : VIEWS.slice(1); }
+  function curView(){ return !(isAll() && WQ && WQ.matches) ? 'list' : S.view === 'wall' && !wallOn() ? 'day' : S.view; }
   // The days a view shows around a day: from..to is what is drawn (Month shows whole weeks), lo..hi is the range itself.
   function span(v, k){
     if(v === 'week'){ var m = addDays(k, -((dow(k) + 6) % 7)); return { from: m, to: addDays(m, 6), lo: m, hi: addDays(m, 6) }; }
@@ -256,6 +259,7 @@
     ['data-sj-view', 'data-sj-nav', 'data-sj-open', 'data-sj'].some(function(a){ if(ae && ae.hasAttribute(a)){ keep = '[' + a + '="' + (window.CSS && CSS.escape ? CSS.escape(ae.getAttribute(a)) : ae.getAttribute(a)) + '"]'; return true; } return false; });
     var sc = box.querySelector('.smj-scroll'), scKey = curView() + S.want, scAt = sc && box.getAttribute('data-sc') === scKey ? [sc.scrollLeft, sc.scrollTop] : null;
     box.innerHTML = html;
+    if(box.querySelector('#hq-sj-wall') && wallOn()) try{ window.hqJobsGrid.attachWall(S.wall); }catch(e){ if(window.console) console.warn('Hero HQ: the clipboard wall did not draw', e); }
     if(box.querySelector('#hq-sj-grid') && window.hqJobsGrid) try{ window.hqJobsGrid.attach(S.grid); }catch(e){}
     box.setAttribute('data-sc', scKey);
     var sg = box.querySelector('.hq-seg[data-to]'); if(sg && sg.style.getPropertyValue('--i') !== sg.getAttribute('data-to')){ sg.getBoundingClientRect(); sg.style.setProperty('--i', sg.getAttribute('data-to')); }
@@ -392,8 +396,8 @@
       (hn.est ? '<span class="pgh-chip">' + hn.est + '</span>' : '') +
       (hn.look ? '<span class="pgh-chip is-warn">' + hn.look + '</span>' : '') + '</div>' : '';
     // The view switch draws its thumb at the last view, and render() slides it to this one (data-to).
-    var vi = VIEWS.indexOf(v), from = S.segAt == null || S.segAt < 0 || vi < 0 ? vi : S.segAt; S.segAt = vi;
-    var sw = v === 'list' ? '' : '<div class="smj-seg hq-seg" role="group" aria-label="View" style="--n:' + VIEWS.length + ';--i:' + from + '" data-to="' + vi + '">' + VIEWS.map(function(x){
+    var VS = views(), vi = VS.indexOf(v), from = S.segAt == null || S.segAt < 0 || vi < 0 ? vi : S.segAt; S.segAt = vi;
+    var sw = v === 'list' ? '' : '<div class="smj-seg hq-seg" role="group" aria-label="View" style="--n:' + VS.length + ';--i:' + from + '" data-to="' + vi + '">' + VS.map(function(x){
       return '<button type="button" data-sj-view="' + x + '" aria-pressed="' + (x === v) + '">' + x.charAt(0).toUpperCase() + x.slice(1) + '</button>';
     }).join('') + '</div>';
     var unit = v === 'week' ? 'week' : v === 'month' ? 'month' : 'day', here = sp.lo <= S.today && S.today <= sp.hi;
@@ -407,9 +411,9 @@
     var note = staleNote();
     if(!S.loaded) return hero('', title) + '<div class="smj is-mgr' + (v === 'list' ? '' : ' is-wide') + '">' + bar + (S.err ? emptyCard('Couldn’t load jobs', 'Check your signal, then try again.', true) : '<div class="smj-skel" aria-hidden="true"><i></i><i></i></div>') + '</div>';
     // On laptops the phone page header is hidden, so the same numbers sit under the bar.
-    var sum = v === 'list' ? '' : t.n ? '<p class="smj-sum"><b>' + nJobs(hn.w) + '</b><span>' + money(t.usd) + ' booked</span>' + (hn.est ? '<span>' + hn.est + '</span>' : '') + (hn.look ? '<span class="hq-flag">' + hn.look + '</span>' : '') + '</p>' :
+    var sum = v === 'list' ? '' : t.n ? '<p class="smj-sum"><b>' + nJobs(hn.w) + '</b>' + (v === 'wall' ? '<span data-sj-done></span>' : '') + '<span>' + money(t.usd) + ' booked</span>' + (hn.est ? '<span>' + hn.est + '</span>' : '') + (hn.look ? '<span class="hq-flag">' + hn.look + '</span>' : '') + '</p>' :
       v === 'month' ? '<p class="smj-sum"><span>Nothing booked this month</span></p>' : '';
-    var body = v === 'day' ? dayHtml() : v === 'week' ? weekHtml() : v === 'month' ? monthHtml() : listHtml();
+    var body = v === 'wall' ? wallHtml() : v === 'day' ? dayHtml() : v === 'week' ? weekHtml() : v === 'month' ? monthHtml() : listHtml();
     return hero(big, title) + '<div class="smj is-mgr' + (v === 'list' ? '' : ' is-wide') + '">' + bar + sum + (note ? '<div class="smj-note" role="status">' + esc(note) + '</div>' : '') + body + '</div>';
   }
   // Under 900px: one card per truck or calendar for the day.
@@ -487,6 +491,38 @@
     return lookHtml(g.look) + '<section class="smj-cal smj-tg" aria-label="' + esc('Jobs by truck, ' + titleFor('day')) + '"><div class="smj-scroll">' +
       '<div class="smj-tg-in" style="grid-template-columns:' + (compact() ? '56px repeat(' + cols.length + ',minmax(100px,1fr))' : '64px repeat(' + cols.length + ',minmax(176px,1fr))') + '"><div class="smj-tg-x"></div>' + heads +
       '<div class="smj-tg-g" style="height:' + height + 'px" aria-hidden="true">' + hours + '</div>' + bodies + '</div></div></section>';
+  }
+  // ---------- Wall: one clipboard per truck, then estimates, calendars and jobs with no truck yet ----------
+  // Unlike the other views, a job that needs a look stays on its truck (with what is wrong on its line), so a clipboard is
+  // the truck's whole day. The React side draws it, reads the hand checks and opens jobs through jobView().
+  function firstName(n){ n = String(n || '').trim().split(/\s+/)[0]; return n === n.toUpperCase() ? n.charAt(0) + n.slice(1).toLowerCase() : n; }
+  // A stop's work in a few words, from its line items ("Gutters + 1"). Discounts and plan lines are not work. The service
+  // name is the fallback, without ServiceMinder's leading star.
+  var WORK = [[/gutter guard brush/i, 'Guard brush-off'], [/gutter leaf/i, 'Gutters'], [/window.*(interior & exterior|in & out)/i, 'Windows in and out'], [/window.*(exterior|out) only/i, 'Windows out'], [/window.*(interior|in) only/i, 'Windows in'], [/soft ?wash/i, 'Soft wash'], [/house wash/i, 'House wash'], [/pressure wash/i, 'Pressure wash']];
+  function shortWork(j){
+    var L = (Array.isArray(j.lines) ? j.lines : []).map(function(l){ return String(l && l.name || '').trim(); }).filter(function(n){ return n && !/discount|surcharge|^rm ?\d+%|% ?off|per year/i.test(n); });
+    if(isEstimate(j)) return 'Estimate';
+    if(!L.length) return String(j.service || '').replace(/^\*\s*/, '').replace(/ Appointment$/i, ' job').trim();
+    var n = L[0].replace(/^Commercial /i, ''); WORK.some(function(w){ if(w[0].test(L[0])){ n = w[1]; return true; } return false; });
+    return n + (L.length > 1 ? ' + ' + (L.length - 1) : '');
+  }
+  function wallHtml(){
+    var k = S.mday, by = {}, order = [];
+    between(k, k).filter(shows).sort(byStart).forEach(function(j){
+      var est = isEstimate(j), g = est ? null : groupOf(j);
+      var kind = est ? 'est' : !g ? 'none' : g.cal ? 'cal' : 'truck', name = est ? 'Estimates' : g ? g.name : 'No truck yet', id = kind + ':' + name;
+      if(!by[id]){ by[id] = { key: id, kind: kind, name: name, jobs: [], crew: [], usd: 0 }; order.push(id); }
+      var b = by[id], c = j.cust || {}, st = etMin(Date.parse(j.start)), seen = {};
+      if(!isCanceled(j)) agentsOf(j).forEach(function(a){ if(a.kind === 'person' && a.name){ var f = firstName(a.name); if(b.crew.indexOf(f) < 0) b.crew.push(f); } });
+      b.usd += booked(j);
+      b.jobs.push({ id: String(j.id), s: st, e: st + Math.max(30, Math.round(num(j.dur))), time: clock(Date.parse(j.start)).replace(/ [AP]M$/, ''), name: String(c.name || '').trim() || 'No name', city: String(c.city || '').trim(), what: shortWork(j),
+        done: j.status === 3, onsite: j.status === 2, canceled: isCanceled(j), cary: j.acct === 'cary', est: est,
+        looks: est || isCanceled(j) || kind === 'none' ? [] : looksOf(j).map(function(x){ return LOOK[x] || 'Needs a look'; }).filter(function(l){ if(seen[l]) return false; seen[l] = 1; return true; }) });
+    });
+    var rank = { truck: 0, est: 1, cal: 2, none: 3 };
+    var boards = order.map(function(id){ var b = by[id]; b.money = b.kind === 'truck' || b.kind === 'none' ? money(b.usd) : ''; return b; }).sort(function(a, b){ return rank[a.kind] - rank[b.kind] || a.name.localeCompare(b.name, 'en', { numeric: true }); });
+    S.wall = { day: k, title: fmtKey(k, { weekday: 'long' }), today: k === S.today, started: k <= S.today, nowMin: k === S.today ? etMin(now()) : -1, boards: boards };
+    return '<section class="smj-wall" aria-label="' + esc('Clipboards by truck, ' + titleFor('day')) + '"><div id="hq-sj-wall"></div></section>';
   }
   // ---------- Week: trucks down the side, Monday to Saturday across (Sunday when it has a job) ----------
   function dayHead(k, label){
@@ -664,5 +700,5 @@
   window.hqSm = { get me(){ return can() ? S.me : null; }, can: can, refresh: refresh, open: open, jobsFor: jobsFor, clearCache: clearCache, previewAs: previewAs, stopPreview: stopPreview,
     syncTile: syncTile, syncRow: syncRow,
     // For the React day grid (src/jobs): open a job's sheet, and redraw the page once the grid has loaded.
-    openJob: function(id){ if(can()) openSheet(id); }, jobView: jobView, sheetClosed: function(){ if(S.sheet && S.sheet.react) S.sheet = null; }, repaint: function(){ if(onPage()) render(); } };
+    openJob: function(id){ if(can()) openSheet(id); }, jobView: jobView, sheetClosed: function(){ if(S.sheet && S.sheet.react) S.sheet = null; }, repaint: function(){ if(onPage()) render(); }, showWall: function(){ S.view = 'wall'; saveView('wall'); } };
 })();
