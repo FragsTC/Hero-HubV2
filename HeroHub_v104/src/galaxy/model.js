@@ -67,6 +67,11 @@ export function groupOf(months, booked, tier) {
   return months < LAPSED_MONTHS ? 'due' : 'lapsed';
 }
 
+// Archived customers: a manager said we do no more work for them. The row keeps the last finished job of that day, so
+// a customer who books, or has a job after it, shows again by themselves.
+export const keyOf = d => d.acct + ':' + d.id;
+export function stillArchived(d, row) { return !!row && !d.next && String(d.last).slice(0, 10) <= String(row.last_done).slice(0, 10); }
+
 // rows: [[acct, contact_id, name, city, last_done, jobs, spend, next_booked, commercial, tier], ...]
 export function build(rows, now = new Date()) {
   const list = [];

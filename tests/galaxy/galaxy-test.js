@@ -116,6 +116,53 @@ const CASES = {
     check(tip, 'no dot answered the pointer');
     await shot(d.page, 'picked'); await d.done();
   },
+  // Archive from a list and from the card: they leave the dots, the counts and the lists, sit under Archived, can be found by
+  // search, and come back with Undo or Bring back. The archive outlives a refresh, and a failed save puts them back.
+  async archive(browser, base) {
+    const d = await open(browser, base + '?demo'), p = d.page, dots = () => p.getAttribute(G + '.cgx-canvas', 'data-cgx-dots').then(Number);
+    const names = list => p.$$eval(G + '[data-cgx-list="' + list + '"] .cgx-row b', e => e.map(x => x.textContent));
+    const ids = list => p.$$eval(G + '[data-cgx-list="' + list + '"] .cgx-row', e => e.map(x => x.dataset.cgxRow));
+    const k0 = await keys(p), due = await ids('due'), dueName = (await names('due'))[0], lapsed = await ids('lapsed');
+    check(!(await p.$(G + '[data-cgx-archived]')), 'nobody is archived yet');
+    await p.click(G + '[data-cgx-list="due"] [data-cgx-archive] >> nth=0'); await p.waitForTimeout(400);
+    let k = await keys(p);
+    check(k.due === k0.due - 1 && await dots() === 1399 && (await p.textContent(G + 'h1')) === '1,399 customers', 'counts should drop by one: ' + JSON.stringify(k));
+    check((await ids('due'))[0] === due[1] && (await ids('due')).length === 5, 'the next customer should move up');
+    const bar = await p.evaluate(() => { const b = document.querySelector('#galaxy-root .cgx-said').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; });
+    check(bar && (await p.textContent(G + '.cgx-said span')) === dueName + ' archived', 'the Undo bar should be in view');
+    await p.click(G + '[data-cgx-undo]'); await p.waitForTimeout(400);
+    check((await keys(p)).due === k0.due && (await ids('due'))[0] === due[0] && await dots() === 1400, 'Undo should bring them back');
+    // The card.
+    await p.click(G + '[data-cgx-list="lapsed"] .cgx-row >> nth=0'); await p.waitForTimeout(500);
+    const who = await p.textContent(G + '.cgx-cust h2');
+    await shot(p, 'archive-card');
+    await p.click(G + '[data-cgx-card-archive]'); await p.waitForTimeout(500);
+    check(!(await p.$(G + '.cgx-cust')) && (await keys(p)).lapsed === k0.lapsed - 1 && (await ids('lapsed'))[0] === lapsed[1], 'archiving from the card failed');
+    await p.click(G + '.cgx-bar .hq-tbtn'); await p.waitForTimeout(900);
+    check((await keys(p)).lapsed === k0.lapsed - 1, 'the archive should outlive a refresh');
+    await p.click(G + '[data-cgx-archived]'); await p.waitForTimeout(300);
+    check((await ids('archived')).join() === lapsed[0], 'Archived list wrong');
+    await p.locator(G + '[data-cgx-list="archived"]').scrollIntoViewIfNeeded(); await shot(p, 'archive-list');
+    await p.fill('#cgx-q', who); await p.waitForTimeout(300);
+    check((await p.$$eval(G + '.cgx-search .cgx-row small', e => e.map(x => x.textContent))).some(t => /^Archived/.test(t)), 'search should still find an archived customer');
+    await p.click(G + '[data-cgx-list="archived"] .cgx-row'); await p.waitForTimeout(500);
+    check(/^Archived/.test(await p.textContent(G + '.cgx-group')), 'the card should say Archived');
+    await p.click(G + '[data-cgx-card-back]'); await p.waitForTimeout(400);
+    check((await keys(p)).lapsed === k0.lapsed && !(await p.$(G + '[data-cgx-list="archived"]')), 'Bring back failed');
+    // The save fails: they go back where they were, and the page says so.
+    await p.evaluate(() => { const c = window.HubDB.client, real = c.from.bind(c); c.from = t => (t === 'hub_galaxy_archive' ? { upsert: () => Promise.resolve({ error: { message: 'no signal' } }) } : real(t)); });
+    await p.click(G + '[data-cgx-list="due"] [data-cgx-archive] >> nth=0'); await p.waitForTimeout(600);
+    check(/^Couldn't save/.test(await p.textContent(G + '.cgx-said span')) && (await keys(p)).due === k0.due, 'a failed save should put them back');
+    await d.done();
+  },
+  // Who counts as archived: not somebody with a visit booked or a job after they were archived.
+  async returns() {
+    const { stillArchived } = await import('../../HeroHub_v104/src/galaxy/model.js'), row = { last_done: '2025-06-10' };
+    check(stillArchived({ last: '2025-06-10', next: null }, row), 'same last job, nothing booked: archived');
+    check(!stillArchived({ last: '2025-06-10', next: '2027-01-05' }, row), 'booked: back');
+    check(!stillArchived({ last: '2027-01-05', next: null }, row), 'a new job: back');
+    check(!stillArchived({ last: '2025-06-10', next: null }, undefined), 'never archived');
+  },
   // It turns slowly, stops under the pointer, and holds still for reduced motion.
   async motion(browser, base) {
     const turn = page => page.getAttribute(G + '.cgx-canvas', 'data-cgx-turn').then(Number);
