@@ -1,0 +1,83 @@
+/* The clipboard wall (Wall.jsx). Paper, board and wall look the same in the light and dark themes: they are objects. */
+@font-face { font-family: 'Caveat'; font-style: normal; font-weight: 600; font-display: swap; src: url('./caveat-latin-600-normal.woff2') format('woff2'); }
+.jw, .jw-dlg { --ink: #1a4fb0; }
+.jw { --n: 1; background: #24425c 50% 0 / cover; border-radius: var(--m-radius, 24px); padding: 30px 22px 46px; min-height: max(560px, calc(100vh - 250px)); display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 34px 36px; overflow: hidden; }
+/* Clipboards in a row, by the room there is (#smjobs-root is the container). */
+.jw[data-n="2"] { --n: 2; } .jw[data-n="3"], .jw[data-n="5"] { --n: 3; } .jw[data-n="4"] { --n: 4; }
+@container (min-width: 1950px) { .jw[data-n="5"] { --n: 6; } }
+@container (max-width: 1239px) { .jw[data-n="4"] { --n: 3; } }
+@container (max-width: 929px) { .jw:is([data-n="3"], [data-n="4"], [data-n="5"]) { --n: 2; } }
+.jw button, .jw-dlg button { font-family: inherit; }
+.jw-hook { position: relative; flex: none; width: min(100%, 390px, max(270px, (100% - (var(--n) - 1) * 36px - 1px) / var(--n))); aspect-ratio: 1140 / 1720; }
+.jw-hook::before { content: ''; position: absolute; left: 50%; top: 4.1%; width: 4.6%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #aeb9c2 35%, #4b5964 75%, #26323b); box-shadow: 3px 6px 7px #0009; z-index: 3; pointer-events: none; }
+.jw-cb { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; text-align: left; transform-origin: 50% 5%; filter: drop-shadow(10px 16px 10px #050d16a8); }
+button.jw-cb { cursor: pointer; }
+.jw-cb.is-down { inset: auto; transform-origin: 50% 50%; filter: drop-shadow(0 34px 34px #000a); }
+.jw-cb > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; user-select: none; }
+.jw-cb > .jw-metal { z-index: 4; }
+.jw-paper { position: absolute; left: 8.9%; top: 17.7%; width: 81.1%; height: 69.1%; perspective: 1400px; z-index: 2; display: block; }
+.jw-sheet { position: absolute; inset: 0; background: linear-gradient(170deg, #fbfaf6, #f1efe8 70%, #e6e3da); color: #17232e; transform-origin: 50% 0; display: flex; flex-direction: column; padding: 8.4% 6% 3%; box-shadow: 0 2px 5px #0003; overflow: hidden; backface-visibility: hidden; font-size: 15px; line-height: 1.4; }
+:is(.jw, .jw-dlg) :is(button, a):focus-visible { outline: 3px solid #2a9fe0; outline-offset: 3px; border-radius: 6px; }
+
+.jw-hd { display: flex; align-items: baseline; gap: 9px; flex: none; }
+.jw-hd b { font-size: 20px; line-height: 1.3; letter-spacing: -.02em; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jw-hd i { width: 13px; height: 13px; border-radius: 50%; background: var(--c); align-self: center; flex: none; }
+.jw-hd > span { margin-left: auto; font-size: 13.5px; color: #44535f; font-weight: 600; white-space: nowrap; }
+.jw-crew { display: block; min-height: 19px; font-size: 13.5px; color: #44535f; margin: 0 0 5px; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jw-list { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.jw-li { flex: 1; min-height: 0; max-height: 64px; border-top: 1px solid #c3cad0; display: grid; grid-template-columns: 47px minmax(0, 1fr) 27px; align-items: center; }
+.jw-li time { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.jw-who { min-width: 0; }
+.jw-nm { font-size: 15.5px; font-weight: 650; line-height: 1.2; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jw-nm u { text-decoration: none; background: linear-gradient(var(--ink), var(--ink)) 0 58% / 0 2px no-repeat; }
+.jw-li.is-done .jw-nm u { background-size: 100% 2px; }
+.jw-li.is-now .jw-nm u { background: linear-gradient(177deg, #0000 12%, #ffdf4a 14%, #ffe466 84%, #0000 88%); padding: 1px 5px 1px 3px; margin-left: -3px; }
+.jw-li.is-cancel { opacity: .62; }
+.jw-li.is-cancel .jw-nm u { text-decoration: line-through; }
+.jw-li small { display: block; font-size: 12.5px; line-height: 1.25; color: #44535f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jw-li small em, .jw-flag { font-style: normal; font-weight: 650; color: #a5371f; }
+.jw-box { width: 20px; height: 20px; border: 1.8px solid #55636f; border-radius: 3px; position: relative; justify-self: end; display: block; box-sizing: border-box; }
+.jw-box svg { position: absolute; left: -1px; top: -11px; width: 32px; height: auto; fill: none; stroke: var(--ink); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.jw-li.is-done .jw-box svg { opacity: 1; }
+.jw-more { flex: 1; max-height: 64px; border-top: 1px solid #c3cad0; padding-top: 9px; font-size: 13.5px; font-weight: 600; color: #44535f; }
+.jw-none { margin: auto; font-size: 18px; color: #44535f; text-align: center; }
+
+/* Taken down: a full-screen dialog, so the keyboard stays inside it. */
+.jw-dlg { border: 0; padding: 0; margin: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; background: none; overflow: hidden; color: #17232e; }
+.jw-dlg::backdrop { background: none; }
+.jw-scrim { position: absolute; inset: 0; background: #06101ab8; }
+.jw-hang { position: fixed; right: 20px; top: 18px; background: #fff; color: #14212d; font-size: 16px; font-weight: 650; padding: 0 18px; height: 46px; border: 0; border-radius: 9px; box-shadow: 0 4px 14px #0007; z-index: 9; cursor: pointer; }
+.jw-err { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); margin: 0; padding: 12px 18px; border-radius: 9px; background: #a5371f; color: #fff; font-size: 15px; font-weight: 600; z-index: 9; }
+.is-down .jw-sheet { padding: 9% 6.5% 4%; }
+.is-down .jw-hd b { font-size: 30px; } .is-down .jw-hd i { width: 17px; height: 17px; }
+.is-down .jw-hd > span, .is-down .jw-crew { font-size: 16px; } .is-down .jw-crew { margin-bottom: 12px; min-height: 22px; }
+.is-down .jw-list { overflow-y: auto; }
+.is-down .jw-li { flex: 1 0 58px; max-height: 88px; grid-template-columns: minmax(0, 1fr) 48px; }
+.jw-go { display: grid; grid-template-columns: 70px minmax(0, 1fr); align-items: center; height: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.is-down .jw-li time { font-size: 18px; } .is-down .jw-nm { font-size: 21px; } .is-down .jw-li small { font-size: 15.5px; }
+.is-down .jw-box { width: 28px; height: 28px; } .is-down .jw-box svg { width: 44px; top: -15px; }
+.jw-tick { width: 48px; height: 48px; display: grid; place-items: center; justify-self: end; padding: 0; border: 0; background: none; cursor: pointer; }
+.jw-tick:disabled { cursor: default; } .jw-tick .jw-box { justify-self: center; }
+.jw-go:hover .jw-nm { color: #0067a6; }
+.jw-ft { flex: none; border-top: 1px solid #c3cad0; padding-top: 10px; display: flex; align-items: center; gap: 10px; font-size: 16px; color: #44535f; }
+.jw-ft b { color: #17232e; }
+.jw-ft.is-acts { flex-wrap: wrap; padding-top: 12px; }
+.jw-bt { display: inline-flex; align-items: center; height: 46px; padding: 0 17px; border-radius: 8px; font-weight: 650; font-size: 16px; border: 1.5px solid #8b98a3; background: none; color: #17232e; white-space: nowrap; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.jw-bt.is-main { background: #0074ba; border-color: #0074ba; color: #fff; }
+.jw-sm { font-weight: 600; margin-right: auto; }
+.jw-back { color: #0067a6; font-weight: 650; font-size: 16px; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; flex: none; align-self: flex-start; padding: 0; border: 0; background: none; cursor: pointer; }
+.jw-back svg { width: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.jw-body { flex: 1; min-height: 0; overflow-y: auto; outline: none; padding-bottom: 10px; }
+.jw-body h3 { font-size: 32px; font-weight: 700; line-height: 1.12; letter-spacing: -.025em; margin: 4px 0 6px; color: #17232e; }
+.jw-body p { margin: 0; font-size: 17px; line-height: 1.4; color: #33424f; }
+.jw-body .jw-when { font-size: 19px; font-weight: 650; color: #17232e; }
+.jw-body .jw-flag { color: #a5371f; margin-top: 4px; }
+.jw-body dl { margin: 16px 0 0; font-size: 17px; }
+.jw-body dl > div { display: flex; justify-content: space-between; gap: 14px; border-top: 1px solid #c3cad0; padding: 9px 0; }
+.jw-body dt { color: #33424f; font-weight: 400; min-width: 0; overflow-wrap: anywhere; } .jw-body dt small { display: block; font-size: 15px; line-height: 1.4; margin-top: 3px; }
+.jw-body dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; color: #17232e; }
+.jw-body dl > .is-total { border-top: 2px solid #17232e; } .jw-body .is-total dt { color: #17232e; font-weight: 650; }
+.jw-body .jw-hand { font: 600 28px/1.1 'Caveat', cursive; color: var(--ink); margin: 10px 0 12px; transform: rotate(-1deg); transform-origin: 0 0; }
+.jw-notes { border-top: 1px solid #c3cad0; padding: 10px 0; } .jw-notes h4 { margin: 0 0 3px; font-size: 15px; font-weight: 650; color: #17232e; } .jw-notes p { font-size: 16px; }
+.jw-body .jw-on { font-size: 15px; padding-top: 6px; }
+@media (prefers-reduced-motion: no-preference) { .jw-box svg { transition: opacity .15s; } }

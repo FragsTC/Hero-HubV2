@@ -40,6 +40,7 @@ async function open(browser, url, opts = {}) {
     window.goTo('smjobs');
   });
   await page.evaluate(() => window.hqSm.refresh());
+  if (!opts.old) await page.click('#smjobs-root [data-sj-view="day"]').catch(() => {});
   await page.waitForSelector(opts.old ? '#smjobs-root .smj-tg-in' : '#smjobs-root .rh-sv-col', { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(600);
   return { ctx, page, errors, close: () => ctx.close() };
