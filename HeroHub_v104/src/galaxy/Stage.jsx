@@ -75,12 +75,12 @@ function scenery(data) {
   return { arms, veil, far };
 }
 
-export function Stage({ data, pass, pick, onPick, open, townOn }) {
+export function Stage({ data, gone, pass, pick, onPick, open, townOn }) {
   const cv = useRef(null), st = useRef({ rot: 0.5, speed: 1, t: 0, intro: 0, hover: null, over: false, dirty: true, z: 1, px: 0, py: 0, to: { z: 1, px: 0, py: 0 }, drag: null });
   const [tip, setTip] = useState(null), [zoomed, setZoomed] = useState(1);
   const still = useReducedMotion();
-  const live = useRef({}); live.current = { data, pass, pick, townOn, still, open };
-  useEffect(() => { st.current.dirty = true; }, [data, pass, pick, townOn]);
+  const live = useRef({}); live.current = { data, gone, pass, pick, townOn, still, open };
+  useEffect(() => { st.current.dirty = true; }, [data, gone, pass, pick, townOn]);
 
   // Opening: the customers fly out from the core.
   useEffect(() => {
@@ -142,6 +142,7 @@ export function Stage({ data, pass, pick, onPick, open, townOn }) {
       const list = L.data.list, hidden = [], by = {}, seen = [];
       GROUPS.forEach(g => { by[g.key] = []; });
       for (let i = 0; i < list.length; i++) {
+        if (L.gone.has(i)) continue;   // archived: not on the stage at all
         const d = list[i], p = at(d.r * e, d.ang + S.rot - (1 - e) * 2.4);
         d.x = p[0]; d.y = p[1]; d.pr = d.size * kd;
         if (d.x < -40 || d.y < -40 || d.x > w + 40 || d.y > h + 40) continue;
@@ -216,7 +217,7 @@ export function Stage({ data, pass, pick, onPick, open, townOn }) {
 
   // Zoomed in, a customer picked from a list may be off the stage: bring them to the middle.
   useEffect(() => {
-    const S = st.current, c = cv.current, d = pick == null ? null : data.list[pick]; if (!d || !c || S.to.z <= 1) return;
+    const S = st.current, c = cv.current, d = pick == null || gone.has(pick) ? null : data.list[pick]; if (!d || !c || S.to.z <= 1) return;
     if (d.x < 40 || d.y < 40 || d.x > c.clientWidth - 40 || d.y > c.clientHeight - 40) pan(S.to.z, S.px + c.clientWidth / 2 - d.x, S.py + c.clientHeight / 2 - d.y);
   }, [pick, data]);
 
@@ -247,8 +248,8 @@ export function Stage({ data, pass, pick, onPick, open, townOn }) {
 
   return (
     <div className="cgx-stage">
-      <canvas ref={cv} className="cgx-canvas" role="img" data-cgx-dots={data.list.length} data-cgx-zoom={zoomed.toFixed(2)} style={{ cursor: tip ? 'pointer' : zoomed > 1 ? 'grab' : 'default' }}
-        aria-label={'Galaxy of ' + data.list.length.toLocaleString('en-US') + ' customers. Recent customers are near the middle and lapsed customers are on the rim, one arm per town. Use the search and the lists beside it to open a customer.'}
+      <canvas ref={cv} className="cgx-canvas" role="img" data-cgx-dots={data.list.length - gone.size} data-cgx-zoom={zoomed.toFixed(2)} style={{ cursor: tip ? 'pointer' : zoomed > 1 ? 'grab' : 'default' }}
+        aria-label={'Galaxy of ' + (data.list.length - gone.size).toLocaleString('en-US') + ' customers. Recent customers are near the middle and lapsed customers are on the rim, one arm per town. Use the search and the lists beside it to open a customer.'}
         onMouseDown={down} onMouseMove={move} onMouseLeave={leave} onClick={click} onDoubleClick={twice} />
       <div className="cgx-zoom" role="group" aria-label="Zoom">
         <button type="button" aria-label="Zoom out" data-cgx-zoom-out disabled={zoomed <= 1} onClick={() => aim(st.current.to.z / 1.6)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
