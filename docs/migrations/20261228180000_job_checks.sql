@@ -1,5 +1,5 @@
 -- Jobs clipboard wall: stops checked off by hand.
--- NOT APPLIED YET. Waiting for Tim's OK.
+-- APPLIED to Hero HQ on 2026-12-28 as migration job_checks (Tim's OK: "Go live with check-off").
 --
 -- One row = a stop a manager checked off. Unchecking deletes the row. ServiceMinder's own "completed" status is read from
 -- the jobs sync and needs no row here. Nothing in ServiceMinder changes.
