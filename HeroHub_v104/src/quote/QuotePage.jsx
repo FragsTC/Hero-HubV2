@@ -320,7 +320,7 @@ export function QuotePage({ open }) {
 
   const hero = {
     icon: 'calculator', title: 'Residential', sub: S.Q.name ? 'For ' + S.Q.name : 'New quote', cls: 'rqh', label: 'Residential Quote',
-    body: '<div class="pgh-big"><span data-rqr-total="hero">' + (S.total ? esc(A.money(S.total)) : 'Pick the services') + '</span></div><div class="pgh-sub">' + (S.lines.length === 1 ? '1 service' : S.lines.length + ' services') + '</div>'
+    body: '<div class="pgh-big' + (S.total ? '' : ' is-say') + '"><span data-rqr-total="hero">' + (S.total ? esc(A.money(S.total)) : 'Pick the services') + '</span></div><div class="pgh-sub">' + (S.lines.length === 1 ? '1 service' : S.lines.length + ' services') + '</div>'
   };
   return (
     <div className="rh rqr" data-no-tc data-rqr-page={S.step}>

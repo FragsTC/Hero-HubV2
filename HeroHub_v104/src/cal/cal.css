@@ -4,10 +4,10 @@
 .cp.has-side { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 24px; align-items: start; }
 .cp-main { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .cp-msg { margin: 0; padding: 24px 4px; font-size: 14px; color: var(--m-text-3); }
-.cp .cp-link, .cp-msg .cp-link { padding: 0; border: 0; background: none; font: 600 12.5px var(--m-font); color: var(--m-primary-text); cursor: pointer; }
+.cp .cp-link, .cp-msg .cp-link { padding: 0; border: 0; background: none; font: 600 13px var(--m-font); color: var(--m-primary-text); cursor: pointer; }
 .cp .cp-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .cp-acts { display: inline-flex; gap: 8px; margin-left: 10px; }
-.cp .rh-sv-label { font-size: 17px; }
+.cp .rh-sv-label { font-size: 16px; }
 .cp .rh-sv { --sv-gut: 66px; }
 
 /* ---------- side panel: flat sections split by hairlines, no boxes inside the card ---------- */
@@ -15,12 +15,12 @@
 .cp-side section { padding: 16px 0; border-top: 1px solid color-mix(in srgb, var(--m-text) 8%, transparent); }
 .cp-side section:first-child { padding-top: 2px; border-top: 0; }
 .cp-side header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.cp-side header b { font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; }
+.cp-side header b { font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
 .cp-side header span { display: inline-flex; gap: 2px; }
 .cp-side .rh-mini { width: 28px; height: 28px; border-radius: 8px; }
 .cp-mini { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
 .cp-mini i { font-style: normal; text-align: center; font-size: 12px; font-weight: 600; color: var(--m-text-3); padding-bottom: 4px; }
-.cp-mini button { position: relative; height: 32px; border: 0; border-radius: 8px; background: none; font: 500 12.5px var(--m-font); font-variant-numeric: tabular-nums; color: var(--m-text); cursor: pointer; }
+.cp-mini button { position: relative; height: 32px; border: 0; border-radius: 8px; background: none; font: 500 13px var(--m-font); font-variant-numeric: tabular-nums; color: var(--m-text); cursor: pointer; }
 .cp-mini button:hover { background: color-mix(in srgb, var(--m-text) 6%, transparent); }
 .cp-mini button.is-out { color: var(--m-text-3); opacity: .6; }
 .cp-mini button.is-week { background: color-mix(in srgb, var(--m-primary) 9%, transparent); border-radius: 0; }
@@ -47,7 +47,7 @@
 .cp-month button:nth-of-type(5n + 1) { border-left: 0; }
 .cp-month button:nth-of-type(-n + 5) { border-top: 0; }
 .cp-month button:hover { background: color-mix(in srgb, var(--m-text) 3%, transparent); }
-.cp-month button b { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cp-month button b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .cp-month button.is-out b { color: var(--m-text-3); font-weight: 500; }
 .cp-month button.is-today b { align-self: flex-start; min-width: 22px; padding: 1px 6px; border-radius: 6px; background: var(--m-primary); color: #fff; text-align: center; }
 .cp-month button span { padding: 2px 6px 2px 8px; border-radius: 5px; font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: color-mix(in srgb, var(--ev) 12%, var(--m-surface)); box-shadow: inset 3px 0 0 var(--ev); }

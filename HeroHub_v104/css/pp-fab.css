@@ -5,7 +5,7 @@
   /* bar: 16px edge + 60px button + 10px gap */
   html body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side):not(.bd-selecting) .m3-nav.md-pillnav { right: 86px; padding: 0 4px; gap: 0; }
   /* the narrower bar keeps every tab name whole ("Time Off") */
-  html body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side):not(.bd-selecting) .m3-nav.md-pillnav .m3-nav-i > span:not(.m3-nav-ic) { font-size: 11px; letter-spacing: -.01em; }
+  html body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side):not(.bd-selecting) .m3-nav.md-pillnav .m3-nav-i > span:not(.m3-nav-ic) { font-size: 12px; letter-spacing: -.01em; }
 
   body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab {
     right: 16px; bottom: calc(17px + env(safe-area-inset-bottom, 0px)); /* bar: 66px tall at 14px, so centre = 14 + 3 */

@@ -26,7 +26,7 @@ html[data-theme="dark"] #profiles .pc-d.is-n { background: #9CCBF0; }
 
 /* The label on top (an h3 for the section's name), Shop TV's old header shaped the same. */
 #hq-settings .st-sec-top { min-height: 36px; }
-#hq-settings .st-sec .pc-l, #hq-settings #st-shoptv .st-sec-h h3 { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.3; letter-spacing: 0; color: var(--md-ink2); }
+#hq-settings .st-sec .pc-l, #hq-settings #st-shoptv .st-sec-h h3 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.3; letter-spacing: 0; color: var(--md-ink2); }
 #hq-settings #st-shoptv .st-sec-h { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; min-height: 36px; margin: 0; padding: 0; border: 0; gap: 0; }
 #hq-settings #st-shoptv .st-sec-ic { display: none; }
 #hq-settings #st-shoptv .st-sec-h p { margin: 4px 0 0; font-size: 14px; color: var(--md-ink2); }
@@ -92,7 +92,7 @@ html[data-theme="dark"] #hq-settings .st-rows > .st-seg { background: rgba(255,2
 #profiles .m-table-card.pc .m-table { background: transparent; }
 /* No one matches a search or filter, or no one yet (the empty block keeps only its Add person button). */
 #profiles .hq-team-none { padding: 4px 2px 6px; }
-#profiles .hq-team-none .pc-h { font-size: 22px; }
+#profiles .hq-team-none .pc-h { font-size: 20px; }
 /* Add person is the toolbar button (laptops) or the floating button (phones), so the old empty block and the chips go. */
 #profiles #emp-profile-grid.hq-team-empty, #profiles .m-table-card.pc:has(#emp-profile-grid.hq-team-empty) :is(.hq-team-chips, .pgx-chips) { display: none !important; }
 #profiles .m-table-card.pc:has(#emp-profile-grid.hq-team-empty) .hq-team-head { margin-bottom: 6px; }
@@ -140,7 +140,7 @@ html[data-theme="dark"] #profiles .m-table-card.pc .m-table :is(th, td) { backgr
 #admin .pc .pc-r .pgx-av { width: 38px; height: 38px; font-size: 13px; }
 #admin .pc .pc-r b { font-size: 15px; color: var(--md-ink); }
 #admin .pc .pc-t > span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-#admin .pc .pgx-when { flex: none; font-size: 12.5px; color: var(--md-ink2); }
+#admin .pc .pgx-when { flex: none; font-size: 13px; color: var(--md-ink2); }
 #admin .pc .pc-r:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { #admin .pc button.pc-r.pgx-row:hover { background: rgba(232,240,248,.95); } }
 html[data-theme="dark"] #admin .pc .pc-r.pgx-row { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }

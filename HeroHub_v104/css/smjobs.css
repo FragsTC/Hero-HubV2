@@ -113,7 +113,7 @@
 .smj-bar > .smj-chips .smj-fail { flex-basis: 100%; text-align: right; font-size: 13px; color: var(--m-text-3); }
 .smj-seg { margin-left: 4px; }   /* the view switch is the shared .hq-seg (css/hq-ui.css) */
 .smj-sum { margin: -2px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 15px; line-height: 1.3; color: var(--m-text-2); font-feature-settings: 'tnum' 1; }
-.smj-sum b { font-size: 22px; font-weight: 700; letter-spacing: -.015em; color: var(--m-text); }
+.smj-sum b { font-size: 20px; font-weight: 700; letter-spacing: -.015em; color: var(--m-text); }
 @media (max-width: 1023px) { .smj-sum { display: none; } }   /* the phone page header shows these numbers there */
 .smj-cal { min-width: 0; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius, 24px); box-shadow: var(--m-shadow); overflow: hidden; }
 .smj-scroll { overflow: auto; overscroll-behavior: contain; }

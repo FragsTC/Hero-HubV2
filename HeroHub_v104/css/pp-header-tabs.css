@@ -112,7 +112,7 @@ html[data-theme="dark"] {
   #boards-root .bdh-cnt, #boards-root .bdh-cnt.is-today, #boards-root .bdh-cnt.is-late { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; border-radius: 0; background: none; color: #fff; border-left: 1px solid rgba(255, 255, 255, .2); text-align: center; }
   #boards-root .bdh-cnt:first-child { border-left: 0; }
   #boards-root .bdh-cnt .bdh-ci { display: none; }
-  #boards-root .bdh-cnt b { font-size: 26px; line-height: 1; }
+  #boards-root .bdh-cnt b { font-size: 24px; line-height: 1; }
   #boards-root .bdh-cnt small { font-size: 13px; font-weight: 500; line-height: 1; opacity: .9; }
   #boards-root .bdh-cnt.is-late small::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #FF8FB0; margin-right: 6px; vertical-align: 1px; }
   .pgm .pgm-pts { display: block; padding: 4px 16px 4px; }

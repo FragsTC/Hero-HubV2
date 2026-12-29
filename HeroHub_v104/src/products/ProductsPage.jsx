@@ -1,6 +1,6 @@
 // The Products page in React: the things Hero sells on jobs, counted per place (the shop and each truck).
 //  Managers: Stock (each product, its total, the shop and a count per truck; tap a count to change it, the product to
-//    edit it; top up any truck), Service Minder (product sales to type into the work order, tick when entered, with
+//    edit it; top up any truck), ServiceMinder (product sales to type into the work order, tick when entered, with
 //    Undo) and History (every movement, by product and place).
 //  Techs: their truck's counts, and from midnight to noon the morning top-up card.
 // Same words, layout and class names as the page it replaces (css/products.css), so phones and laptops look as they
@@ -47,7 +47,7 @@ function heroHtml(S, f, smTodo) {
       body = (low ? '<div class="pgh-big">' + low + '<u>' + (low === 1 ? 'product to reorder' : 'products to reorder') + '</u></div>'
           : todo ? '<div class="pgh-big">' + todo + '<u>' + (todo === 1 ? 'sale to enter' : 'sales to enter') + '</u></div>'
           : '<div class="pgh-big">' + units + '<u>' + (units === 1 ? 'unit in stock' : 'units in stock') + '</u></div>') +
-        '<p class="pgh-sub">' + (low || todo ? units + (units === 1 ? ' unit' : ' units') + ' in stock' + (low && todo ? ', ' + todo + ' to enter in Service Minder' : '') : 'Nothing to reorder or enter') + '</p>' +
+        '<p class="pgh-sub">' + (low || todo ? units + (units === 1 ? ' unit' : ' units') + ' in stock' + (low && todo ? ', ' + todo + ' to enter in ServiceMinder' : '') : 'Nothing to reorder or enter') + '</p>' +
         (low || todo ? '<div class="pgh-acts">' + (low ? '<button type="button" data-pr-tab="stock">Reorder</button>' : '') + (todo ? '<button type="button" data-pr-tab="sm">Enter sales</button>' : '') + '</div>' : '');
     } else body = '<div class="pgh-big pr-calm">' + (S.products.length ? 'Nothing in stock' : 'No products yet') + '</div><p class="pgh-sub">' + (S.products.length ? 'Adjust the shop count when a delivery comes in.' : 'Add the products techs sell on jobs, with their price and what techs earn.') + '</p>';
     return window.hqHero({ icon: 'tag', title: 'Products', sub: list.length ? plural(list.length, 'product') + ' on sale' : 'Shop and truck stock', body, cls: 'pgx-pr' });
@@ -90,7 +90,7 @@ function Stock({ S, f, onEdit, onAdjust, onNew }) {
   );
 }
 
-// ---------- Service Minder ----------
+// ---------- ServiceMinder ----------
 function StPill({ x }) {
   const s = x.status || 'submitted';
   return s === 'approved' ? <span className="hq-dot-badge is-ok">Approved</span> : s === 'declined' ? <span className="hq-dot-badge is-bad">Declined</span> : <span className="hq-dot-badge is-warn">Waiting</span>;
@@ -120,9 +120,9 @@ function ServiceMinder({ S, f }) {
   list.forEach(x => { const k = done ? String(x.sm_entered_at).slice(0, 10) : String(x.date || x.at || '').slice(0, 10); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(x); });
   if (!done) order.sort();
   return (
-    <Card className="pr-sm" label="To enter in Service Minder">
+    <Card className="pr-sm" label="To enter in ServiceMinder">
       {head}
-      {!done && <p className="pr-lead">Add each sale to the job in Service Minder, then tick it.</p>}
+      {!done && <p className="pr-lead">Add each sale to the job in ServiceMinder, then tick it.</p>}
       {order.map(k => (
         <React.Fragment key={k}>
           <h3 className="pr-gh">{done ? 'Ticked ' + (/^(Today|Yesterday)$/.test(fmtDay(k)) ? fmtDay(k).toLowerCase() : fmtDay(k)) : fmtDay(k)}</h3>

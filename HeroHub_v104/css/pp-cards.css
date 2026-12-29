@@ -13,7 +13,7 @@
 .pc-p { --pc-glow: rgba(214,104,62,.11); --pc-ring: rgba(214,104,62,.15); }
 .pc-y { --pc-glow: rgba(224,161,0,.14); --pc-ring: rgba(224,161,0,.18); }
 .pc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; }
-.pc-l { font-size: 13.5px; font-weight: 600; color: var(--md-ink2); }
+.pc-l { font-size: 14px; font-weight: 600; color: var(--md-ink2); }
 .pc-go { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 9px 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--m-primary-text, var(--hq-blue-text, #0067A6)); background: rgba(255,255,255,.8); border: 1px solid #DCE5EE; box-shadow: 0 1px 2px rgba(17,28,45,.06); flex: none; position: relative; }
 .pc-go::after { content: ""; position: absolute; inset: -4px; }
 .pc-go .hh-icon, .pc-go svg { width: 15px; height: 15px; }
@@ -32,7 +32,7 @@ button.pc-r:active { transform: scale(.985); }
 .pc-ic { width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center; color: var(--m-primary-text, var(--hq-blue-text, #0067A6)); background: #fff; box-shadow: 0 1px 2px rgba(17,28,45,.08); }
 .pc-t { flex: 1; min-width: 0; display: block; }
 .pc-t b { display: block; font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pc-t > span { display: block; font-size: 12.5px; color: var(--md-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-t > span { display: block; font-size: 13px; color: var(--md-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-t em { font-style: normal; font-weight: 700; color: #B3261E; } .pc-t em.is-y { color: #8A6100; }
 .pc-amt { flex: none; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .pc-r > .hh-icon, .pc-r > svg { flex: none; color: var(--md-ink2); }

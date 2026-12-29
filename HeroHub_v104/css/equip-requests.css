@@ -33,7 +33,7 @@
 .eq-sub { margin: -6px 0 12px; color: var(--m-text-2); }
 .eq-lab { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--m-text-2); }
 .eq-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.eq-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 6px 0 12px; border-radius: 10px; background: var(--m-surface-2); border: 0; color: var(--m-text); font: 500 13.5px/1.2 var(--m-font, inherit); }
+.eq-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 6px 0 12px; border-radius: 10px; background: var(--m-surface-2); border: 0; color: var(--m-text); font: 500 14px/1.2 var(--m-font, inherit); }
 .eq-chip small { color: var(--m-text-2); }
 .eq-chip em { font-style: normal; color: var(--m-on-tint-warning); font-size: 13px; }
 .eq-chip button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--m-text-2); cursor: pointer; }
@@ -54,7 +54,7 @@
 .eq-form .m3-field { display: block; margin-top: 16px; }
 .eq-items { border-top: 1px solid var(--m-border); }
 .eq-items .eq-ck { width: 100%; }
-.eq-ck { display: flex !important; align-items: center; gap: 14px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--m-border); font-size: 15.5px; cursor: pointer; }
+.eq-ck { display: flex !important; align-items: center; gap: 14px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--m-border); font-size: 16px; cursor: pointer; }
 .eq-ck input { width: 22px; height: 22px; accent-color: var(--m-primary); flex: none; }
 .eq-ck span { flex: 1; }
 .eq-ck small { color: var(--m-text-2); font-size: 13px; }

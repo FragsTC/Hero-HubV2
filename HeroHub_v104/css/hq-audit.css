@@ -69,7 +69,7 @@ html body :is(.dg-ring-in small, .pc-ic.to-pd small, .uni-onesize, .pgm-tick, .p
 /* Each state gets a mark as well as a colour: solid = passed, ring = late, cross = failed, ! = missed, outline = didn't run. */
 .dg-h8 i, .dg-lg { position: relative; }
 .dg-h8 .failed::after, .dg-lg.failed::after, .dg-h8 .missed::after, .dg-lg.missed::after {
-  position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 800 11px/1 var(--m-font); content: "\00D7";
+  position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 800 12px/1 var(--m-font); content: "\00D7";
 }
 .dg-h8 .missed::after, .dg-lg.missed::after { content: "!"; color: #10202E; }
 .dg-h8 .failed, .dg-lg.failed { background-image: linear-gradient(rgba(0, 0, 0, .28), rgba(0, 0, 0, .28)); }

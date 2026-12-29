@@ -22,7 +22,7 @@
 /* Chips: people on an event, reasons for a weather call. */
 .ce-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ce-chip { position: relative; isolation: isolate; display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--m-border-strong);
-  background: var(--m-surface); color: var(--m-text); font: 500 13.5px var(--m-font); cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+  background: var(--m-surface); color: var(--m-text); font: 500 14px var(--m-font); cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
 .ce-chip:hover { background: color-mix(in srgb, var(--m-text) 4%, var(--m-surface)); }
 .ce-chip:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
 .ce-chip[aria-pressed="true"] { border-color: var(--m-primary); background: var(--m-primary-light); color: var(--m-primary-text); font-weight: 600; }

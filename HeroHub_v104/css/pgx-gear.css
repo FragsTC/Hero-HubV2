@@ -28,7 +28,7 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   .gx-pillb:active { transform: scale(.96); }
   .gx-card { background: var(--gx-card); border-radius: 24px; padding: 16px; margin-bottom: 12px; color: var(--gx-ink); }
   .gx-ch { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-  .gx-ch h3 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; color: var(--gx-ink); }
+  .gx-ch h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: var(--gx-ink); }
   .gx-ch span { font-size: 13px; color: var(--gx-ink3); }
   /* A card of rows that opens the app's other parts (sections, sheets). */
   .gx-more { display: block; background: var(--gx-card); border-radius: 24px; padding: 6px 16px; margin: 0 0 12px; }
@@ -68,7 +68,7 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #fi-root.fd .fl-art, #fi-root.fd .fl-cs, #fi-root.fd .fl-act, #fi-root.fd .fl-id > .fx-pill, #fi-root.fd .fl-id > .mt-badge, #fi-root.fd .fl-id small:not(.gx-ln) { display: none; }
   #fi-root.fd .fl-id { flex: 1; min-width: 0; }
   #fi-root.fd .fl-id strong { font-size: 15px; font-weight: 700; color: var(--gx-ink); }
-  #fi-root .gx-tl { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #fi-root .gx-tl { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
   #fi-root .gx-ln { display: block; font-size: 13px; color: var(--gx-ink3); }
   #fi-root .gx-act { display: flex; flex: none; }
   /* The rest sits behind the More card. */
@@ -95,7 +95,7 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #assets:has(#gx-eq-hero .pgh) > .tool-topbar { margin-bottom: 0; }
   /* The All / My tools / Requests switch inside the hero (mockup .seg). */
   #gx-eq-hero .gx-none { margin-top: 18px; }
-  #gx-eq-hero .gx-say { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; }
+  #gx-eq-hero .gx-say { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; }
   #gx-eq-hero .gx-seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(255,255,255,.16); border-radius: 99px; padding: 4px; margin-top: 16px; }
   #gx-eq-hero .gx-seg button { position: relative; z-index: 1; height: 36px; border: 0; background: none; font: 700 14px var(--m-font, Inter, sans-serif); color: #fff; cursor: pointer; transition: color .2s; }
   #gx-eq-hero .gx-seg button.on { color: #0B4F80; }
@@ -167,7 +167,7 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #forms-root .fm-head { display: none; }
   #forms-root .fm-signed { background: var(--gx-card); border: 0; box-shadow: none; border-radius: 24px; padding: 16px; margin: 0 0 12px; }
   #forms-root .fm-signed-h { padding: 0; margin-bottom: 12px; align-items: center; }
-  #forms-root .fm-signed-h h3 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; color: var(--gx-ink); }
+  #forms-root .fm-signed-h h3 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: var(--gx-ink); }
   #forms-root .fm-signed-h span { color: var(--gx-ink3); }
   #forms-root .fm-tools { padding: 0 0 10px; }
   #forms-root .fm-tools:not(.gx-find) { display: none; }
@@ -198,7 +198,7 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   /* balance failed to load: the header carries the message and Try again, so the card would only repeat it */
   #uni-root:has(.gx-uerr) .uni-balance { display: none; }
   #uni-root .gx-uerr { margin-top: 16px; }
-  #uni-root .gx-uerr-h { font-size: 27px; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; margin-bottom: 6px; }
+  #uni-root .gx-uerr-h { font-size: 28px; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; margin-bottom: 6px; }
   #uni-root .gx-uerr-btn { margin-top: 14px; min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: #fff; color: var(--hq-blue, #0074BA); font: 700 15px/1 var(--m-font, Inter, sans-serif); cursor: pointer; }
   #uni-root .gx-uerr-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   #uni-root .gx-al { display: flex; align-items: center; gap: 16px; margin-top: 18px; }
@@ -206,7 +206,7 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #uni-root .gx-ring circle { fill: none; stroke-width: 7; }
   #uni-root .gx-ring .tr { stroke: rgba(255,255,255,.22); }
   #uni-root .gx-ring .fg { stroke: #fff; stroke-linecap: round; transition: stroke-dashoffset .6s cubic-bezier(.22, 1, .36, 1); }
-  #uni-root .gx-al-n { margin-top: 0; font-size: 40px; }
+  #uni-root .gx-al-n { margin-top: 0; font-size: 36px; }
   #uni-root .gx-al .pgh-sub { margin-top: 4px; }
   #uni-root .uni-item-media:has(> .uni-item-ph) { aspect-ratio: auto; height: 96px; margin: 10px 10px 0; border-radius: 16px; overflow: hidden; }
   #uni-root .uni-item-ph { position: absolute; inset: 0; display: grid; place-items: center; }
@@ -236,7 +236,7 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #uni-root .uni-item-controls:has(select) { position: relative; height: 0; margin: 0; overflow: visible; }
   #uni-root .uni-item-controls select { position: absolute; top: 0; left: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
   #uni-root .uni-item-controls { margin-top: 0; }
-  #uni-root .uni-onesize { font-size: 11px; font-weight: 700; color: var(--gx-ink2); margin: 4px 0 6px; }
+  #uni-root .uni-onesize { font-size: 12px; font-weight: 700; color: var(--gx-ink2); margin: 4px 0 6px; }
   /* Sizes: one row of equal, finger-sized buttons across the card (the small chips were hard to read and hit). */
   #uni-root .gx-sz { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 6px; margin: 8px 0 10px; }
   #uni-root .gx-sz button { min-width: 0; height: 40px; padding: 0; border: 0; border-radius: 12px; background: var(--gx-bg); color: var(--gx-ink2); font: 700 14px/1 var(--m-font, Inter, sans-serif); cursor: pointer; position: relative; z-index: 1; }
@@ -249,7 +249,7 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #uni-root .uni-add.btn-primary:active { transform: scale(.97); }
   /* My orders: a card of rows under the catalog. */
   #uni-root .uni-orders { margin-top: 12px; gap: 0; background: var(--gx-card); border-radius: 24px; padding: 16px; }
-  #uni-root .uni-orders > .section-title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 4px; color: var(--gx-ink); }
+  #uni-root .uni-orders > .section-title { font-size: 16px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 4px; color: var(--gx-ink); }
   #uni-root .uni-order.m-card, #uni-root .uni-orders .uni-empty.m-card { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 10px 0; margin: 0; border-top: 1px solid var(--gx-line); }
   #uni-root .uni-orders .uni-empty.m-card { border-top: 0; text-align: left; align-items: flex-start; color: var(--gx-ink3); }
   #uni-root .uni-page, #uni-root .uni-page.has-cart { padding-bottom: 24px; }

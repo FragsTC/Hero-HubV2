@@ -45,7 +45,7 @@
 /* Balance: one figure, one bar, one legend line */
 .to-bal { display: grid; grid-template-columns: auto 1fr; gap: 6px 28px; align-items: center; padding: 20px 24px !important; margin-bottom: 24px; border: 1px solid var(--m-border); border-radius: var(--m-radius-lg); }
 .to-bal-fig { display: flex; align-items: baseline; gap: 6px; }
-.to-bal-fig strong { font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--m-text); }
+.to-bal-fig strong { font-size: 36px; font-weight: 700; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--m-text); }
 .to-bal-fig span { font-size: 14px; color: var(--m-text-2); }
 .to-bal-sub { grid-column: 1; font-size: 13px; color: var(--m-text-2); }
 .to-bal-right { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
@@ -202,7 +202,7 @@ textarea.to-input { resize: none; height: 76px; display: block; }
   .to-cta { display: flex !important; width: 100%; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 0 0 22px; border-radius: 30px; font-size: 15px; }
   .to-bal { grid-template-columns: 1fr; gap: 4px; padding: 18px !important; margin-bottom: 14px; }
   .to-bal-right { grid-column: 1; grid-row: auto; margin-top: 12px; }
-  .to-bal-fig strong { font-size: 30px; }
+  .to-bal-fig strong { font-size: 28px; }
   .to-legend { gap: 4px 14px; }
   .to-legend .to-of { margin-left: 0; flex-basis: 100%; }
   .to-grp { padding: 12px 16px 2px; }
@@ -286,7 +286,7 @@ body.m3-rail.m3-has-fab #to-request-btn, body.m3-bnav.m3-has-fab #to-request-btn
 /* ===== Calm pass: option cards, swipe rows, badges ===== */
 /* Request Type: three option cards instead of a row of radio dots. timeoff.js adds the icon tile. */
 .to-kind .m3-radios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 4px; }
-.to-kind .m3-radio.to-opt { position: relative; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; min-height: 0; padding: 12px 10px; border: 1px solid var(--m-border); border-radius: var(--m-radius-md); background: var(--m-surface); font-size: 13.5px; font-weight: 600; transition: border-color var(--hq-t-out) var(--hq-ease), box-shadow var(--hq-t-out) var(--hq-ease), transform var(--hq-t-out) var(--hq-ease); }
+.to-kind .m3-radio.to-opt { position: relative; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; min-height: 0; padding: 12px 10px; border: 1px solid var(--m-border); border-radius: var(--m-radius-md); background: var(--m-surface); font-size: 14px; font-weight: 600; transition: border-color var(--hq-t-out) var(--hq-ease), box-shadow var(--hq-t-out) var(--hq-ease), transform var(--hq-t-out) var(--hq-ease); }
 html[data-theme="dark"] .to-kind .m3-radio.to-opt { background: var(--m-surface-2); }
 .to-kind .to-opt .m3-radio-dot { position: absolute; top: 12px; right: 12px; width: 18px; height: 18px; border-width: 1.5px; border-color: var(--m-border-strong); }
 .to-kind .to-opt input:checked + .m3-radio-dot { border: 5px solid var(--m-primary); }

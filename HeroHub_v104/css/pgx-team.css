@@ -26,7 +26,7 @@
   .pgx-tl { width: 42px; height: 42px; flex: none; border-radius: 14px; display: grid; place-items: center; }
   .pgx-card { background: var(--m-surface); border-radius: 24px; padding: 16px; margin: 0 0 12px; box-shadow: var(--m-shadow, none); }
   .pgx-ch { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-  .pgx-ch h3 { margin: 0; font: 700 17px/1.3 var(--m-font, Inter, sans-serif); letter-spacing: -.01em; color: var(--m-text); }
+  .pgx-ch h3 { margin: 0; font: 700 16px/1.3 var(--m-font, Inter, sans-serif); letter-spacing: -.01em; color: var(--m-text); }
   .pgx-ch span { font-size: 13px; color: var(--m-text-3); }
   .pgx-grow { flex: 1; min-width: 0; }
 
@@ -83,7 +83,7 @@
   html body.m-topbar-on #teamchat.screen.active.m-chat-reading:not(#login) { padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important; }
   #teamchat.m-chat-reading .m-chat-body { background: transparent; border-color: transparent; box-shadow: none; border-radius: 0; overflow: visible; }
   #teamchat.m-chat-reading .m-chat-pane-head { background: var(--hq-blue, #0074BA); color: #fff; border: 0; border-radius: 30px; min-height: 76px; padding: 0 10px 0 8px; margin-bottom: 8px; }
-  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-head-text strong { color: #fff; font: 700 19px/1.2 var(--m-font, Inter, sans-serif); }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-head-text strong { color: #fff; font: 700 18px/1.2 var(--m-font, Inter, sans-serif); }
   #teamchat.m-chat-reading .m-chat-pane-head .m-chat-head-sub, #teamchat.m-chat-reading .m-chat-pane-head .m-chat-head-sub * { color: rgba(255,255,255,.9); }
   #teamchat.m-chat-reading .m-chat-pane-head .m-chat-icon-btn { color: #fff; width: 44px; height: 44px; border-radius: 50%; }
   #teamchat.m-chat-reading .m-chat-pane-head .m-chat-icon-btn:hover, #teamchat.m-chat-reading .m-chat-pane-head .m-chat-icon-btn[aria-expanded="true"] { background: rgba(255,255,255,.18); }
@@ -122,7 +122,7 @@
   #announcements .pgx-seen-n { padding: 6px 0; border: 0; background: none; color: #fff; font: 500 13px/1.2 var(--m-font, Inter, sans-serif); opacity: .9; cursor: pointer; text-align: left; }
   #announcements .pgx-seen-n[aria-expanded="true"] { text-decoration: underline; text-underline-offset: 3px; }
   #announcements .pgx-stk { display: flex; }
-  #announcements .pgx-stk span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; margin-left: -8px; background: #fff; color: #0B4F80; border: 2px solid var(--hq-blue, #0074BA); font: 800 11px/1 var(--m-font, Inter, sans-serif); animation: pgx-pop .45s calc(var(--i, 0) * 70ms) cubic-bezier(.3, 1.4, .5, 1) both; }
+  #announcements .pgx-stk span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; margin-left: -8px; background: #fff; color: #0B4F80; border: 2px solid var(--hq-blue, #0074BA); font: 800 12px/1 var(--m-font, Inter, sans-serif); animation: pgx-pop .45s calc(var(--i, 0) * 70ms) cubic-bezier(.3, 1.4, .5, 1) both; }
   #announcements .pgx-stk span:first-child { margin-left: 0; }
   #announcements .pgx-stk span.pgx-pop { animation: pgx-popin .55s cubic-bezier(.3, 1.7, .5, 1) both; }
   #announcements .pgx-gotit { flex: none; margin-left: auto; height: 38px; padding: 0 16px; border-radius: 19px; border: 0; background: #fff; color: #0B4F80; font: 700 14px/1 var(--m-font, Inter, sans-serif); cursor: pointer; white-space: nowrap; }
@@ -130,7 +130,7 @@
   #announcements .pgx-gotit:disabled { opacity: .6; }
   #announcements .pgx-seen-who { display: grid; gap: 6px; margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .14); font-size: 13px; line-height: 1.45; animation: pgx-rise .3s var(--pgx-ease) both; }
   #announcements .pgx-seen-who b { display: block; font-size: 13px; }
-  #announcements .pgx-ann-none { font-size: 34px; }
+  #announcements .pgx-ann-none { font-size: 36px; }
   #announcements :is(.pgx-pin-acts button, .pgx-gotit, .pgx-seen-n, .pgx-pin-more):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
   #announcements .pgx-nw-list { display: flex; flex-direction: column; gap: 12px; }
@@ -141,7 +141,7 @@
   #announcements .pgx-nw-top .pgx-tag { height: 24px; padding: 0 9px; }
   #announcements .pgx-nw-pin { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--m-text-2); }
   #announcements .pgx-nw-when { margin-left: auto; font-size: 13px; color: var(--m-text-3); white-space: nowrap; }
-  #announcements .pgx-nw-title { display: block; width: 100%; padding: 0; margin: 0 0 10px; border: 0; background: none; text-align: left; font: 700 17px/1.45 var(--m-font, Inter, sans-serif); color: var(--m-text); cursor: pointer; overflow-wrap: anywhere; }
+  #announcements .pgx-nw-title { display: block; width: 100%; padding: 0; margin: 0 0 10px; border: 0; background: none; text-align: left; font: 700 16px/1.45 var(--m-font, Inter, sans-serif); color: var(--m-text); cursor: pointer; overflow-wrap: anywhere; }
   #announcements .pgx-nw-title:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 4px; border-radius: 6px; }
   #announcements .pgx-nw-text { margin: 0 0 6px; font-size: 15px; line-height: 1.5; color: var(--m-text-2); white-space: pre-wrap; overflow-wrap: anywhere; animation: pgx-fade .3s var(--pgx-ease) both; }
   #announcements .pgx-nw-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; min-height: 36px; }
@@ -209,7 +209,7 @@
   html body #profiles #emp-profile-grid tr.emp-row.is-open > td.emp-c-phone { grid-column: 1; }
   html body #profiles #emp-profile-grid tr.emp-row.is-open > td.emp-c-truck { grid-column: 2; }
   html body #profiles #emp-profile-grid tr.emp-row.is-open > :is(td.emp-c-sign, td.emp-c-hire) { grid-column: 3; }
-  #profiles #emp-profile-grid tr.emp-row.is-open td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 11px; font-weight: 500; color: var(--m-text-3); }
+  #profiles #emp-profile-grid tr.emp-row.is-open td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 12px; font-weight: 500; color: var(--m-text-3); }
   #profiles #emp-profile-grid tr.emp-row.is-open .emp-c-phone a { padding: 0; margin: 0; font-size: 13px; }
   #profiles #emp-profile-grid tr.emp-row.is-open .hq-signin { font-size: 13px; white-space: nowrap; }
   #profiles #emp-profile-grid tr.emp-row.is-open .hq-signin small { display: block; }
@@ -236,7 +236,7 @@
   #admin .pgx-gl small { font-size: 12px; line-height: 1.25; opacity: .9; }
   /* Zero counts: all four at 0 become a sentence; otherwise only the tiles above 0, then one line. */
   #admin .pgx-gl-none { margin-top: 16px; }
-  #admin .pgx-gl-say { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; }
+  #admin .pgx-gl-say { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; }
   #admin .pgx-gl-rest { margin-top: 10px; }
   #admin .pgx-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--m-border); animation: pgx-rise .45s calc(150ms + var(--i, 0) * 70ms) var(--pgx-ease) both; }
   #admin .pgx-ch + .pgx-row { border-top: 0; }
@@ -254,7 +254,7 @@
   #admin .pgx-tline i.is-mint { background: var(--pgx-mintk); } #admin .pgx-tline i.is-peach { background: var(--pgx-peachk); } #admin .pgx-tline i.is-butter { background: var(--pgx-butterk); }
   #admin .pgx-tline b { color: var(--m-text); }
   #admin .pgx-tline small { display: block; font-size: 12px; color: var(--m-text-3); }
-  #admin .pgx-av { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 700 11px/1 var(--m-font, Inter, sans-serif); }
+  #admin .pgx-av { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 var(--m-font, Inter, sans-serif); }
   #admin .pgx-ghost { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; min-height: 50px; margin: 0 0 16px; border: 0; border-radius: 25px; background: var(--m-surface); color: var(--m-primary-text); font: 700 16px/1 var(--m-font, Inter, sans-serif); cursor: pointer; box-shadow: var(--m-shadow, none); }
   #admin .pgx-ghost:active { transform: scale(.98); }
   #admin :is(.pgx-pillb, .pgx-ghost):focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }

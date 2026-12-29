@@ -83,7 +83,7 @@ html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-
 #teamchat .m-chat-pane-head { display: flex; align-items: center; gap: 12px; min-height: 68px; flex: none; padding: 0 16px 0 24px; border-bottom: 1px solid var(--m-border); }
 #teamchat .m-chat-pane-head .m-chat-tile.is-head { width: 40px; height: 40px; background: var(--m-primary-light); color: var(--m-primary-text); box-shadow: none; }
 #teamchat .m-chat-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-#teamchat .m-chat-pane-head .m-chat-head-text strong { margin: 0; font: 600 17px/1.25 var(--m-font); letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#teamchat .m-chat-pane-head .m-chat-head-text strong { margin: 0; font: 600 16px/1.25 var(--m-font); letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #teamchat .m-chat-pane-head .m-chat-head-sub { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; color: var(--m-text-2); white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
 #teamchat .m-chat-live { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--m-success); }
 #teamchat .m-chat-dot-sep { color: var(--m-text-3); }

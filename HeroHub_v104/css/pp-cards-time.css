@@ -15,9 +15,9 @@ html[data-theme="dark"] :is(#timeoff, #calendar, #announcements, #digest, #repor
 html[data-theme="dark"] :is(#timeoff, #calendar, #announcements, #digest, #reports) .pc-t em.is-b { color: #6CB8EC; }
 html[data-theme="dark"] :is(#timeoff, #calendar, #announcements, #digest, #reports) .pc-t em.is-n { color: var(--md-ink2); }
 /* Initials in a row's icon square. */
-:is(#timeoff, #calendar, #announcements, #digest, #reports) .pc-ic.to-pav { border-radius: 50%; font-size: 12.5px; font-weight: 700; color: var(--md-ink); }
+:is(#timeoff, #calendar, #announcements, #digest, #reports) .pc-ic.to-pav { border-radius: 50%; font-size: 13px; font-weight: 700; color: var(--md-ink); }
 /* A small group label between rows ("Coming up", "Earlier this year"). */
-:is(#timeoff, #reports) .to-pgrp { margin: 6px 4px 0; font-size: 12.5px; font-weight: 700; color: var(--md-ink3); }
+:is(#timeoff, #reports) .to-pgrp { margin: 6px 4px 0; font-size: 13px; font-weight: 700; color: var(--md-ink3); }
 :is(#timeoff, #reports) .pc-rows > .to-pgrp:first-child { margin-top: 0; }
 
 /* ---------- Time Off (js/timeoff.js) ---------- */
@@ -31,7 +31,7 @@ html[data-theme="dark"] :is(#timeoff, #calendar, #announcements, #digest, #repor
 #timeoff .to-pc-none { margin: 12px 0 0; font-size: 14px; color: var(--md-ink2); }
 /* A date tile in the row's icon square. */
 #timeoff .pc-ic.to-pd { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1; color: var(--md-ink); }
-#timeoff .to-pd small { font-size: 10.5px; font-weight: 700; color: var(--m-primary-text, var(--hq-blue-text, #0067A6)); text-transform: uppercase; letter-spacing: .02em; }
+#timeoff .to-pd small { font-size: 12px; font-weight: 700; color: var(--m-primary-text, var(--hq-blue-text, #0067A6)); text-transform: uppercase; letter-spacing: .02em; }
 #timeoff .to-pd b { margin-top: 2px; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
 #timeoff .to-pr.is-past .pc-t b { color: var(--md-ink2); }
 #timeoff .to-pr .to-pr-note { white-space: normal; margin-top: 2px; color: var(--md-ink3); }
@@ -137,10 +137,10 @@ html[data-theme="dark"] #announcements .ann-pic.is-important { color: #F0C35A; }
 @media (max-width: 420px) { #announcements .ann-pc .pgx-nw-body { padding-left: 14px; } }
 /* Laptops: the posts sit in the same card as soft panels; their tools, receipts and Read more stay. */
 #announcements .ann-pc .ann-stream { gap: 8px; margin-top: 14px; }
-#announcements .ann-pc .ann-group { margin: 6px 4px 0; font-size: 12.5px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--md-ink3); }
+#announcements .ann-pc .ann-group { margin: 6px 4px 0; font-size: 13px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--md-ink3); }
 #announcements .ann-pc .ann-card { padding: 16px 18px; border-radius: 20px; box-shadow: none; background: rgba(240,245,250,.85); border: 1px solid rgba(220,229,238,.8) !important; }
 #announcements .ann-pc .ann-card.is-urgent { background: linear-gradient(90deg, rgba(253,237,232,.9), rgba(240,245,250,.85) 60%); border-color: rgba(229,83,61,.3) !important; }
-#announcements .ann-pc .ann-card h3 { margin-top: 12px; font-size: 17px; }
+#announcements .ann-pc .ann-card h3 { margin-top: 12px; font-size: 16px; }
 html[data-theme="dark"] #announcements .ann-pc .ann-card { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07) !important; }
 html[data-theme="dark"] #announcements .ann-pc .ann-card.is-urgent { background: linear-gradient(90deg, rgba(229,83,61,.14), rgba(255,255,255,.04) 60%); border-color: rgba(255,138,120,.3) !important; }
 @media (prefers-reduced-motion: reduce) { #announcements .ann-pc .pgx-nw-head > svg, #announcements .ann-pc .pgx-nw-head > .hh-icon { transition: none; } }
@@ -191,7 +191,7 @@ html[data-theme="dark"] #reports .rp-acts .btn-ghost:not(.rp-yes) { background: 
 
 /* Duo: "Who's off this week" beside or under the Time Off hero, in the Home card style and fed by the same list as the Team card. */
 .pgh-aside .to-aside-pc { display: flex; flex-direction: column; min-width: 0; color: var(--md-ink); }
-.pgh-aside .to-aside-pc .pc-h { margin-top: 2px; font-size: 26px; }
+.pgh-aside .to-aside-pc .pc-h { margin-top: 2px; font-size: 24px; }
 .pgh-aside .to-aside-pc .pc-lg { margin-top: 6px; }
 .pgh-aside .to-aside-pc .pc-rows { margin-top: 10px; gap: 5px; }
 .pgh-aside .to-aside-pc .pc-r { min-height: 48px; padding: 6px 10px; border-radius: 16px; }

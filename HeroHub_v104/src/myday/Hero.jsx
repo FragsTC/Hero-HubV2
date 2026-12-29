@@ -28,7 +28,7 @@ export function Hero({ icon, sub, children }) {
 
 // The big line under the title; it rises in when it changes (a new step).
 export function Big({ children }) {
-  return <m.div key={String(children)} className="pgh-big md-hbig" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}>{children}</m.div>;
+  return <m.div key={String(children)} className="pgh-big md-hbig is-say" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}>{children}</m.div>;
 }
 
 // Four bars: done ones full, the current one a third, the rest empty. Each moves from where it was.

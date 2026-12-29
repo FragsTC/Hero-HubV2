@@ -129,8 +129,6 @@ export function TopBar() {
           onClick={() => T && T.menu()} dangerouslySetInnerHTML={{ __html: icon('menu-2', 24) }} />
         <a className="m-topbar-brand" href="#" aria-label="Hero HQ home" onClick={e => { e.preventDefault(); if (T) T.goHome(); }}><img src="assets/hero-hq-icon.svg" alt="" /><span>Hero HQ</span></a>
         <div className="m-crumb" id="m-crumb" hidden={crumb.hidden}>
-          <a className="m-crumb-root" href="#" onClick={e => { e.preventDefault(); if (T) T.goHome(); }}>Hero HQ</a>
-          <span className="m-crumb-sep" aria-hidden="true">/</span>
           <AnimatePresence mode="popLayout" initial={false}>
             <m.span key={crumb.id + ':' + crumb.label} className="rch-crumb" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.08 } }} transition={POP}>
               <span className="m-crumb-ic" id="m-crumb-ic" aria-hidden="true" dangerouslySetInnerHTML={{ __html: crumb.icon ? icon(crumb.icon, 20) : '' }} />

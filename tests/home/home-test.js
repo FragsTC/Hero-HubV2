@@ -127,7 +127,7 @@ const CASES = {
       first: c.querySelector('.rh-group-h').textContent, row: (c.querySelector('.rh-group.is-pin [data-rh-row]') || { getAttribute() { return ''; } }).getAttribute('data-rh-row'),
       saved: ((window.hqPrefs.peek('home') || {}).pins || []).join() }; });
     await d.close();
-    check(tl.dots === tl.rows && tl.tags === tl.rows && tl.drawers === 1 && tl.lit === 1 && tl.mono && parseFloat(tl.radius) <= 8 && /^pto-/.test(tl.under) && tl.acts.join() === 'Approve,Review,Pin to top', 'timeline: ' + JSON.stringify(tl));
+    check(tl.dots === tl.rows && tl.tags === tl.rows && tl.drawers === 1 && tl.lit === 1 && !tl.mono && parseFloat(tl.radius) <= 8 && /^pto-/.test(tl.under) && tl.acts.join() === 'Approve,Review,Pin to top', 'timeline: ' + JSON.stringify(tl));
     check(/^Pinned/.test(pin.first) && pin.row === tl.under && pin.saved === tl.under, 'pin: ' + JSON.stringify(pin));
     check(mine < all && saved === 'me', 'needs ' + all + ' -> ' + mine + ', saved ' + saved);
     check(r.ids.length > 0 && r.ids.every(i => /^(truck-|insp|repair)/.test(i)), 'Trucks tab rows: ' + r.ids.join());

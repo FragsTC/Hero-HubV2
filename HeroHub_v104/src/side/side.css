@@ -40,24 +40,24 @@ body.hh-desktop-ui.m-mini .sd.m-sidebar, body.hh-desktop-ui.m-mini .sd.m-sidebar
 .sd-me { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 4px; margin: -4px; border: 0; border-radius: 32px; background: none; cursor: pointer; text-align: left; }
 .sd-av { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
   font: 700 13px/1 var(--m-font, inherit); letter-spacing: .02em; color: var(--sd-text); background: var(--sd-chip); box-shadow: 0 0 0 3px var(--sd-ring), 0 0 0 4px var(--sd-line); }
-.sd-av.is-me { width: 54px; height: 54px; font-size: 17px; color: #fff; background: #0E3A5C; }
+.sd-av.is-me { width: 54px; height: 54px; font-size: 16px; color: #fff; background: #0E3A5C; }
 html[data-theme="dark"] .sd-av.is-me { background: #1B5E8F; }
 .sd-dot { position: absolute; right: -2px; top: -2px; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--sd-bg); background: #B4BFCD; }
 html[data-theme="dark"] .sd-dot { background: #4A5B73; }
 .sd-dot.is-on { background: var(--sd-green); }
 .sd-me-t { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.sd-me-t b { font: 700 17px/1.2 var(--m-font, inherit); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-me-t b { font: 700 16px/1.2 var(--m-font, inherit); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sd-me-t small { font-size: 13px; line-height: 1.2; color: var(--sd-muted); }
 .sd-me:hover .sd-me-t b { color: var(--sd-on); }
 html[data-theme="dark"] .sd-me:hover .sd-me-t b { color: #7DBBF5; }
 /* the fold tab hugs the panel's right edge */
-.sd-fold { flex: none; width: 46px; height: 42px; border: 0; border-radius: 21px 0 0 21px; background: var(--sd-on); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background-color .12s; }
+.sd-fold { flex: none; width: 46px; height: 42px; border: 0; border-radius: 21px 0 0 21px; background: var(--sd-on); color: #fff !important; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background-color .12s; }
 .sd-fold:hover { background: color-mix(in srgb, var(--sd-on) 86%, #000); }
 .sd-fold-i { display: inline-flex; }
 
 /* ----- search ----- */
 .sd-search { flex: none; display: flex; align-items: center; gap: 16px; width: 100%; height: 48px; padding: 0 18px; margin-bottom: 14px; box-sizing: border-box; border: 1px solid var(--sd-line); border-radius: 24px;
-  background: var(--sd-well); color: var(--sd-muted); font-size: 14.5px; font-weight: 600; cursor: pointer; text-align: left; transition: border-color .12s, color .12s; }
+  background: var(--sd-well); color: var(--sd-muted); font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; transition: border-color .12s, color .12s; }
 .sd-search:hover { border-color: color-mix(in srgb, var(--sd-on) 55%, var(--sd-line)); color: var(--sd-text); }
 .sd-search > span:not(.sd-ic) { flex: 1 1 auto; }
 
@@ -78,7 +78,7 @@ html[data-theme="dark"] .sd-me:hover .sd-me-t b { color: #7DBBF5; }
 .sd-ping { position: absolute; right: -3px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--sd-red); box-shadow: 0 0 0 2px var(--sd-bg); }
 .sd-row.is-on .sd-ping { box-shadow: 0 0 0 2px var(--sd-on); }
 .sd-n { flex: none; min-width: 28px; height: 26px; padding: 0 8px; box-sizing: border-box; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center;
-  font: 700 12.5px/1 var(--m-font, inherit); font-variant-numeric: tabular-nums; color: var(--sd-muted); background: var(--sd-chip); }
+  font: 700 13px/1 var(--m-font, inherit); font-variant-numeric: tabular-nums; color: var(--sd-muted); background: var(--sd-chip); }
 .sd-row.is-on .sd-n { color: #fff; background: rgba(8, 30, 60, .28); }
 .sd-mini-b { position: relative; flex: none; width: 30px; height: 30px; margin-right: 8px; border: 1.5px dashed color-mix(in srgb, var(--sd-on) 70%, transparent); border-radius: 50%; background: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
   color: var(--sd-on); transition: background-color .12s, border-color .12s, opacity .12s; }
@@ -95,7 +95,7 @@ html[data-theme="dark"] .sd-mini-b { color: #6DB1F2; border-color: rgba(109, 177
 .sd-cap > i, .sd-team-h > i { display: block; height: 1px; background: var(--sd-line); }
 .sd-chev { display: inline-flex; flex: none; color: var(--sd-muted); margin: 0 2px 0 -6px; }
 .sd-allbox, .sd-allbox > div { display: flex; flex-direction: column; gap: 4px; }
-.sd-allbox .sd-row-b { height: 42px; font-size: 14.5px; }
+.sd-allbox .sd-row-b { height: 42px; font-size: 14px; }
 
 /* ----- team ----- */
 .sd-team { margin-top: 22px; }
@@ -108,7 +108,7 @@ html[data-theme="dark"] .sd-link { color: #6DB1F2 !important; }
 .sd-team ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .sd-person-b { width: 100%; display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 10px 0 12px; box-sizing: border-box; border: 0; border-radius: 28px; background: none; cursor: pointer; text-align: left; transition: background-color .12s; }
 .sd-person-b:hover { background: var(--sd-hover); }
-.sd-person-t { flex: 1 1 auto; min-width: 0; font: 600 14.5px/1.25 var(--m-font, inherit); color: var(--sd-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-person-t { flex: 1 1 auto; min-width: 0; font: 600 14px/1.25 var(--m-font, inherit); color: var(--sd-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sd-person:not(.is-on) .sd-person-t { color: color-mix(in srgb, var(--sd-text) 72%, var(--sd-bg)); }
 .sd-act { flex: none; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--sd-on); transition: background-color .12s; }
 html[data-theme="dark"] .sd-act { color: #6DB1F2; }
@@ -141,7 +141,7 @@ html[data-theme="dark"] .sd-act { color: #6DB1F2; }
 
 /* ----- the rail's floating label ----- */
 .sd-tip { position: fixed; z-index: 1300; margin-top: -19px; height: 38px; padding: 0 14px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; border-radius: 10px; pointer-events: none; white-space: nowrap;
-  background: #0B1626; color: #fff; font: 600 13.5px/1 var(--m-font, inherit); box-shadow: 0 8px 20px rgba(11, 22, 38, .22); }
+  background: #0B1626; color: #fff; font: 600 14px/1 var(--m-font, inherit); box-shadow: 0 8px 20px rgba(11, 22, 38, .22); }
 .sd-tip::before { content: ""; position: absolute; left: -4px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 2px; background: inherit; transform: rotate(45deg); }
 html[data-theme="dark"] .sd-tip { background: #EEF3F9; color: #0B1626; }
 .sd-tip small { font-size: 13px; font-weight: 500; opacity: .7; }

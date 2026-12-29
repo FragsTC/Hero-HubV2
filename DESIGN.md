@@ -29,7 +29,8 @@ Hero HQ is the staff app for Window Hero Triangle: techs clock in, check out gea
 ## Type
 
 - One family: Inter (`HeroHub_v104/assets/fonts/inter-latin-var.woff2`, weights 400–700, served from the site). Weight 800 in the display styles renders as the heaviest available.
-- Use the styles as named: `hero-number` for the one big figure in a header, `empty-headline` for the zero sentence, `page-title` for the header title, `card-title` for cards, `body` for text, `label` for field labels, `small` for badges, chips and compact buttons.
+- One scale: 12, 13, 14, 15, 16, 18, 20, 24, 28, 36 and 46px. Never a size in between (12.5, 13.5, 17, 22). Numbers and times are Inter with tabular figures, never a monospace face (only error text and copied spreadsheet data keep one). Outside the scale: Announcements, Upsells, Members and the Shop TV, which have their own look, and words drawn inside a picture (lockers, trucks, the shop, holiday art).
+- Use the styles as named: `hero-number` for the one big figure in a header, `empty-headline` for the zero sentence, `page-title` for the header title (20px in the top bar on computers), `card-title` for cards, `body` for text, `label` for field labels, `small` for badges, chips and compact buttons.
 - Nothing below 13px except `tab-bar-label` (12px) and, where the space is fixed, 12px for calendar hour labels, month-grid chips, count bubbles and initials in small avatars. Figures in headers and tables use tabular numerals (`font-feature-settings: 'tnum' 1`).
 
 ## Shape and space
@@ -56,6 +57,7 @@ Hero HQ is the staff app for Window Hero Triangle: techs clock in, check out gea
 - Foldable iPhone (the status bar runs down one side): the tab bar becomes a side dock of dark navy capsules in both themes, like Instagram's. A small capsule holds Add (a sheet of things to start: the page's own action first, then quote, time off, check, equipment request) and the bell; the dock below holds the pages, the current one in a darker circle with no name, counts as red bubbles, and your initials last for the menu. There the FAB and the header bell give way to the dock.
 - On the page, not in a tile (`css/on-page.css`, 1024px and up): a page's information has no card fill, edge, shadow or corners around it. One section has nothing around it; several each get a hairline on top and 32 to 48px between them; side columns get a hairline on their left. Boxes are for things you pick or press, drawn things, pop-outs, and Home, whose cards are moved and sized one by one. A new page adds its section class to that file.
 - Every page fills the window's width, with no maximum, and follows it as it is resized. The Calendar fills the height too (`fit` on `ScheduleView`). Only running text is held to a readable line (90ch).
+- One title per page: on computers the top bar says the page's name (no "Hero HQ /" in front), and the page does not repeat it. On phones the blue header says it. That header holds one number (`hero-number`) or one sentence (`empty-headline`); a step such as "Pick your truck" is a sentence.
 - Desktop: a 75px icon rail (`m-mini-w`) plus a 270px menu panel (`m-sidebar-w`), a 70px top bar. The page header is phone-only; desktop must look unchanged when phone headers change.
 
 ## Iconography
@@ -140,12 +142,12 @@ Inter for everything (`--m-font`). Sizes in px.
 | Style | Size / line height | Weight | Example | Use |
 |---|---|---|---|---|
 | `hero-number` | 46px / 1, -0.03em | 800 | 38.5 hrs | The one big figure in a phone page header, white on m-primary. |
-| `empty-headline` | 27px / 1.15, -0.02em | 800 | You're all clear | The sentence that replaces zeros in a page header. |
-| `page-title` | 19px / 1.2, -0.01em | 700 | Time Off | Title row of the page header. |
+| `empty-headline` | 28px / 1.15, -0.02em | 800 | You're all clear | The sentence that replaces zeros in a page header. |
+| `page-title` | 18px / 1.2, -0.01em | 700 | Time Off | Title row of the page header. |
 | `card-title` | 18px / 1.3 | 600 | Trucks today | Card heading (.m-card-title). |
 | `hero-button` | 16px / 1.2 | 700 | Start my day | White button inside the page header. |
 | `button` | 15px / 1 | 600 | Request time off | m3-btn and FAB labels. |
-| `tab` | 14.5px / 1 | 600 | Requests | m3-tab labels. |
+| `tab` | 14px / 1 | 600 | Requests | m3-tab labels. |
 | `body` | 14px / 1.5 | 400 | Ladder 2 is due back at the shop by 5 PM. | Default text, fields, alerts. |
 | `label` | 14px / 1.3 | 600 | Customer's name | Field labels. |
 | `small` | 13px / 1.35 | 600 | Due today | Badges, chips, table headers, timestamps, page-header sub line, compact buttons (.btn-primary is 13px 600). |

@@ -47,7 +47,7 @@
 /* ---------- the manager page ---------- */
 .ot-page { display: flex; flex-direction: column; gap: 12px; }
 .ot-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.ot-h { margin: 0; font-size: 22px; font-weight: 700; color: var(--m-text); }
+.ot-h { margin: 0; font-size: 20px; font-weight: 700; color: var(--m-text); }
 .ot-hsub { margin: 2px 0 0; color: var(--m-text-2); font-size: 14px; }
 .ot-tabs { margin: 0; }
 .ot-mt { margin-top: 12px; }

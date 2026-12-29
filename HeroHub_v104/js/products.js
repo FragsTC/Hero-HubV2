@@ -2,7 +2,7 @@
 // per place: the shop and each truck. Every count change goes through a database function that writes a movement row
 // and never lets a count go below zero; this page only reads the tables and calls those functions.
 //  Managers: tabs Stock (each product with its total, shop count and a chip per truck; tap a count to adjust it, tap
-//    the product to edit it; top up any truck), Service Minder (product sales still to type into the work order, tick
+//    the product to edit it; top up any truck), ServiceMinder (product sales still to type into the work order, tick
 //    when entered, with Undo) and History (every movement, filtered by product and place).
 //  Techs: their truck's counts only.
 //  A tech with a truck sees "Top up Truck 2" on the Products page from midnight until he taps Loaded or it's noon;
@@ -186,7 +186,7 @@
         body = (low ? '<div class="pgh-big">' + low + '<u>' + (low === 1 ? 'product to reorder' : 'products to reorder') + '</u></div>'
             : todo ? '<div class="pgh-big">' + todo + '<u>' + (todo === 1 ? 'sale to enter' : 'sales to enter') + '</u></div>'
             : '<div class="pgh-big">' + units + '<u>' + (units === 1 ? 'unit in stock' : 'units in stock') + '</u></div>') +
-          '<p class="pgh-sub">' + (low || todo ? units + (units === 1 ? ' unit' : ' units') + ' in stock' + (low && todo ? ', ' + todo + ' to enter in Service Minder' : '') : 'Nothing to reorder or enter') + '</p>' +
+          '<p class="pgh-sub">' + (low || todo ? units + (units === 1 ? ' unit' : ' units') + ' in stock' + (low && todo ? ', ' + todo + ' to enter in ServiceMinder' : '') : 'Nothing to reorder or enter') + '</p>' +
           (low || todo ? '<div class="pgh-acts">' + (low ? '<button type="button" data-pr-tab="stock">Reorder</button>' : '') + (todo ? '<button type="button" data-pr-tab="sm">Enter sales</button>' : '') + '</div>' : '');
       } else body = '<div class="pgh-big pr-calm">' + (S.products.length ? 'Nothing in stock' : 'No products yet') + '</div><p class="pgh-sub">' + (S.products.length ? 'Adjust the shop count when a delivery comes in.' : 'Add the products techs sell on jobs, with their price and what techs earn.') + '</p>';
       return hqHero({ icon: 'tag', title: 'Products', sub: list.length ? plural(list.length, 'product') + ' on sale' : 'Shop and truck stock', body: body, cls: 'pgx-pr' });
@@ -198,7 +198,7 @@
   }
   function tabsHtml(){
     var n = smTodo().length;
-    return '<div class="pr-head"><div class="m3-tabs is-fill pr-tabs" role="tablist" aria-label="Products">' + [['stock', 'Stock'], ['sm', 'Service Minder'], ['history', 'History']].map(function(t){
+    return '<div class="pr-head"><div class="m3-tabs is-fill pr-tabs" role="tablist" aria-label="Products">' + [['stock', 'Stock'], ['sm', 'ServiceMinder'], ['history', 'History']].map(function(t){
       return '<button type="button" class="m3-tab" role="tab" data-pr-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + (t[0] === 'sm' && n ? '<span class="m3-tab-n" aria-label="' + n + ' to enter">' + n + '</span>' : '') + '</button>';
     }).join('') + '</div>' + (S.tab === 'stock' && !S.missing ? '<div class="pr-acts"><button type="button" class="btn-secondary pr-btn" data-pr="topup">' + ic('truck', 18) + '<span>Top up a truck</span></button><button type="button" class="btn-primary pr-btn pr-add" data-pr="new">' + ic('plus', 18) + '<span>Add product</span></button></div>' : '') + '</div>';
   }
@@ -224,7 +224,7 @@
     }).join('') + '<p class="pr-foot">' + ic('info', 16) + '<span>Tap a count to change it. Amber means a truck is at its low alert or the shop is at its reorder level.</span></p></section>';
   }
 
-  // Service Minder: product sales the office still has to add to the work order.
+  // ServiceMinder: product sales the office still has to add to the work order.
   function smTodo(){ return S.sales.filter(function(x){ return !x.sm_entered_at && (x.status || 'submitted') !== 'declined'; }); }
   function smDone(){ return S.sales.filter(function(x){ return !!x.sm_entered_at; }).sort(function(a, b){ return String(b.sm_entered_at).localeCompare(String(a.sm_entered_at)); }).slice(0, 60); }
   function lineText(x){ return lines(x).map(function(l){ var p = prod(l.product_id); return (l.name || (p && p.name) || 'Product') + ' × ' + num(l.qty != null ? l.qty : l.quantity); }).join(', '); }
@@ -240,8 +240,8 @@
     var groups = {}, order = [];
     list.forEach(function(x){ var k = done ? String(x.sm_entered_at).slice(0, 10) : String(x.date || x.at || '').slice(0, 10); if(!groups[k]){ groups[k] = []; order.push(k); } groups[k].push(x); });
     if(!done) order.sort();
-    return '<section class="pr-card pr-sm" aria-label="To enter in Service Minder">' + head +
-      (done ? '' : '<p class="pr-lead">Add each sale to the job in Service Minder, then tick it.</p>') +
+    return '<section class="pr-card pr-sm" aria-label="To enter in ServiceMinder">' + head +
+      (done ? '' : '<p class="pr-lead">Add each sale to the job in ServiceMinder, then tick it.</p>') +
       order.map(function(k){
         return '<h3 class="pr-gh">' + esc(done ? 'Ticked ' + (/^(Today|Yesterday)$/.test(fmtDay(k)) ? fmtDay(k).toLowerCase() : fmtDay(k)) : fmtDay(k)) + '</h3><div class="pr-rows">' + groups[k].map(function(x){
           return '<div class="pr-smr' + (done ? ' is-done' : '') + '">' +

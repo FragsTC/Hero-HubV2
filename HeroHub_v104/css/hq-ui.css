@@ -201,7 +201,7 @@ html[data-theme="dark"], body.dark-mode { --hq-lift: 0 1px 2px rgba(0, 0, 0, .3)
    of being cut short ("Touch-Up Quote", "Commercial & Drone Quote"). Names that fit stay on one line. */
 @media (max-width: 1023px) {
   .pgh .pgh-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: normal; }
-  .pgx-ann-hero .pgh-title { font-size: 17px; }   /* "Announcements" is one long word: a size that fits beside the search and bell */
+  .pgx-ann-hero .pgh-title { font-size: 16px; }   /* "Announcements" is one long word: a size that fits beside the search and bell */
 }
 
 /* ---------- toolbar controls (8.76.86) ----------

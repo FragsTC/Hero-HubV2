@@ -17,9 +17,9 @@
 .bq-ico { flex: none; width: 36px; height: 36px; border-radius: var(--m-radius-md); display: grid; place-items: center; background: var(--m-primary-light); color: var(--m-primary-text); }
 .bq-ico.is-warn { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
 .bq-ico.is-ok { background: var(--m-success-light); color: var(--m-on-tint-success); }
-.bq-big { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; font-feature-settings: 'tnum' 1; }
+.bq-big { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; font-feature-settings: 'tnum' 1; }
 /* A zero is a sentence, not a number. */
-.bq-zero { font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.bq-zero { font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
 .bq-quiet { margin: 8px 0 0; color: var(--m-text-2); font-size: 14px; line-height: 1.5; }
 .bq-mini { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 10px -8px -8px; }
 .bq-minirow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 8px; border: 0; border-radius: var(--m-radius-md); background: transparent; color: var(--m-text); font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms; }
@@ -81,7 +81,7 @@
   .bq-page { display: block; }
   /* the note about the scan is for laptops; on phones the Add a bid button would sit on top of it */
   .bq-page > .bq-foot { display: none; }
-  .pgx-bq .bq-calm { font-size: 27px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; margin-top: 18px; }
+  .pgx-bq .bq-calm { font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; margin-top: 18px; }
 }
 /* Inside the page header: one bar split by stage, with its legend. */
 .bq-lnotch { display: none; }
@@ -126,7 +126,7 @@
   .bq-top > .pgh .bq-lg { display: none; }
   .bq-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; flex: 1; min-height: 76px; }
   .bq-tiles > div { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; padding: 12px 12px 10px; border-radius: 18px; background: rgba(255,255,255,.16); }
-  .bq-tiles b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .bq-tiles b { font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
   .bq-tiles span { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; line-height: 1.25; }
   .bq-tiles i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
   .bq-lnotch { display: grid; position: absolute; z-index: 2; top: 0; left: 0; width: 66px; height: 66px; padding: 0 10px 10px 0; background: var(--m-bg, #EEF2F6); border-bottom-right-radius: 26px; }
