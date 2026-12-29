@@ -223,6 +223,13 @@ Each part's class names and the file that styles it. Previews of all of them are
 - Desktop cards in one row share one height. Heights snap to 60px steps with a 360px minimum (`hqWs.snapRows`), so rows never stagger; a card's content scrolls inside it only past that height.
 - Every task opens the same task screen, from Today, Tasks or a board.
 
+### Team Chat rules
+
+- Every channel is a room in the shop, and the open conversation sits under its picture: General the shop front (day or night with the theme), Jobs the garage, Scheduling the front office, Sales the sales room, Supplies the stocked shelves, Touch up a photo of a brush on glass. Groups are in the break room. A project shows the newest photo posted in it. A direct message shows the person's own colour and initials.
+- A person has one colour everywhere in chat. Only your own messages are blue, on the right.
+- The picture runs edge to edge, behind the status bar and the Duo's dock. Text, the message box and buttons stay clear of both.
+- Code is in `src/chat`; sending, unread counts and live updates are still `js/app.js` (`window.hqChatEngine`). `?chat=old` brings the old page back on one device. Test: `tests/chat/react-chat-test.js`.
+
 ## Shipping a change
 
 - New stylesheets load as `<link rel="stylesheet" href="…" media="print" onload="this.media='all'">` with a `<noscript>` copy, and go in the `service-worker.js` cache list.

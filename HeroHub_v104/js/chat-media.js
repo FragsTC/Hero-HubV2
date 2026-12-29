@@ -63,6 +63,7 @@
     paintTray(); notifyInput();
   }
   function paintTray(){
+    if(window.hqChatUI){ window.hqChatUI.input(); return; }
     var tray = $('tc-attach-tray'); if(!tray) return;
     tray.hidden = !staged.length;
     tray.innerHTML = staged.map(function(s){
@@ -173,7 +174,11 @@
   });
 
   window.hqChatMedia = {
-    ensureUi: ensureUi, html: html, hydrate: hydrate, upload: upload,
+    ensureUi: ensureUi,
+    // For the React page (src/chat), which draws the tray, the photos and the viewer itself.
+    staged: function(){ return staged; }, add: add, remove: remove, signed: signed, isVideo: isVideo,
+    url: function(a){ var c = a && urlCache[a.path]; return (a && a.local) || (c && c.url) || ''; },
+    html: html, hydrate: hydrate, upload: upload,
     count: function(){ return staged.length; },
     // Hand over what's in the tray for sending (and empty it); put it back if sending fails.
     take: function(){ var t = staged; staged = []; paintTray(); return t; },
