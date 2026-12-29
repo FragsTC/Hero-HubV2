@@ -12,7 +12,6 @@ import { Check, Err, IconBtn, Roll, Tag, rowIn } from './parts.jsx';
 import { STATUS, U, cents, errText, fmt, fmtDate, fmtW, orderLines, plural } from './data.js';
 
 const TAB_KEY = 'hh-uniform-tab';
-const SWATCH = ['sky', 'mint', 'butter', 'peach'];
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The allotment: what's left after the order in the cart, the year's amount and what's used. No bar: the numbers say it.
@@ -54,7 +53,7 @@ export function heroHtml(S, total) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-function Photo({ it, idx, face }) {
+function Photo({ it, face }) {
   const u = U(), path = face === 'back' ? it.back_image_path : it.image_path, url = path ? u.imageUrl(path) : '';
   useEffect(() => { if (path && !url) u.signImage(path); }, [path, url]);
   const alt = it.name + (it.back_image_path ? (face === 'back' ? ', back' : ', front') : '');
@@ -63,7 +62,7 @@ function Photo({ it, idx, face }) {
       <AnimatePresence initial={false} mode="wait">
         {url
           ? <m.img key={face + url} src={url} alt={alt} loading="lazy" decoding="async" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} exit={{ scaleX: 0, transition: { duration: 0.15, ease: 'easeIn' } }} transition={{ duration: 0.15, ease: 'easeOut' }} />
-          : <m.span key={'ph' + face} className={'uf-ph is-' + SWATCH[idx % 4]} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Icon name="shirt" size={44} /></m.span>}
+          : <m.span key={'ph' + face} className="uf-ph" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Icon name="shirt" size={24} /><small>{face === 'back' ? 'No back photo yet' : 'No photo yet'}</small></m.span>}
       </AnimatePresence>
     </div>
   );
@@ -93,7 +92,7 @@ function cardPrice(it, size, phone) {
   return lo === hi ? f(lo / 100) : f(lo / 100) + '–' + f(hi / 100);
 }
 
-function ItemCard({ it, idx, pick, setPick, face, setFace, phone }) {
+function ItemCard({ it, pick, setPick, face, setFace, phone }) {
   const u = U(), sizes = u.sizesOf(it);
   const [hint, setHint] = useState(0);
   const [added, setAdded] = useState(0);
@@ -116,7 +115,7 @@ function ItemCard({ it, idx, pick, setPick, face, setFace, phone }) {
   };
   return (
     <m.article layout="position" className="uf-card" data-uf-item={it.id} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }} transition={SOFT}>
-      <Photo it={it} idx={idx} face={face} />
+      <Photo it={it} face={face} />
       {it.back_image_path && <Seg id={'fb-' + it.id} className="uf-fb" label={'Photo of ' + it.name} value={face} onPick={setFace} keys={faceKeys} list={[{ id: 'front', label: 'Front' }, { id: 'back', label: 'Back' }]} />}
       <div className="uf-card-body">
         <div className="uf-card-head">
@@ -180,7 +179,7 @@ export function Catalog({ S, phone, admin, onAddFirst }) {
       <div className="uf-grid" role={tabs.length ? 'tabpanel' : undefined} aria-label={tabs.length ? (tabs.find(t => t.key === cur) || {}).label : undefined}>
         <AnimatePresence initial={false} mode="popLayout">
           {shown.map(it => (
-            <ItemCard key={it.id} it={it} idx={S.items.indexOf(it)} phone={phone}
+            <ItemCard key={it.id} it={it} phone={phone}
               pick={picks[it.id] || { size: '', chosen: false }} setPick={p => setPicks(o => Object.assign({}, o, { [it.id]: p }))}
               face={it.back_image_path && faces[it.id] === 'back' ? 'back' : 'front'} setFace={f => setFaces(o => Object.assign({}, o, { [it.id]: f }))} />
           ))}

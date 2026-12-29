@@ -22,24 +22,24 @@ button.jw-cb { cursor: pointer; }
 .jw-hd { display: flex; align-items: baseline; gap: 9px; flex: none; }
 .jw-hd b { font-size: 20px; line-height: 1.3; letter-spacing: -.02em; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jw-hd i { width: 13px; height: 13px; border-radius: 50%; background: var(--c); align-self: center; flex: none; }
-.jw-hd > span { margin-left: auto; font-size: 13.5px; color: #44535f; font-weight: 600; white-space: nowrap; }
-.jw-crew { display: block; min-height: 19px; font-size: 13.5px; color: #44535f; margin: 0 0 5px; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jw-hd > span { margin-left: auto; font-size: 14px; color: #44535f; font-weight: 600; white-space: nowrap; }
+.jw-crew { display: block; min-height: 19px; font-size: 14px; color: #44535f; margin: 0 0 5px; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jw-list { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .jw-li { flex: 1; min-height: 0; max-height: 64px; border-top: 1px solid #c3cad0; display: grid; grid-template-columns: 47px minmax(0, 1fr) 27px; align-items: center; }
 .jw-li time { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .jw-who { min-width: 0; }
-.jw-nm { font-size: 15.5px; font-weight: 650; line-height: 1.2; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jw-nm { font-size: 16px; font-weight: 650; line-height: 1.2; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jw-nm u { text-decoration: none; background: linear-gradient(var(--ink), var(--ink)) 0 58% / 0 2px no-repeat; }
 .jw-li.is-done .jw-nm u { background-size: 100% 2px; }
 .jw-li.is-now .jw-nm u { background: linear-gradient(177deg, #0000 12%, #ffdf4a 14%, #ffe466 84%, #0000 88%); padding: 1px 5px 1px 3px; margin-left: -3px; }
 .jw-li.is-cancel { opacity: .62; }
 .jw-li.is-cancel .jw-nm u { text-decoration: line-through; }
-.jw-li small { display: block; font-size: 12.5px; line-height: 1.25; color: #44535f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jw-li small { display: block; font-size: 13px; line-height: 1.25; color: #44535f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jw-li small em, .jw-flag { font-style: normal; font-weight: 650; color: #a5371f; }
 .jw-box { width: 20px; height: 20px; border: 1.8px solid #55636f; border-radius: 3px; position: relative; justify-self: end; display: block; box-sizing: border-box; }
 .jw-box svg { position: absolute; left: -1px; top: -11px; width: 32px; height: auto; fill: none; stroke: var(--ink); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
 .jw-li.is-done .jw-box svg { opacity: 1; }
-.jw-more { flex: 1; max-height: 64px; border-top: 1px solid #c3cad0; padding-top: 9px; font-size: 13.5px; font-weight: 600; color: #44535f; }
+.jw-more { flex: 1; max-height: 64px; border-top: 1px solid #c3cad0; padding-top: 9px; font-size: 14px; font-weight: 600; color: #44535f; }
 .jw-none { margin: auto; font-size: 18px; color: #44535f; text-align: center; }
 
 /* Taken down: a full-screen dialog, so the keyboard stays inside it. */
@@ -54,7 +54,7 @@ button.jw-cb { cursor: pointer; }
 .is-down .jw-list { overflow-y: auto; }
 .is-down .jw-li { flex: 1 0 58px; max-height: 88px; grid-template-columns: minmax(0, 1fr) 48px; }
 .jw-go { display: grid; grid-template-columns: 70px minmax(0, 1fr); align-items: center; height: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
-.is-down .jw-li time { font-size: 18px; } .is-down .jw-nm { font-size: 21px; } .is-down .jw-li small { font-size: 15.5px; }
+.is-down .jw-li time { font-size: 18px; } .is-down .jw-nm { font-size: 21px; } .is-down .jw-li small { font-size: 16px; }
 .is-down .jw-box { width: 28px; height: 28px; } .is-down .jw-box svg { width: 44px; top: -15px; }
 .jw-tick { width: 48px; height: 48px; display: grid; place-items: center; justify-self: end; padding: 0; border: 0; background: none; cursor: pointer; }
 .jw-tick:disabled { cursor: default; } .jw-tick .jw-box { justify-self: center; }

@@ -20,10 +20,11 @@
   .pgh-ic { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.2); display: grid; place-items: center; flex: none; color: #fff; }
   .pgh-ic svg { width: 22px; height: 22px; }
   .pgh-tt { min-width: 0; }
-  .pgh .pgh-title { display: block; margin: 0; font-size: 19px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pgh .pgh-title { display: block; margin: 0; font-size: 18px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pgh-subt { display: block; font-size: 13px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pgh-big { font-size: 46px; font-weight: 800; letter-spacing: -.03em; line-height: 1; margin-top: 22px; }
-  .pgh-big u { text-decoration: none; font-size: 17px; font-weight: 600; letter-spacing: 0; opacity: .85; margin-left: 6px; }
+  .pgh-big.is-say { font-size: 28px; line-height: 1.15; letter-spacing: -.02em; margin-top: 18px; }
+  .pgh-big u { text-decoration: none; font-size: 16px; font-weight: 600; letter-spacing: 0; opacity: .85; margin-left: 6px; }
   .pgh-sub { font-size: 14px; opacity: .88; margin-top: 6px; }
   .pgh-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .pgh-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.18); color: #fff; border: 0; }
@@ -123,7 +124,7 @@
 }
 /* Checks: this week's total and a bar per day (js/checks.js, heroAside) */
 @media (max-width: 1023px) {
-  .pgh-aside .ckw-big { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .pgh-aside .ckw-big { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .pgh-aside .ckw-sub { margin: 4px 0 0; font-size: 13px; color: var(--m-muted, #5B6B7B); }
   .pgh-aside .ckw-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; flex: 1; min-height: 88px; margin-top: 12px; }
   .pgh-aside .ckw-bars span { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 6px; min-height: 0; }
@@ -154,7 +155,7 @@
   #fi-root .fi-hd { flex: none; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.6); }
   #fi-root .fi-hd.is-done { background: #47D7BC; }
   #fi-root .fi-hnone { margin-top: 18px; }
-  #fi-root .fi-hsay { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+  #fi-root .fi-hsay { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
   /* side card rows */
   #fi-root .fi-aav { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
   #fi-root .fi-aav.is-red { background: #FFE1DB; color: #9B2C1C; }
@@ -188,7 +189,7 @@
    "Who's off" card beside (inner screen) or under (cover screen) the hero. */
 @media (max-width: 1023px) {
   #profiles .pgx-tm-big { margin-top: 18px; font-variant-numeric: tabular-nums; }
-  #profiles .pgx-tm-eh { margin-top: 18px; font-size: 27px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+  #profiles .pgx-tm-eh { margin-top: 18px; font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
   #profiles .pgx-tm-eh + .pgx-hsub { margin-top: 6px; }
   #profiles .pgx-team-hero .pgx-faces { margin-top: 14px; }
   #profiles .pgh .pgx-faces .pgx-face.pgx-is-off { background: #5A9FD0; color: #fff; }
@@ -222,13 +223,13 @@
 /* Forms (js/forms.js heroHtml): this week's signed count over the first form's row; on the Duo a "Recently signed" card. */
 @media (max-width: 1023px) {
   #forms-root .fmh-big { margin-top: 20px; font-feature-settings: 'tnum' 1; }
-  #forms-root .fmh-zero { margin-top: 20px; font-size: 27px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+  #forms-root .fmh-zero { margin-top: 20px; font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
   #forms-root .fmh-sub { margin-top: 6px; font-size: 14px; line-height: 1.4; }
   #forms-root .fmh-split .pgh-aside button.pgh-ar { cursor: pointer; border-radius: 12px; transition: background .15s cubic-bezier(.22, 1, .36, 1); }
   #forms-root .fmh-split .pgh-aside button.pgh-ar:focus-visible { outline: 2px solid var(--hq-blue, #0074BA); outline-offset: 2px; }
   #forms-root .fmh-split .pgh-aav svg { width: 16px; height: 16px; }
   #forms-root .fmh-none { display: flex; flex-direction: column; justify-content: center; flex: 1; padding: 8px 0 6px; }
-  #forms-root .fmh-none b { display: block; font-size: 17px; font-weight: 700; color: var(--m-text, #111c2d); }
+  #forms-root .fmh-none b { display: block; font-size: 16px; font-weight: 700; color: var(--m-text, #111c2d); }
   #forms-root .fmh-none .pgh-aq { margin-top: 4px; color: var(--m-text-2, #4a6172); }
   html[data-theme="dark"] #forms-root .fmh-none .pgh-aq, html[data-theme="dark"] #forms-root .fmh-split .pgh-am small, html[data-theme="dark"] #forms-root .fmh-split .pgh-ah span { color: var(--m-text-2, #a3b3cc); }
   html[data-theme="dark"] #forms-root .fmh-split .pgh-aside button.pgh-ar:focus-visible { outline-color: var(--hq-blue-text-dk, #5ab8f0); }
@@ -292,7 +293,7 @@
     font-feature-settings: 'tnum' 1; -webkit-tap-highlight-color: transparent; transition: background-color .15s cubic-bezier(.22, 1, .36, 1), color .15s cubic-bezier(.22, 1, .36, 1), transform .09s cubic-bezier(.22, 1, .36, 1); }
   .pgx-hc .hc-ht > * { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pgx-hc .hc-htn { font-size: 14px; font-weight: 700; line-height: 1.2; }
-  .pgx-hc .hc-htp { margin-top: 8px; font-size: 26px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+  .pgx-hc .hc-htp { margin-top: 8px; font-size: 24px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
   .pgx-hc .hc-htf { display: none; font-style: normal; font-size: 13px; font-weight: 600; letter-spacing: 0; }
   .pgx-hc.hc-from .hc-htf { display: inline; }
   .pgx-hc .hc-htm { margin-top: 3px; font-size: 13px; font-weight: 600; line-height: 1.3; opacity: .85; }
@@ -308,14 +309,14 @@
   @container (max-width: 340px) {
     .pgx-hc .hc-ht { padding: 10px 9px 9px; border-radius: 16px; }
     .pgx-hc .hc-htn { font-size: 13px; }
-    .pgx-hc .hc-htp { font-size: 22px; }
+    .pgx-hc .hc-htp { font-size: 20px; }
     .pgx-hc .hc-htf, .pgx-hc .hc-htm { font-size: 12px; }
     .pgx-hc .hc-htx { font-size: 12px; }
-    .pgx-hc.hc-from .hc-htp { font-size: 19px; }
+    .pgx-hc.hc-from .hc-htp { font-size: 18px; }
   }
   @container (max-width: 290px) {
     .pgx-hc .hc-ht { padding: 9px 7px 8px; }
-    .pgx-hc .hc-htp { font-size: 19px; }
+    .pgx-hc .hc-htp { font-size: 18px; }
     .pgx-hc.hc-from .hc-htf { display: block; }
     .pgx-hc .hc-htx { white-space: normal; }
   }

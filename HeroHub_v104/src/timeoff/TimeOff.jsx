@@ -3,6 +3,7 @@
 // with the waiting count).
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Icon, HaloToggleGroup, Loading } from '../home/ui/index.jsx';
+import { PageHero } from '../chrome/PageHero.jsx';
 import { Empty } from './ui.jsx';
 import * as M from './model.js';
 import { useTimeOff } from './store.js';
@@ -38,8 +39,16 @@ export function TimeOff() {
   const sub = !S.me.uid ? 'Sign in to see your time off'
     : pane === 'review' ? (waiting ? waiting + ' request' + (waiting === 1 ? '' : 's') + ' waiting on you' : 'Nothing waiting on you')
     : (() => { const b = M.balance(S, S.me.uid); return b.available + ' hrs of PTO left this year'; })();
+  // Phones: the blue header holds the one figure for this tab, or a sentence when there is none.
+  const left = S.ready && S.me.uid ? M.balance(S, S.me.uid) : null;
   return (
     <div className="rh rt" data-rt-pane={pane}>
+      <PageHero icon="calendar-event" title="Time Off" sub={left ? left.annual + ' hrs a year' : ''} className="rt-hero">
+        {pane === 'review'
+          ? (waiting ? <div className="pgh-big">{waiting}<u>waiting on you</u></div> : <div className="pgh-big is-say">Nothing waiting on you</div>)
+          : left ? <div className="pgh-big">{left.available}<u>hrs left</u></div>
+            : <div className="pgh-big is-say">{S.me.uid ? 'Your time off' : 'Sign in to see your time off'}</div>}
+      </PageHero>
       <header className="rh-top rt-top">
         <div><h1>Time Off</h1><p className="rt-sub">{sub}</p></div>
         <div className="rh-top-acts">

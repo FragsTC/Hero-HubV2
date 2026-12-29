@@ -14,7 +14,7 @@ export function BalanceCard({ S, staffId, name }) {
   return (
     <Card id="balance" title={other ? name + '’s PTO' : 'Your PTO'} icon="sun" aside={'of ' + b.annual + ' hrs a year'}>
       <div className="rt-bal">
-        <div className="rt-fig" data-rt-left={b.available}><strong>{b.available}</strong><span>hrs left</span></div>
+        <div className={'rt-fig' + (other ? '' : ' is-own')} data-rt-left={b.available}><strong>{b.available}</strong><span>hrs left</span></div>
         <p className="rt-fig-sub">About {days} day{days === 1 ? '' : 's'} this year{sick ? ', ' + sick + ' sick day' + (sick === 1 ? '' : 's') : ''}</p>
         <BalanceBar b={b} />
         <dl className="rt-legend">

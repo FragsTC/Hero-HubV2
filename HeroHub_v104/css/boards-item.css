@@ -5,7 +5,7 @@
 #bd-panel { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 #bd-panel [hidden] { display: none !important; }
 #bd-panel .bd-panel-scroll { gap: 18px; }
-#bd-panel .bd-panel-head .bd-panel-title { font-size: 21px; letter-spacing: -0.01em; line-height: 1.25; }
+#bd-panel .bd-panel-head .bd-panel-title { font-size: 20px; letter-spacing: -0.01em; line-height: 1.25; }
 #bd-panel .bd-panel-x { width: 44px; height: 44px; border-radius: 50%; background: var(--m-surface-2); color: var(--m-text-2); }
 #bd-panel .bd-panel-x:hover { background: var(--m-hover); color: var(--m-text); }
 
@@ -88,7 +88,7 @@ button.bdi-tile:active { transform: translateY(1px); }
 
 /* "Use as cover" under each comment photo */
 .bdi-ph { display: flex; flex-direction: column; gap: 2px; width: 96px; }
-.bdi-usecover { width: 100%; min-height: 32px; margin: 0; padding: 2px 4px; border: 0; border-radius: 8px; background: transparent; color: var(--m-primary-text); font: 600 12.5px var(--m-font, Inter, sans-serif); cursor: pointer; }
+.bdi-usecover { width: 100%; min-height: 32px; margin: 0; padding: 2px 4px; border: 0; border-radius: 8px; background: transparent; color: var(--m-primary-text); font: 600 13px var(--m-font, Inter, sans-serif); cursor: pointer; }
 .bdi-usecover:hover { background: var(--m-hover); }
 .bdi-usecover:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
 .bdi-usecover.is-on { color: var(--m-on-tint-success); cursor: default; background: transparent; }

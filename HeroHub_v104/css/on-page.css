@@ -105,3 +105,11 @@
   html body:not(.hq-side) #profiles :is(.rpf.is-cards, .rpf-panel) { max-width: none; }
   html body:not(.hq-side) #profiles .lk-note { width: min(100%, 460px); justify-self: center; }
 }
+
+/* One title per page: on computers the top bar already says the page's name, so the page's own copy of it steps aside. */
+.m-crumb-root, .m-crumb-sep { display: none; }
+@media (min-width: 1024px) {
+  .m-crumb-title { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  html body:not(.hq-side) :is(#announcements .rap-h, #hcmembers .rmb-h, #forms .fm-head > div > .fx-h2.is-page, #heroclub .rhc-intro b,
+    #points .rp-top h1, #timeoff .rt-top h1, #upsells .ru-title) { display: none; }
+}

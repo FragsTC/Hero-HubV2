@@ -53,16 +53,16 @@
 /* KPI */
 .dg-kh { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .dg-kl { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.dg-lbl { font-size: 13.5px; font-weight: 500; color: var(--m-text-2); }
+.dg-lbl { font-size: 14px; font-weight: 500; color: var(--m-text-2); }
 .dg-kv { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-.dg-big { min-width: 0; font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; color: var(--m-text); font-variant-numeric: tabular-nums; }
+.dg-big { min-width: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; color: var(--m-text); font-variant-numeric: tabular-nums; }
 .dg-kd { margin-top: 4px; }
 @media (hover: hover) and (pointer: fine) { .fd .dg-kpi { transition: transform .18s ease, box-shadow .18s ease; } .fd .dg-kpi:hover { transform: translateY(-2px); box-shadow: var(--m-shadow-lift, var(--m-shadow)); } }
 
 /* Truck inspections */
 .dg-tiw { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px 16px; align-items: center; }
 .dg-th { font-size: 12px; font-weight: 600; color: var(--m-text-2); }
-.dg-tn { font-weight: 600; font-size: 13.5px; color: var(--m-text); white-space: nowrap; }
+.dg-tn { font-weight: 600; font-size: 14px; color: var(--m-text); white-space: nowrap; }
 .dg-tst { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--m-success-light); min-width: 0; }
 .dg-tst > svg, .dg-tst > .dg-dash { flex: none; color: var(--m-on-tint-success); }
 .dg-tst > span { display: grid; min-width: 0; }
@@ -76,9 +76,9 @@
 .dg-h8 { display: flex; gap: 4px; }
 .dg-h8 i, .dg-lg { width: 14px; height: 14px; border-radius: 4px; display: inline-block; flex: none; background: var(--m-surface-2); box-shadow: inset 0 0 0 1px var(--m-border); }
 .dg-h8 .passed, .dg-lg.passed { background: var(--m-success); box-shadow: none; }
-.dg-h8 .late, .dg-lg.late { background: var(--m-warning-light); box-shadow: inset 0 0 0 2px var(--m-warning); }
+.dg-h8 .late, .dg-lg.late { background: var(--m-success-light); box-shadow: inset 0 0 0 2px var(--m-success); }
 .dg-h8 .failed, .dg-lg.failed { background: var(--m-error); box-shadow: none; }
-.dg-h8 .missed, .dg-lg.missed { background: var(--m-warning); box-shadow: none; }
+.dg-h8 .missed, .dg-lg.missed { background: var(--m-error-light); box-shadow: inset 0 0 0 2px var(--m-error); }
 .dg-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; }
 .dg-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 @container dg (max-width: 519.98px) { .dg-tih { display: none; } .dg-tiw { grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; } .dg-legend { display: none; } }
@@ -91,7 +91,7 @@
 .dg-pw { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
 .dg-pw-b { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 .dg-pw-t { font-size: 14px; font-weight: 600; color: var(--m-text); }
-.dg-pw .dg-mut { font-size: 12.5px; }
+.dg-pw .dg-mut { font-size: 13px; }
 .dg-ring { position: relative; width: 76px; height: 76px; flex: none; color: var(--m-primary); }
 .dg-ring svg { transform: rotate(-90deg); display: block; }
 .dg-ring circle { fill: none; stroke-width: 8; }
@@ -100,31 +100,31 @@
 .dg-ring.is-warn { color: var(--m-warning); } .dg-ring.is-err { color: var(--m-error); } .dg-ring.is-ok { color: var(--m-primary); }
 .dg-ring-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.1; }
 .dg-ring-in b { font-size: 15px; font-weight: 700; color: var(--m-text); white-space: nowrap; }
-.dg-ring-in small { font-size: 10.5px; color: var(--m-text-3); white-space: nowrap; }
-.dg-pwi { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; height: 28px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-text-2); font: 600 12.5px/1 var(--m-font, inherit); cursor: pointer; white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s; }
+.dg-ring-in small { font-size: 12px; color: var(--m-text-3); white-space: nowrap; }
+.dg-pwi { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; height: 28px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-text-2); font: 600 13px/1 var(--m-font, inherit); cursor: pointer; white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s; }
 @media (hover: hover) and (pointer: fine) { .dg-pwi:hover { border-color: var(--m-primary); color: var(--m-primary-text); } }
 .dg-pwi.is-set { border-style: dashed; border-color: var(--m-primary); color: var(--m-primary-text); background: var(--m-primary-light); }
-.dg-pwin { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12.5px; color: var(--m-text-2); flex-wrap: wrap; }
+.dg-pwin { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--m-text-2); flex-wrap: wrap; }
 .dg-pwin label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .dg-pwin input { width: 64px; height: 32px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--m-primary); background: var(--m-surface); color: var(--m-text); font: 600 14px var(--m-font, inherit); outline: none; box-shadow: 0 0 0 3px var(--m-primary-light); }
 .dg-pwin input.bad { border-color: var(--m-error); box-shadow: 0 0 0 3px var(--m-error-light); }
 .fd .dg-pwin .fx-btn.sm { height: 32px; padding: 0 10px; }
 .dg-pwerr { flex-basis: 100%; font-size: 12px; color: var(--m-on-tint-error); }
-.fd .dg-svc { margin-top: 8px; height: 30px; padding: 0 10px; font-size: 12.5px; gap: 6px; }
+.fd .dg-svc { margin-top: 8px; height: 30px; padding: 0 10px; font-size: 13px; gap: 6px; }
 .dg-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 16px; font-size: 13px; color: var(--m-text-3); }
 .dg-inline-err { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--m-text-2); }
 
 /* Off next week: a week gantt on wide cards, a list on phones */
 .dg-gantt { position: relative; }
-.dg-axis { display: grid; grid-template-columns: 140px repeat(7, minmax(0, 1fr)); font-size: 12.5px; color: var(--m-text-3); margin-bottom: 4px; }
+.dg-axis { display: grid; grid-template-columns: 140px repeat(7, minmax(0, 1fr)); font-size: 13px; color: var(--m-text-3); margin-bottom: 4px; }
 .dg-axis span { white-space: nowrap; overflow: hidden; }
 .dg-lane { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; height: 36px; }
-.dg-who { display: flex; gap: 8px; align-items: center; font-size: 13.5px; font-weight: 500; color: var(--m-text); min-width: 0; padding-right: 8px; }
+.dg-who { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 500; color: var(--m-text); min-width: 0; padding-right: 8px; }
 .dg-nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dg-av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--m-primary-light); color: var(--m-on-tint-primary); font-weight: 600; font-size: 12px; flex: none; }
-.dg-who .dg-av { width: 24px; height: 24px; font-size: 10.5px; }
+.dg-who .dg-av { width: 24px; height: 24px; font-size: 12px; }
 .dg-bars { position: relative; height: 100%; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 7 - 1px), var(--m-border) calc(100% / 7 - 1px) calc(100% / 7)); }
-.dg-bar { position: absolute; top: 7px; height: 22px; border-radius: 6px; background: var(--m-warning-light); border: 1px solid var(--m-warning); color: var(--m-on-tint-warning); font-size: 12.5px; font-weight: 600; font-style: normal; display: flex; align-items: center; padding: 0 8px; white-space: nowrap; overflow: hidden; transform-origin: left; }
+.dg-bar { position: absolute; top: 7px; height: 22px; border-radius: 6px; background: var(--m-warning-light); border: 1px solid var(--m-warning); color: var(--m-on-tint-warning); font-size: 13px; font-weight: 600; font-style: normal; display: flex; align-items: center; padding: 0 8px; white-space: nowrap; overflow: hidden; transform-origin: left; }
 .dg-bar span { overflow: hidden; text-overflow: ellipsis; }
 .dg-list { list-style: none; margin: 0; padding: 0; }
 .dg-list li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--m-border); }
@@ -137,7 +137,7 @@
 @container dgoff (min-width: 560px) { .dg-gantt { display: block; } .dg-offl { display: none; } }
 
 /* Messages and loading */
-.fd .dg-msg { padding: 28px 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 13.5px; color: var(--m-text-2); }
+.fd .dg-msg { padding: 28px 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 14px; color: var(--m-text-2); }
 .dg-msg strong { font-size: 15px; color: var(--m-text); }
 .dg-msg .fx-btn { margin-top: 8px; }
 .dg-skel { min-height: 132px; border-radius: var(--m-radius-lg, 16px); background: var(--m-surface-2); animation: dg-pulse 1.2s ease-in-out infinite alternate; }
@@ -160,7 +160,7 @@
   .dg-head { margin-bottom: 14px; }
   .dg-sent { white-space: normal; height: auto; min-height: 24px; padding: 3px 9px; }
   .fd .dg-card { padding: 16px; }
-  .dg-big { font-size: 26px; }
+  .dg-big { font-size: 24px; }
   .dg-kv { margin-top: 12px; }
   .dg-ch .dg-r { margin-left: 0; text-align: left; flex-basis: 100%; }
 }

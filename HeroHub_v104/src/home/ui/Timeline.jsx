@@ -5,7 +5,7 @@
 //
 // An entry is plain data: { id, date, dateTone, tag, title, meta: [[label, value]], actions: [{ label, run, wait }],
 // openLabel, onOpen }. The parent owns `expanded` and `pinned`, so it decides what happens when a row is tapped and
-// where pins are saved. Left to right a row is: a monospace date or age, the rail with one small muted dot, a flat
+// where pins are saved. Left to right a row is: a date or age, the rail with one small muted dot, a flat
 // category tag, a one-line title. Only the open row lights its dot and its stretch of rail, and its details sit
 // inline under it on a faint tint (no box inside the card).
 // Motion: rows below an opening row slide with a transform (layout="position"); the details fade in. No height is

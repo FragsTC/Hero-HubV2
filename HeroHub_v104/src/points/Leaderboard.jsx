@@ -83,6 +83,24 @@ function You({ rows, over, i, allRank, period }) {
     </Section>
   );
 }
+// Managers log wins but don't earn points: with nothing of their own, the card shows how the team is doing.
+function TeamCard({ rows, period }) {
+  const total = rows.reduce((a, r) => a + r.t, 0), one = rows[0], two = rows[1], gap = one && two ? one.t - two.t : 0;
+  return (
+    <Section className="rp-you" title="The team" icon="star" end={<PointsLink />}>
+      <div className="rp-you-main">
+        <div className="rp-you-t"><b data-rp-head>{!one ? 'No points ' + (period === 'all' ? 'yet' : WHEN[period]) : gap || !two ? one.name + ' is in first' : one.name + ' and ' + two.name + ' are tied for first'}</b>
+          {one && two && gap > 0 && <small>{pts(gap)} ahead of {two.name}</small>}</div>
+      </div>
+      <dl className="rp-ledger">
+        <div><dt>Team points</dt><dd><Ticker value={total} /></dd></div>
+        <div><dt>On the board</dt><dd>{rows.length}</dd></div>
+        <div><dt>Top score</dt><dd>{one ? n(one.t) : '—'}</dd></div>
+      </dl>
+      <p className="rp-note">{WAYS}</p>
+    </Section>
+  );
+}
 function findMeIn(list, me) { return me ? list.findIndex(r => r.key === me.key) : -1; }
 
 // ---------- podium ----------
@@ -248,7 +266,7 @@ export function Leaderboard() {
           : <div className="rp-grid"><Section className="rp-you" title="Your standing" icon="star"><Placeholder /></Section><Section className="rp-all" title="Everyone" icon="users"><Placeholder rows={5} /></Section></div>
       ) : (
         <m.div className="rp-grid" variants={stagger} initial="hidden" animate="show" key={period}>
-          <You rows={view.over} over={view.over} i={view.iOver} allRank={view.allRank} period={period} />
+          {mgr && view.iOver < 0 ? <TeamCard rows={view.over} period={period} /> : <You rows={view.over} over={view.over} i={view.iOver} allRank={view.allRank} period={period} />}
           <Podium rows={view.rows} c={c} prev={view.prev} period={period} meKey={meKey} />
           {/* Two columns on a laptop; on phones these wrappers step aside (display: contents) and the cards stack in order. */}
           <div className="rp-main">

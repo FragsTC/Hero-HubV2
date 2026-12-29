@@ -9,7 +9,7 @@
 
 /* One big number per screen: the page header keeps it; a card's figure is a strong line. Dot legends that repeat
    the list below them go. */
-.pc .pc-h { font-size: 22px; letter-spacing: -.015em; }
+.pc .pc-h { font-size: 20px; letter-spacing: -.015em; }
 .pc .pc-lg { display: none; }
 
 /* Rows inside a card: a list with dividers, not boxes inside the box. */
@@ -109,7 +109,7 @@ html.hq-home-seen #home .m-feed li { animation: none !important; }
 body { font-variant-numeric: tabular-nums; }
 
 /* Unslop signature: a truck shows as a small plate wherever a truck is named. */
-.hq-plate { display: inline-block; font: 600 11px/1 var(--m-font, Inter, system-ui, sans-serif); padding: 3px 5px 2px; border-radius: 4px;
+.hq-plate { display: inline-block; font: 600 12px/1 var(--m-font, Inter, system-ui, sans-serif); padding: 3px 5px 2px; border-radius: 4px;
   background: var(--m-surface); color: var(--m-text); box-shadow: inset 0 0 0 1.5px currentColor; letter-spacing: .02em; vertical-align: 1px; white-space: nowrap; }
 
 /* Layout shift: on phones Forms keeps the page-header padding while it loads, so the page doesn't jump up when the header arrives. */
@@ -129,7 +129,7 @@ body { font-variant-numeric: tabular-nums; }
 .pgh .pgh-acts svg { width: 18px; height: 18px; }
 .pgh .bq-next { margin-top: 14px; }
 .pgh .bq-next small { display: block; font: 600 14px var(--m-font, Inter, sans-serif); opacity: .85; }
-.pgh .bq-nx { all: unset; cursor: pointer; display: block; margin-top: 4px; font: 600 22px/1.25 var(--m-font, Inter, sans-serif); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.pgh .bq-nx { all: unset; cursor: pointer; display: block; margin-top: 4px; font: 600 20px/1.25 var(--m-font, Inter, sans-serif); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .pgh .bq-nx:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
 .pgh #rq-h-total.is-empty { font-size: 24px; font-weight: 600; }
 .pgh .pgx-need { font: 600 20px/1.25 var(--m-font, Inter, sans-serif); color: #fff; margin: 2px 0 8px; }

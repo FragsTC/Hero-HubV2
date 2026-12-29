@@ -16,10 +16,10 @@ input::placeholder, textarea::placeholder { color: var(--m-text-3, #8A96A3); opa
 
   /* Quote: step labels and the small links are full-size touch targets, and no label is under 12px. */
   #pricing .rqh-step { min-height: 44px; }
-  html body #pricing .rqh-step small { font-size: 12.5px; }
+  html body #pricing .rqh-step small { font-size: 13px; }
   .rqp-skip, .rqp-more { min-height: 44px; }
 
   /* Team list: the person's name leads, the role tag is a quiet label. */
   #profiles #emp-profile-grid tr.emp-row strong { font-size: 16px; }
-  html body #profiles #emp-profile-grid .pgx-c-tag .pgx-tag { font-size: 12.5px; padding: 3px 10px; }
+  html body #profiles #emp-profile-grid .pgx-c-tag .pgx-tag { font-size: 13px; padding: 3px 10px; }
 }

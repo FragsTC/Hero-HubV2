@@ -40,7 +40,7 @@ body.fm-print .qb, body.hq-calc-full .qb { display: none !important; }
 .qs .qs-grip, .qs .qs-x { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--m-text-3, #8593A7); cursor: pointer; }
 .qs .qs-grip { cursor: grab; touch-action: none; }
 .qs .qs-x:hover { background: var(--m-primary-light, #E6F1FA); color: var(--m-text, #1C2B3F); }
-.qs .qs-name { flex: 1 1 auto; min-width: 0; font-size: 14.5px; font-weight: 600; }
+.qs .qs-name { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 600; }
 .qs .qs-empty { margin: 4px 0; font-size: 13px; color: var(--m-text-2, #5B6B80); }
 .qs .qs-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 0 4px; }
 .qs .qs-add select { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--m-border-strong, #C9D3DF); background: var(--m-surface, #fff);

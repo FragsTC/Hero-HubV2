@@ -40,9 +40,9 @@ html.hq-rtimeoff #to-hero { display: none !important; }
 /* ---------- balance ---------- */
 .rt-bal { display: flex; flex-direction: column; gap: 12px; }
 .rt-fig { display: flex; align-items: baseline; gap: 8px; }
-.rt-fig strong { font-size: 40px; line-height: 1; font-weight: 800; letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--m-text); }
+.rt-fig strong { font-size: 36px; line-height: 1; font-weight: 800; letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--m-text); }
 .rt-fig span { font-size: 14px; font-weight: 600; color: var(--m-text-3); }
-.rt-fig-sub { margin: -6px 0 0; font-size: 13.5px; color: var(--m-text-2, var(--m-text-3)); }
+.rt-fig-sub { margin: -6px 0 0; font-size: 14px; color: var(--m-text-2, var(--m-text-3)); }
 .rt-bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--m-grey100); }
 .rt-bar i { display: block; height: 100%; }
 .rt-bar .u, .rt-legend i.u { background: var(--m-text-3); }
@@ -64,7 +64,7 @@ html.hq-rtimeoff #to-hero { display: none !important; }
 .rt-rows > .rt-row:first-child { border-top: 0; }
 .rt-row.is-past { opacity: .72; }
 .rt-row-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.rt-row-t b { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt-row-t b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rt-row-t small { font-size: 13px; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rt-row-t small.rt-row-note { white-space: normal; color: var(--m-text-2, var(--m-text-3)); }
 .rt-tile { width: 40px; height: 44px; flex: none; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -121,7 +121,7 @@ button.rt-row-btn:hover { background: color-mix(in srgb, var(--m-text) 3%, trans
 .rt-sheet.is-wide { width: min(880px, 100%); }
 .rt-grab { display: none; }
 .rt-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; }
-.rt .rt-sheet-head h2 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.015em; color: var(--m-text); }
+.rt .rt-sheet-head h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.015em; color: var(--m-text); }
 .rt-x { width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; color: var(--m-text-3); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .rt-x:hover { background: var(--m-hover, var(--m-grey100)); color: var(--m-text); }
 .rt-sheet-body { flex: 1; overflow: auto; padding: 4px 20px 16px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
@@ -195,8 +195,8 @@ button.rt-row-btn:hover { background: color-mix(in srgb, var(--m-text) 3%, trans
 .rt-picked li em { font-style: normal; color: var(--m-text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
 .rt-picked li button { width: 40px; height: 40px; border: 0; background: none; border-radius: 8px; color: var(--m-text-3); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .rt-picked li button:hover { color: var(--rh-bad); background: var(--rh-bad-soft); }
-.rt-picked li.is-empty { color: var(--m-text-3); font-size: 13.5px; }
-.rt-after { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13.5px; color: var(--m-text-2, var(--m-text-3)); }
+.rt-picked li.is-empty { color: var(--m-text-3); font-size: 14px; }
+.rt-after { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--m-text-2, var(--m-text-3)); }
 .rt-after b { font-size: 16px; color: var(--m-text); font-variant-numeric: tabular-nums; }
 .rt-after b.is-over { color: var(--rh-bad); }
 .rt-warn { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--rh-warn-soft); color: var(--m-on-tint-warning, var(--m-text)); font-size: 13px; }
@@ -234,9 +234,11 @@ button.rt-row-btn:hover { background: color-mix(in srgb, var(--m-text) 3%, trans
 .rt-wx #hq-weather-days { margin: 0; padding: 0; background: none; box-shadow: none; border: 0; }
 
 .rt button:focus-visible, .rt-scrim button:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
-@media (max-width: 719px) { .rt-top h1 { font-size: 24px; } .rt-fig strong { font-size: 34px; } }
+@media (max-width: 719px) { .rt-top h1 { font-size: 24px; } .rt-fig strong { font-size: 36px; } }
 /* Phones have the + button (and the Duo its Add sheet) for a new request. */
 @media (max-width: 1023px) { .rt-new { display: none; } }
+/* Phones: the blue header already shows your hours left. */
+@media (max-width: 1023px) { .rt-fig.is-own { display: none; } }
 @media (max-width: 480px) { .rt-aside { display: none; } }
 /* The page title first, then one quiet line under it (what's waiting, PTO left). */
 .rt .rt-top .rt-sub { margin: 4px 0 0; font-size: 14px; font-weight: 500; color: var(--m-text-2); }

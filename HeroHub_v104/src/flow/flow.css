@@ -3,7 +3,7 @@
 .ws-pd-flow { display: block; }
 #hq-flow-slot { min-height: 240px; }
 .pf { --pf-line: color-mix(in srgb, var(--m-text) 13%, transparent); --pf-wire: color-mix(in srgb, var(--m-text) 34%, var(--m-surface));
-  --pf-canvas: color-mix(in srgb, var(--m-text) 3.5%, var(--m-surface)); --pf-lit: color-mix(in srgb, var(--m-primary) 78%, var(--m-surface)); --pf-lit-on: var(--m-primary); --pf-lit-hi: color-mix(in srgb, var(--m-primary) 25%, #fff); --pf-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --pf-canvas: color-mix(in srgb, var(--m-text) 3.5%, var(--m-surface)); --pf-lit: color-mix(in srgb, var(--m-primary) 78%, var(--m-surface)); --pf-lit-on: var(--m-primary); --pf-lit-hi: color-mix(in srgb, var(--m-primary) 25%, #fff); --pf-mono: var(--m-font);
   max-width: none; margin: 0; color: var(--m-text); font-family: var(--m-font); }
 html[data-theme="dark"] .pf { --pf-lit: #5AA9F0; --pf-lit-on: #8CC8FF; --pf-lit-hi: #D6ECFF; --pf-canvas: color-mix(in srgb, #000 22%, var(--m-surface)); --pf-line: color-mix(in srgb, var(--m-text) 16%, transparent); }
 
@@ -70,9 +70,9 @@ html[data-theme="dark"] .pf { --pf-lit: #5AA9F0; --pf-lit-on: #8CC8FF; --pf-lit-
 html[data-theme="dark"] .pf-node-in { box-shadow: none; }
 html[data-theme="dark"] .pf-node.is-drag .pf-node-in { box-shadow: 0 10px 24px rgba(0, 0, 0, .45); }
 
-.pf-title { min-width: 0; flex: none; border: 0; background: none; padding: 0; margin: 0; text-align: left; cursor: inherit; color: var(--m-text); font: 600 13.5px/1.3 var(--m-font);
+.pf-title { min-width: 0; flex: none; border: 0; background: none; padding: 0; margin: 0; text-align: left; cursor: inherit; color: var(--m-text); font: 600 14px/1.3 var(--m-font);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.pf-title.is-big { font-size: 15.5px; font-weight: 700; letter-spacing: -.01em; }
+.pf-title.is-big { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .pf-title:focus-visible, .pf-label:focus-visible, .pf-more:focus-visible, .pf-chip:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; border-radius: 4px; }
 .pf-mono { display: flex; align-items: center; gap: 0 10px; flex-wrap: wrap; margin: 0; min-width: 0; font: 500 13px/1.4 var(--pf-mono); color: var(--m-text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pf-mono b { color: var(--m-text); font-weight: 600; }
@@ -151,7 +151,7 @@ html[data-theme="dark"] .pf-node.is-drag .pf-node-in { box-shadow: 0 10px 24px r
 .pf-insp dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 8px 0; border-top: 1px solid var(--pf-line); }
 .pf-insp dl > div:first-child { border-top: 0; padding-top: 0; }
 .pf-insp dt { font-size: 13px; color: var(--m-text-3); }
-.pf-insp dd { margin: 0; font-size: 13.5px; font-weight: 600; text-align: right; color: var(--m-text); }
+.pf-insp dd { margin: 0; font-size: 14px; font-weight: 600; text-align: right; color: var(--m-text); }
 .pf-insp > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pf-i-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 300px; overflow: auto; }
 .pf-i-list li + li { border-top: 1px solid var(--pf-line); }
@@ -173,7 +173,7 @@ html[data-theme="dark"] .pf-node.is-drag .pf-node-in { box-shadow: 0 10px 24px r
 .pf-rows > li + li { border-top: 1px solid var(--pf-line); }
 .pf-row { display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 6px 0; width: 100%; box-sizing: border-box; }
 .pf-row.is-btn { border: 0; background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; }
-.pf-row-t { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; border: 0; background: none; padding: 4px 0; text-align: left; color: var(--m-text); font: 600 13.5px/1.3 var(--m-font); }
+.pf-row-t { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; border: 0; background: none; padding: 4px 0; text-align: left; color: var(--m-text); font: 600 14px/1.3 var(--m-font); }
 button.pf-row-t { cursor: pointer; }
 .pf-row-t > span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .pf-row-t small { font-size: 13px; font-weight: 400; color: var(--m-text-3); }

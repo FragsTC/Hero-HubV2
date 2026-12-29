@@ -25,12 +25,12 @@ button.sk-stat:focus-visible { outline: 2px solid var(--sk-accent); outline-offs
 @media (hover: hover) { button.sk-stat:hover .sk-stat-l { color: var(--sk-text); } }
 .sk-stat-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sk-stat-l { font-size: 13px; font-weight: 600; color: var(--sk-text-2); }
-.sk-stat-n { font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; color: var(--sk-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sk-stat-n { font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; color: var(--sk-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sk-stat.is-over .sk-stat-n { color: var(--sk-ok); }
 .sk-stat-c { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; font-size: 13px; color: var(--sk-text-3); }
 @container skrow (min-width: 400px) { .sk-row-in { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container skrow (min-width: 860px) { .sk-row-in { grid-template-columns: repeat(var(--sk-n, 4), minmax(0, 1fr)); } .sk-stat { padding: 10px 20px 12px; } }
-@container skrow (min-width: 1300px) { .sk-stat-n { font-size: 30px; } }
+@container skrow (min-width: 1300px) { .sk-stat-n { font-size: 28px; } }
 
 .sk-delta { display: inline-flex; align-items: baseline; gap: 4px; font-weight: 500; color: var(--sk-text-3); white-space: nowrap; }
 .sk-delta b { font-weight: 700; font-variant-numeric: tabular-nums; }

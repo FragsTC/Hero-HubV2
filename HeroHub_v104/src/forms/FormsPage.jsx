@@ -31,7 +31,7 @@ function Banner({ kind, icon, title, text, className }) {
 function Head({ title, help, children, i = 0 }) {
   return (
     <m.div className="fm-head" {...rise(i)}>
-      <div><h2 className="fx-h2">{title}</h2>{help ? <p className="fx-help">{help}</p> : null}</div>
+      <div><h2 className={'fx-h2' + (title === 'Forms' ? ' is-page' : '')}>{title}</h2>{help ? <p className="fx-help">{help}</p> : null}</div>
       {children}
     </m.div>
   );
@@ -65,7 +65,7 @@ function Home({ S }) {
   useEffect(() => { if (S.find && q.current) { q.current.focus({ preventScroll: true }); q.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, [S.find]);
 
   if (!S.loaded) return <>
-    <div className="fm-head"><div><h2 className="fx-h2">Forms</h2></div></div>
+    <div className="fm-head"><div><h2 className="fx-h2 is-page">Forms</h2></div></div>
     <div className="fm-cards" aria-busy="true"><div className="fx-card fm-card is-skel rfm-still" /><div className="fx-card fm-card is-skel rfm-still" /></div>
   </>;
 

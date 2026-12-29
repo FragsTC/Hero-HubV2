@@ -223,7 +223,7 @@ export function Sidebar() {
         {team.length > 0 && (
           <section className="sd-team" aria-label="Team">
             <div className="sd-team-h">
-              {mini ? <i /> : <><h3>Team<small>{onCount} online</small></h3>
+              {mini ? <i /> : <><h3>Team{onCount > 0 && <small>{onCount} online</small>}</h3>
                 {byId.profiles && <button type="button" className="sd-link" onClick={go('profiles')}>View all</button>}</>}
             </div>
             <ul>

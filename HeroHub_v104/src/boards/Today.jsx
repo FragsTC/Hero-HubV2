@@ -83,7 +83,7 @@ function Timeline({ act }) {
       </div>
     );
   });
-  const lines = [0, 1, 2, 3, 4].map(i => <i key={'l' + i} className={'ws-tl-col' + (i === tIdx ? ' is-today' : '')} style={{ gridColumn: i + 1, gridRow: '2 / span ' + Math.max(1, nLanes) }} />);
+  const lines = [0, 1, 2, 3, 4].map(i => <i key={'l' + i} className={'ws-tl-col' + (i === tIdx ? ' is-today' : '') + (tIdx > i && !lanes.some(l => l.day === i) ? ' is-gone' : '')} style={{ gridColumn: i + 1, gridRow: '2 / span ' + Math.max(1, nLanes) }} />);
   const chips = lanes.map(l => {
     const t = l.task, isTop = top && top.id === t.id, mv = h.canEdit(t), dragging = drag && drag.on && drag.id === t.id;
     return (

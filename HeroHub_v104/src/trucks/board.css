@@ -69,7 +69,7 @@
 .tb-side { border-left: 1px solid var(--m-border-strong); padding-left: 28px; min-width: 0; }
 .tb-d { font: 14px/1.45 var(--m-font); color: var(--m-text); }
 .tb-d header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.tb-d h2 { font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; outline: none; }
+.tb-d h2 { font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; outline: none; }
 .tb-d p { margin: 0; } .tb-sub { color: var(--m-text-2); }
 .tb-d small { display: block; font-size: 13px; color: var(--m-text-3); }
 .tb-state { margin-top: 4px !important; font-weight: 600; color: var(--m-text-2); }

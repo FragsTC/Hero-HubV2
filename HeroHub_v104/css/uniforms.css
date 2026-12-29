@@ -3,7 +3,7 @@
 #uni-root .m-card { margin-bottom: 0; }
 .uni-page { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .uni-loading { color: var(--m-text-2); font-size: 14px; }
-.uni-err { margin: 8px 0 0; padding: 10px 12px; border-radius: var(--m-radius-sm); background: var(--m-error-light); color: var(--m-on-tint-error); font-size: 13.5px; font-weight: 500; line-height: 1.4; }
+.uni-err { margin: 8px 0 0; padding: 10px 12px; border-radius: var(--m-radius-sm); background: var(--m-error-light); color: var(--m-on-tint-error); font-size: 14px; font-weight: 500; line-height: 1.4; }
 .uni-err[hidden] { display: none; }
 
 /* balance strip: one slim row */
@@ -29,7 +29,7 @@
 /* category tabs above the grid: one row of compact pills; scrolls sideways (no visible bar) when it doesn't fit */
 .uni-cats { display: flex; flex-wrap: wrap; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 4px; margin: -4px -4px 6px; scroll-padding-inline: 4px; }
 .uni-cats::-webkit-scrollbar { display: none; }
-.uni-cat { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 34px; padding: 5px 14px; margin: 0; width: auto; border-radius: var(--m-pill); border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-text-2); font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.uni-cat { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 34px; padding: 5px 14px; margin: 0; width: auto; border-radius: var(--m-pill); border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-text-2); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 @media (hover: hover) and (pointer: fine) { .uni-cat:hover { border-color: var(--m-primary); color: var(--m-primary-text); } }
 .uni-cat.on { background: var(--m-primary); border-color: var(--m-primary); color: #fff; }
 .uni-cat:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
@@ -43,7 +43,7 @@
 .uni-item-media img { width: 100%; height: 100%; object-fit: contain; display: block; }
 /* Front | Back under the photo (only on items with a back image). The white highlight lives inside the pressed button. */
 .uni-fb { align-self: center; display: inline-flex; padding: 3px; gap: 2px; margin: 8px auto 0; border-radius: var(--m-pill); background: var(--m-surface-2); }
-.uni-fb-btn { position: relative; z-index: 1; min-width: 46px; min-height: 26px; margin: 0; padding: 4px 12px; border: 0; border-radius: var(--m-pill); background: transparent; color: var(--m-text-2); font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1; cursor: pointer; transition: color .15s; }
+.uni-fb-btn { position: relative; z-index: 1; min-width: 46px; min-height: 26px; margin: 0; padding: 4px 12px; border: 0; border-radius: var(--m-pill); background: transparent; color: var(--m-text-2); font: inherit; font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer; transition: color .15s; }
 @media (hover: hover) and (pointer: fine) { .uni-fb-btn:hover { color: var(--m-text); } }
 .uni-fb-btn[aria-pressed="true"] { color: var(--m-text); }
 .uni-fbp { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--m-surface); box-shadow: 0 1px 2px rgba(17,28,45,.14); pointer-events: none; }
@@ -52,7 +52,7 @@
 .uni-fly img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .uni-item-body { display: flex; flex-direction: column; gap: 8px; padding: 12px; flex: 1 1 auto; }
 .uni-item-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; }
-.uni-item-name { margin: 0; font-size: 14.5px; font-weight: 600; color: var(--m-text); line-height: 1.3; min-width: 0; overflow-wrap: break-word; }
+.uni-item-name { margin: 0; font-size: 14px; font-weight: 600; color: var(--m-text); line-height: 1.3; min-width: 0; overflow-wrap: break-word; }
 .uni-item-price { flex: none; font-size: 14px; font-weight: 700; color: var(--m-primary-text); white-space: nowrap; }
 .uni-item-desc { margin: 0; font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; color: var(--m-text-2); overflow-wrap: break-word; }
 .uni-item-controls { display: flex; align-items: center; gap: 8px; margin-top: auto; }
@@ -200,7 +200,7 @@
 .uni-admin-empty .m-chip { margin-bottom: 4px; }
 .uni-admin-empty .btn-primary { margin-top: 10px; }
 .uni-admin-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
-.uni-admin-lead { margin: 0; font-size: 13.5px; color: var(--m-text-2); }
+.uni-admin-lead { margin: 0; font-size: 14px; color: var(--m-text-2); }
 .uni-admin-add.btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-height: 42px; margin: 0; padding: 8px 20px; }
 
 .uni-admin-list.m-card { list-style: none; margin: 0; padding: 0; overflow: hidden; }
@@ -223,7 +223,7 @@
 .uni-admin-arrow.is-up svg { transform: rotate(-90deg); }
 .uni-admin-arrow.is-down svg { transform: rotate(90deg); }
 .uni-admin-arrow:disabled { opacity: .35; cursor: default; }
-.uni-admin-btn.btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-height: 36px; margin: 0; padding: 6px 14px; font-size: 13.5px; }
+.uni-admin-btn.btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-height: 36px; margin: 0; padding: 6px 14px; font-size: 14px; }
 .uni-admin-btn:disabled { opacity: .5; cursor: default; }
 
 /* add / edit dialog */
@@ -286,7 +286,7 @@
 /* admin ops: Orders, Deductions and Allotments tabs (js/uniforms-admin-ops.js) and the profile uniform line */
 .uni-op { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-top: 16px; }
 .uni-op-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.uni-op-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px; border-radius: var(--m-pill); border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-text-2); font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.uni-op-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px; border-radius: var(--m-pill); border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-text-2); font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 @media (hover: hover) and (pointer: fine) { .uni-op-chip:hover { border-color: var(--m-primary); color: var(--m-primary-text); } }
 .uni-op-chip.on { background: var(--m-primary); border-color: var(--m-primary); color: #fff; }
 .uni-op-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--m-pill); background: var(--m-surface-2); color: var(--m-text-2); font-size: 13px; line-height: 20px; text-align: center; }
@@ -299,7 +299,7 @@
 .uni-op-who strong { display: block; overflow-wrap: break-word; }
 .uni-op-who span:not(.m-avatar) { font-size: 13px; color: var(--m-text-2); }
 .uni-op-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
-.uni-op-total { font-size: 17px; font-weight: 700; color: var(--m-text); white-space: nowrap; }
+.uni-op-total { font-size: 16px; font-weight: 700; color: var(--m-text); white-space: nowrap; }
 .uni-op-order .uni-order-lines { margin: 0; }
 .uni-op-order .uni-order-meta { margin: 0; font-size: 13px; color: var(--m-text-2); }
 .uni-op-order .uni-order-note, .uni-op-order .uni-err { margin: 0; }
@@ -325,7 +325,7 @@
 .uni-op-history[open] > summary svg { transform: rotate(90deg); }
 .uni-op-history > summary span { min-width: 22px; height: 22px; padding: 0 7px; border-radius: var(--m-pill); background: var(--m-surface-2); line-height: 22px; text-align: center; }
 .uni-op-history[open] { gap: 12px; }
-.uni-op-none { margin: 0; padding: 4px; font-size: 13.5px; color: var(--m-text-2); }
+.uni-op-none { margin: 0; padding: 4px; font-size: 14px; color: var(--m-text-2); }
 
 /* allotments */
 .uni-op-money { position: relative; display: flex; align-items: center; }

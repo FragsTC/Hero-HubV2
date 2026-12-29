@@ -92,7 +92,7 @@ html:not(.hq-rontime) #hq-ontime-root { display: none; }
 .ro-pm { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ro-pn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ro-pn b { font-size: 15px; font-weight: 600; }
-.ro-pl { font-size: 13.5px; color: var(--m-text-2); line-height: 1.4; overflow-wrap: anywhere; }
+.ro-pl { font-size: 14px; color: var(--m-text-2); line-height: 1.4; overflow-wrap: anywhere; }
 .ro-addr { display: flex; align-items: flex-start; gap: 6px; }
 .ro-addr .rh-ic { flex: none; margin-top: 1px; color: var(--m-text-3); }
 .ro-addr .ro-tag { margin-left: 4px; }
@@ -133,13 +133,13 @@ html:not(.hq-rontime) #hq-ontime-root { display: none; }
 .ro-scch b { flex: 1; font-size: 15px; font-weight: 600; }
 .ro-scg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .ro-scs { display: flex; flex-direction: column; padding: 6px 8px; border-radius: 6px; background: color-mix(in srgb, var(--m-text) 4%, var(--m-surface)); }
-.ro-scs b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.ro-scs b { font-size: 16px; font-variant-numeric: tabular-nums; }
 .ro-scs small { font-size: 13px; color: var(--m-text-3); }
 .ro-scs.is-zero b { color: var(--m-text-3); font-weight: 500; }
 .ro-detail { display: flex; flex-direction: column; gap: 12px; }
 .ro-dd { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-top: 1px solid var(--rh-line); }
 .ro-ddh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ro-ddex { display: flex; flex-direction: column; gap: 2px; margin-top: 4px !important; padding: 8px 10px; border-radius: 6px; background: color-mix(in srgb, var(--m-text) 4%, var(--m-surface)); font-size: 13.5px; }
+.ro-ddex { display: flex; flex-direction: column; gap: 2px; margin-top: 4px !important; padding: 8px 10px; border-radius: 6px; background: color-mix(in srgb, var(--m-text) 4%, var(--m-surface)); font-size: 14px; }
 .ro-ddex small { color: var(--m-text-3); font-size: 13px; }
 .ro-dd .ro-acts-row { justify-content: flex-start; margin-left: -8px; }
 
@@ -153,9 +153,9 @@ html:not(.hq-rontime) #hq-ontime-root { display: none; }
 .ro-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ro-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 @container ropage (max-width: 520px) { .ro-row3 { grid-template-columns: 1fr 1fr; } }
-.ro-choice .rc-chip { font: 500 13.5px var(--m-font); }
+.ro-choice .rc-chip { font: 500 14px var(--m-font); }
 .ro-prevsum { font-weight: 600; font-size: 14px; }
-.ro-prev li { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--rh-line); font-size: 13.5px; }
+.ro-prev li { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--rh-line); font-size: 14px; }
 .ro-prev li > div { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; min-width: 0; }
 .ro-prev small { color: var(--m-text-3); }
 .ro-prev li.is-bad b { color: var(--rh-bad); }

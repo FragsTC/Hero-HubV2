@@ -14,7 +14,7 @@
   .pgm { display: block; color: var(--pgm-i); font-family: var(--m-font, Inter, sans-serif); }
   .pgm-card { display: block; width: 100%; background: var(--pgm-c); border-radius: 24px; padding: 16px; margin: 0 0 12px; border: 0; color: var(--pgm-i); text-align: left; font: inherit; }
   .pgm-ch { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-  .pgm-ch h3 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; color: var(--pgm-i); }
+  .pgm-ch h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: var(--pgm-i); }
   .pgm-ch > span { font-size: 13px; color: var(--pgm-i3); }
   .pgm-muted { color: var(--pgm-i2); font-size: 14px; font-weight: 400; }
   .pgm-none { margin: 0; }
@@ -70,14 +70,14 @@
   #checks-root > .ck-state { display: none; }
   .pgx-ck .pgx-ck-wait { height: 46px; width: 160px; border-radius: 12px; margin-top: 22px; background: rgba(255,255,255,.16); }
   .pgx-ck .pgx-ck-wait + .pgh-sub { margin-top: 10px; }
-  .pgx-ck .pgx-calm { font-size: 32px; margin-top: 12px; letter-spacing: -.02em; }
+  .pgx-ck .pgx-calm { font-size: 28px; margin-top: 12px; letter-spacing: -.02em; }
   .pgx-ring { display: block; width: 64px; height: 64px; margin-top: 18px; }
   .pgx-ring circle, .pgx-ring path { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
   .pgm-strip { position: relative; height: 150px; margin: 6px 0 4px; }
   .pgm-axis { position: absolute; left: 0; right: 0; bottom: 18px; height: 1px; background: var(--pgm-l); }
-  .pgm-tick { position: absolute; bottom: 0; font-size: 11px; line-height: 1.3; color: var(--pgm-i3); transform: translateX(-50%); }
+  .pgm-tick { position: absolute; bottom: 0; font-size: 12px; line-height: 1.3; color: var(--pgm-i3); transform: translateX(-50%); }
   .pgm-rem { position: absolute; top: 0; bottom: 18px; width: 0; border-left: 2px dashed var(--pgm-bad); transform-origin: bottom; }
-  .pgm-rem span { position: absolute; top: -2px; left: 6px; font-size: 11px; font-weight: 700; line-height: 1.3; color: var(--pgm-bad); white-space: nowrap; }
+  .pgm-rem span { position: absolute; top: -2px; left: 6px; font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--pgm-bad); white-space: nowrap; }
   .pgm-dot { position: absolute; padding: 0; border-radius: 50%; transform: translate(-50%, 50%); border: 2px solid var(--pgm-c); cursor: pointer; background: var(--pgm-blue); }
   .pgm-dot.is-bad { background: var(--pgm-bad); } .pgm-dot.is-amb { background: var(--pgm-amb); }
   .pgm-dot.sel { outline: 3px solid var(--pgm-i); outline-offset: 1px; }
@@ -121,7 +121,7 @@
   .pgx-pod .pgx-pc.is-open .pgx-rise { background: none; border: 1.5px dashed rgba(255,255,255,.5); border-bottom: 0; border-radius: 12px 12px 0 0; }
   .pgx-pod .pgx-pc.is-open .pgx-rise em { top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 700; color: rgba(255,255,255,.75); }
   /* Zero as a sentence (all money pages): the same headline size as the other pages' empty heroes. */
-  .pgh .pgx-say { font-size: 27px; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; margin-top: 16px; }
+  .pgh .pgx-say { font-size: 28px; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; margin-top: 16px; }
   .pgh .pgx-say + .pgh-sub { margin-top: 6px; }
   .pgh .pgx-small { font-size: 13px; opacity: .85; margin-top: 16px; }
   .pgh .pgx-small + .pgx-say { margin-top: 2px; }
@@ -151,7 +151,7 @@
   .pgm-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .pgm-opts button { border-radius: 18px; background: var(--pgm-bg); padding: 12px 8px; text-align: left; border: 2px solid transparent; color: var(--pgm-i); font: inherit; cursor: pointer; transition: border-color .2s, background-color .2s; }
   .pgm-opts b { display: block; font-size: 16px; font-weight: 700; }
-  .pgm-opts small { display: block; font-size: 11px; color: var(--pgm-i3); min-height: 28px; }
+  .pgm-opts small { display: block; font-size: 12px; color: var(--pgm-i3); min-height: 28px; }
   .pgm-opts em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--pgm-blue); }
   html[data-theme="dark"] .pgm-opts em { color: #5AB0E6; }
   .pgm-opts button.on { border-color: var(--pgm-blue); background: var(--pgx-sky); }

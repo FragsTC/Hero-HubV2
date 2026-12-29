@@ -38,12 +38,12 @@
   color: color-mix(in srgb, var(--mn-off) calc((1 - var(--mn-t)) * 100%), #fff); }
 .mn-ic svg { display: block; width: 24px; height: 24px; }
 .mn-badge { position: absolute; top: -6px; left: 15px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-  background: var(--m-error, #FF6692); color: #fff; font: 700 11px/18px var(--m-font, system-ui); text-align: center;
+  background: var(--m-error, #FF6692); color: #fff; font: 700 12px/18px var(--m-font, system-ui); text-align: center;
   box-shadow: 0 0 0 2px var(--mn-plate-hi); }
 .mn-label { position: absolute; left: 2px; right: 2px; bottom: 13px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .mn-tab[aria-current="page"] .mn-label { color: var(--mn-on-label); font-weight: 700; }
 html body .mn-dock .mn-tab .mn-label { font-size: 12px; }   /* beats the plain bar's 13px label rule in hq-ui.css */
-@media (max-width: 359px) { html body .mn-dock .mn-tab .mn-label { font-size: 11px; letter-spacing: 0; left: 0; right: 0; } }
+@media (max-width: 359px) { html body .mn-dock .mn-tab .mn-label { font-size: 12px; letter-spacing: 0; left: 0; right: 0; } }
 @media (prefers-reduced-motion: reduce) { .mn-bead { transition: none; } }
 
 /* ===== Hero HQ phone shell: the nav element becomes the floating liquid bar ===== */

@@ -9,7 +9,7 @@
   /* Hero: the board name is the title; tapping it opens the native board picker (the select sits over it). */
   #boards-root .pgh.bdh { margin-bottom: 0; }
   #boards-root .bdh .pgh-tt { flex: 1 1 auto; }
-  #boards-root .bdh .pgh-title { font-size: 21px; font-weight: 800; }
+  #boards-root .bdh .pgh-title { font-size: 20px; font-weight: 800; }
   /* The board switcher is the subtitle line: the name in full (wrapping to a second line if it must) and a chevron. */
   #boards-root .bdh .pgh-subt:has(.bdh-pick) { opacity: 1; white-space: normal; overflow: visible; }
   #boards-root .bdh-pick { position: relative; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 32px; margin: -6px 0 -6px -6px; padding: 0 6px; vertical-align: top; border-radius: 10px; font-size: 14px; font-weight: 600; color: #fff; }
@@ -20,7 +20,7 @@
   #boards-root .bdh-cnts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
   #boards-root .bdh-cnt { min-width: 0; padding: 9px 12px 8px; border-radius: 16px; background: rgba(255, 255, 255, .16); color: #fff; transition: background-color .3s, color .3s; }
   #boards-root .bdh-cnt b { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  #boards-root .bdh-cnt small { display: block; font-size: 12.5px; font-weight: 600; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #boards-root .bdh-cnt small { display: block; font-size: 13px; font-weight: 600; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #boards-root .bdh-cnt.is-today { background: #FAF0CC; color: #7A4D06; }
   #boards-root .bdh-cnt.is-late { background: #FFE1DB; color: #9B2C1C; }
   #boards-root .bdh-cnt.is-today small, #boards-root .bdh-cnt.is-late small { opacity: 1; }
@@ -99,7 +99,7 @@
   #hq-settings .st-me { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 10px; border-radius: 22px; background: rgba(255, 255, 255, .14); }
   #hq-settings .st-me-av { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #fff; color: var(--hq-blue, #0074BA); font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
   #hq-settings .st-me-t { flex: 1 1 auto; min-width: 0; }
-  #hq-settings .st-me-t b { display: block; font-size: 17px; font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #hq-settings .st-me-t b { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #hq-settings .st-me-t small { display: block; font-size: 13px; opacity: .88; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #hq-settings .st-me-edit { flex: none; height: 40px; min-height: 0; margin: 0; padding: 0 18px; border: 0; border-radius: 99px; background: #fff; color: var(--hq-blue, #0074BA); font: 700 14px var(--m-font, Inter, sans-serif); cursor: pointer; }
   #hq-settings .st-me-edit:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -109,7 +109,7 @@
   #hq-settings .st-sec { border-radius: 24px; }
   #hq-settings .st-sec-h { padding-bottom: 6px; border-bottom: 0; }
   #hq-settings .st-sec-ic { display: none; }
-  #hq-settings .st-sec-h h3 { font-size: 17px; font-weight: 700; }
+  #hq-settings .st-sec-h h3 { font-size: 16px; font-weight: 700; }
   /* Appearance: a sliding Light / Dark / System toggle. */
   #hq-settings .st-seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; width: 100%; padding: 4px; border: 0; border-radius: 99px; background: var(--m-surface-2); }
   #hq-settings .st-seg button { position: relative; z-index: 1; height: 40px; padding: 0 6px; border-radius: 99px; background: transparent; box-shadow: none; color: var(--m-text-2); font-weight: 700; transition: color .2s; }
@@ -144,7 +144,7 @@
   #hq-settings .st-list[hidden] { display: none; }
   #hq-settings .st-sec { padding: 16px; border: 0; box-shadow: none; border-radius: 24px; }
   #hq-settings .st-sec-h { display: block; padding: 0; margin: 0 0 12px; border: 0; }
-  #hq-settings .st-sec-h h3 { font-size: 17px; font-weight: 700; line-height: 1.5; letter-spacing: -.01em; }
+  #hq-settings .st-sec-h h3 { font-size: 16px; font-weight: 700; line-height: 1.5; letter-spacing: -.01em; }
   #hq-settings .st-sec-h p { display: none; }
   #hq-settings .st-row { padding: 10px 0; gap: 10px; border-bottom: 0; border-top: 1px solid var(--m-border); }
   #hq-settings .st-row.has-tile { grid-template-columns: 42px minmax(0, 1fr) auto; column-gap: 10px; }
@@ -217,7 +217,7 @@
 
 /* ===================== Boards, phones: the mockup's hero, tools row, columns and cards ===================== */
 @media (max-width: 1023px) {
-  #boards-root .bdh .pgh-title { font-size: 21px; font-weight: 800; letter-spacing: -.01em; line-height: 1.5; }
+  #boards-root .bdh .pgh-title { font-size: 20px; font-weight: 800; letter-spacing: -.01em; line-height: 1.5; }
   #boards-root .bdh-cnts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
   #boards-root .bdh-cnt { min-width: 84px; padding: 8px 12px; }
   #boards-root .bdh-cnt b { font-size: 24px; line-height: 1.1; }
@@ -226,7 +226,7 @@
   #boards-root .bdh-cnt.is-today small { opacity: .85; }
   /* Open, Due today and Overdue all 0: a sentence in place of the three tiles. */
   #boards-root .bdh-none { margin-top: 18px; }
-  #boards-root .bdh-say { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; }
+  #boards-root .bdh-say { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; }
   #boards-root .bd-page { gap: 14px; }
   #boards-root .bd-head { gap: 12px; }
   #boards-root .bd-bar { gap: 8px; }
@@ -274,7 +274,7 @@
   #boards-root .bd-ptag { padding: 2px 8px; border-radius: 99px; font-weight: 700; background: color-mix(in srgb, var(--k) 18%, var(--m-surface)); color: color-mix(in srgb, var(--k) 55%, var(--m-text)); }
   #boards-root .bd-pn { flex: none !important; display: inline-flex; align-items: center; gap: 3px; }
   #boards-root .bd-pn svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; }
-  #boards-root .bd-pav { position: relative; flex: none !important; display: grid; place-items: center; width: 24px; height: 24px; margin-left: auto; overflow: visible !important; border-radius: 50%; font-size: 10px; font-weight: 700; }
+  #boards-root .bd-pav { position: relative; flex: none !important; display: grid; place-items: center; width: 24px; height: 24px; margin-left: auto; overflow: visible !important; border-radius: 50%; font-size: 12px; font-weight: 700; }
   #boards-root .bd-pav sup { position: absolute; right: -6px; top: -5px; font-size: 9px; font-weight: 700; color: var(--m-text-2); }
   #boards-root .bd-pav.t-sky { background: var(--bdt-sky); color: var(--bdk-sky); }
   #boards-root .bd-pav.t-mint { background: var(--bdt-mint); color: var(--bdk-mint); }
@@ -312,11 +312,11 @@
 @media (max-width: 1023px) {
   #pricing .rqh-step { position: relative; min-height: 0; padding: 0; }
   #pricing .rqh-step::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; bottom: -8px; }
-  #pricing .rqh-step small { font-size: 11px; }
+  #pricing .rqh-step small { font-size: 12px; }
   #pricing .rqp { display: block; }
   #pricing .rqp-card { margin: 0 0 12px; padding: 16px; border-radius: 24px; box-shadow: none; }
   #pricing .rqp-ch { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-  #pricing .rqp-ch .rq-h { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.5; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #pricing .rqp-ch .rq-h { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.5; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #pricing .rqp-ch > span { flex: none; max-width: 55%; font-size: 13px; color: var(--m-text-3, #57636E); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #pricing .rqp-skip { flex: none; min-height: 32px; margin: -6px -4px; padding: 6px 4px; border: 0; background: none; font: 400 13px var(--m-font, Inter, sans-serif); color: var(--m-text-3, #57636E); cursor: pointer; }
   #pricing .rqp-skip:focus-visible { outline: 2px solid var(--hq-blue, #0074BA); border-radius: 8px; }
@@ -357,7 +357,7 @@
   #pricing .rqp-qty .rq-round { width: 34px; height: 34px; border: 0; background: var(--m-surface); color: var(--m-text); }
   #pricing .rqp-qty .rq-round svg { width: 16px; height: 16px; stroke-width: 2.4; }
   #pricing .rqp-qty .rq-qty { flex: none; width: auto; padding: 0; border-radius: 8px; background: transparent; }
-  #pricing .rqp-qty .rq-qty input { width: 4ch; min-width: 30px; max-width: 64px; font-size: 17px; font-weight: 700; text-align: center; }
+  #pricing .rqp-qty .rq-qty input { width: 4ch; min-width: 30px; max-width: 64px; font-size: 16px; font-weight: 700; text-align: center; }
   #pricing .rqp-qty .rq-qty:focus-within { box-shadow: 0 0 0 2px var(--hq-blue, #0074BA); }
   /* Review: name and address on top, a row per service. */
   #pricing .rqp-items li { align-items: center; padding: 10px 0; border-bottom: 0; border-top: 1px solid var(--m-border); }
@@ -395,7 +395,7 @@
 }
 @media print { body.rq-printing #pricing .rqp-two, body.rq-printing #pricing .rqp-acts, body.rq-printing #pricing .rq-saved-card { display: none !important; } }
 /* Boards filter sheet (phones): the quick filters are check rows under Show. */
-.bd-tmenu .bd-mi-q { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--m-text); font: inherit; font-size: 14.5px; font-weight: 500; text-align: left; cursor: pointer; }
+.bd-tmenu .bd-mi-q { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--m-text); font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
 .bd-tmenu .bd-mi-q:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--m-primary); }
 .bd-tmenu .bd-mi-q .bd-mi-n { margin-left: auto; }
 .bd-tmenu .bd-mi-q .bd-mi-ck { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-left: auto; border: 2px solid var(--m-text-3); border-radius: 7px; }
