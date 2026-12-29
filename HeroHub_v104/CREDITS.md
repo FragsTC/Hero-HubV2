@@ -13,6 +13,7 @@
 
 - **Handwriting on the Jobs clipboards:** Caveat by Pablo Impallari, SIL Open Font License 1.1 (latin subset), bundled with the wall in
   `src/jobs/wall/`. The wall, board and clip pictures there are our own Blender renders.
+- **Team Chat pictures:** in `src/chat/img/`. The rooms are our own Blender renders of the shop; the Touch up and project pictures are from the Hero Club site's photo folder.
 - **Motion timings:** after the motion tokens of [Transitions.dev](https://transitions.dev) by Jakub Antalik, free for
   personal and commercial use under the Transitions.dev License. Rebuilt with motion/react in `src/lib/motion-kit.jsx`; none of its code is bundled.
 - **Stat kit ideas:** the stat cards, progress rings and flow charts in `src/lib/stat-kit.jsx` take their ideas from

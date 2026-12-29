@@ -1052,8 +1052,11 @@
   // ---------- Team Chat: channel list beside the conversation ----------
   // Chat initials: first and last word ("Ryan Sheridan" -> RS), or the first two letters of a single name ("Office" -> OF).
   function chatIni(n){ var w = String(n || '').trim().split(/\s+/).filter(Boolean); if(!w.length) return '?'; return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0].slice(0, 2)).toUpperCase(); }
+  // The React chat page (src/chat) draws the screen; the code below is the previous page (?chat=old on this device).
+  function reactChat(){ return !!window.hqChatUI || document.documentElement.classList.contains('hq-rchat'); }
   function buildChatList(){
     var root = document.getElementById('teamchat'); if(!root) return;
+    if(reactChat()) return;
     var list = document.getElementById('m-tc-list');
     if(!list){
       root.classList.add('m-chat');
@@ -1253,6 +1256,7 @@
     paintPaneHead(cur, chans);
   }
   function startPick(mode){
+    if(window.hqChatUI){ window.hqChatUI.pick(mode); return; }
     var list = document.getElementById('m-tc-list'); if(!list) return;
     list.__mode = mode; list.__q = ''; list.__sel = {}; list.__gname = '';
     if(mode === 'team' && window.tcProject){ var pj0 = window.tcProject(window.tcCurrentChannel); (pj0 && pj0.members || []).forEach(function(u){ list.__sel[u] = true; }); list.__was = Object.assign({}, list.__sel); }
@@ -1460,7 +1464,7 @@
     fitChat();
   })();
 
-  window.hhPaintChatList = function(){ try{ paintChatList(); }catch(e){} };
+  window.hhPaintChatList = function(){ if(window.hqChatUI){ window.hqChatUI.paint(); return; } try{ paintChatList(); }catch(e){} };
   // Crossing 1024 px swaps the phone hero and the desktop profile row at the top of the list.
   if(window.matchMedia){ var heroMq = window.matchMedia('(max-width: 1023px)'), heroRepaint = function(){ window.hhPaintChatList(); };
     if(heroMq.addEventListener) heroMq.addEventListener('change', heroRepaint); else if(heroMq.addListener) heroMq.addListener(heroRepaint); }
@@ -1590,7 +1594,7 @@
     newTask: function(){ window.goTo('boards'); afterNav(function(){ var b = document.querySelector('#hq-boards-root [data-ws-new], #ws-root [data-ws-new]'); if(b) b.click(); else if(window.hqBoards && window.hqBoards.newItem) window.hqBoards.newItem(); }, 400); },
     message: function(uid){
       window.goTo('teamchat');
-      afterNav(function(){ if(window._tcSetCh) window._tcSetCh('dm-' + uid); var t = document.getElementById('teamchat'); if(t) t.classList.add('m-chat-reading'); setTimeout(paintChatList, 50);
+      afterNav(function(){ if(window._tcSetCh) window._tcSetCh('dm-' + uid); var t = document.getElementById('teamchat'); if(t) t.classList.add('m-chat-reading'); setTimeout(window.hhPaintChatList, 50);
         setTimeout(function(){ var i = document.getElementById('tc-input'); if(i) i.focus(); }, 120); }, 200);
     },
     account: function(anchor){ if(window.hhAccountMenu) window.hhAccountMenu(anchor); },

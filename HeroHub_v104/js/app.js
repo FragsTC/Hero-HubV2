@@ -1981,7 +1981,7 @@ function tcEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){ret
 function tcChatVisible(){
   var r=document.getElementById('teamchat');
   if(!(r&&r.classList.contains('active')&&document.visibilityState!=='hidden'))return false;
-  var pane=r.querySelector('.m-chat-pane');
+  var pane=r.querySelector('.cht-pane')||r.querySelector('.m-chat-pane');
   return !pane||pane.getClientRects().length>0;
 }
 window.tcChatVisible=tcChatVisible;
@@ -2225,7 +2225,15 @@ function tcStartPolling(){
   tcOnlineInterval=setInterval(function(){tcFetchChannel(tcChannel);tcLoadDms();tcLoadGroups();tcLoadProjects();},60000);
 }
 
+// The React chat page (src/chat), once it is up. It draws everything; this file keeps the data, the saves and the live
+// connection, and tells it when something changed: paint() for the page, input() for the message box.
+function tcUi(){return window.hqChatUI||null;}
 function tcShowNotif(text,chId,title){
+  if(tcUi()&&typeof window.hhSnack==='function'){
+    if(title==='Not sent')hhSnack(text,{kind:'error'});
+    else hhSnack(text,{kind:'info',action:'Open',onAction:function(){window.tcOpenConv(chId);}});
+    return;
+  }
   var tray=document.getElementById('tc-notif-tray');
   if(!tray)return;
   var div=document.createElement('div');
@@ -2277,6 +2285,12 @@ function tcCloseMenu(){
 document.addEventListener('click',function(e){
   if(!e.target.closest('#tc-tabs'))tcCloseMenu();
 });
+var tcNewFrom='';
+function tcFirstNew(id){
+  var seen=tcLastSeen[id]||0,dm=tcIsDm(id);
+  var m=(tcMessages[id]||[]).filter(function(x){return dm?x.unread:(x.ts>seen&&x.sender!==tcUser&&!x.pending&&!x.deleted);})[0];
+  return m?String(m.id):'';
+}
 window._tcSetCh=function(id){
   var inpEl=document.getElementById('tc-input');
   // An edit in progress belongs to its conversation: leaving it cancels the edit and brings the draft back first.
@@ -2287,6 +2301,8 @@ window._tcSetCh=function(id){
   if(tcIsPj(id)&&!tcProject(id))tcLoadProjects();
   if(tcIsDm(id)&&!tcDms[tcDmUid(id)])tcDms[tcDmUid(id)]={uid:tcDmUid(id),name:tcStaffName(tcDmUid(id)),ts:Date.now()};
   if(tcChannel!==id&&tcChatVisible())tcMarkRead(tcChannel);
+  // Where the unread messages start, for the "New" line; it stays while the conversation is open.
+  var firstNew=tcFirstNew(id);if(firstNew||tcChannel!==id)tcNewFrom=firstNew;
   tcChannel=id;
   if(inpEl&&id!=='settings'){inpEl.value=tcDrafts[id]||'';if(window.tcInputChange)try{tcInputChange(inpEl);}catch(e){}}
   var switched=id!==window.__tcPrevCh;window.__tcPrevCh=id;
@@ -2342,6 +2358,10 @@ function tcSeenText(m){
   return tcIsDm(tcChannel)?'Seen':'Seen by '+tcNameList(who);
 }
 function tcRenderMessages(){
+  if(tcUi()){
+    var edM=tcEditing&&tcFindMsg(tcEditing.id);if(tcEditing&&(!edM||edM.deleted))tcStopEdit(false);
+    tcUi().paint();return;
+  }
   var msgs=tcMessages[tcChannel]||[];
   var box=document.getElementById('tc-messages');
   if(!box)return;
@@ -2463,6 +2483,7 @@ function tcRenderMessages(){
 var tcReplyTo=null;
 function tcFindMsg(id){return (tcMessages[tcChannel]||[]).filter(function(m){return String(m.id)===String(id);})[0]||null;}
 function tcPaintReply(){
+  if(tcUi()){tcUi().paint();return;}
   if(tcEditing){tcPaintEditBar();return;}
   var bar=document.getElementById('tc-reply-bar');if(!bar)return;
   if(!tcReplyTo){bar.hidden=true;bar.innerHTML='';return;}
@@ -2594,6 +2615,7 @@ var TC_MAX_LEN=4000;
 // Whatever you had half typed comes back afterwards.
 var tcEditing=null;
 function tcPaintEditBar(){
+  if(tcUi()){tcUi().paint();return;}
   var bar=document.getElementById('tc-reply-bar'),inp=document.getElementById('tc-input'),ib=document.getElementById('tc-inputbar');
   if(ib)ib.classList.toggle('is-editing',!!tcEditing);
   if(!bar)return;
@@ -2855,6 +2877,7 @@ function tcSetTyping(isTyping){
   tcTypingSentAt=now;
   try{tcTypingCh.send({type:'broadcast',event:'typing',payload:{uid:tcMyUid(),name:tcUser}});}catch(e){}
 }
+var tcTypingLine='';
 function tcRenderTyping(){
   var cutoff=Date.now()-5000,msgs=tcMessages[tcChannel]||[];
   Object.keys(tcTypingUsers).forEach(function(u){
@@ -2863,6 +2886,11 @@ function tcRenderTyping(){
     if(t.at<=cutoff||msgs.some(function(m){return m.ts>=t.at-1000&&m.sender===t.name;}))delete tcTypingUsers[u];
   });
   var names=Object.keys(tcTypingUsers).map(function(u){return tcTypingUsers[u].name.split(' ')[0];});
+  if(tcUi()){
+    var line=names.length?(names.length>2?names.slice(0,2).join(', ')+' and '+(names.length-2)+' more':names.join(' and '))+(names.length===1?' is':' are')+' typing':'';
+    if(line!==tcTypingLine){tcTypingLine=line;tcUi().paint();}
+    return;
+  }
   var bar=document.getElementById('tc-typing-bar');
   var txt=document.getElementById('tc-typing-text');
   if(names.length&&bar&&txt){
@@ -2884,7 +2912,7 @@ window.tcSend=async function(){
   if((!text&&!files.length)||!tcUser){if(files.length)hqChatMedia.restore(files);return;}
   var typed=text,reply=tcReplyTo;
   if(reply){text='> '+tcFirst(reply.sender)+': '+reply.snip.replace(/\n/g,' ')+'\n'+text;tcReplyTo=null;tcPaintReply();}
-  inp.value='';inp.style.height='auto';
+  inp.value='';inp.style.height='auto';if(tcUi())tcUi().input();
   var mb=document.getElementById('tc-mention-box');
   if(mb)mb.style.display='none';
   var btn=document.getElementById('tc-send-btn');
@@ -2916,7 +2944,8 @@ window.tcSend=async function(){
     tcMessages[sentTo]=(tcMessages[sentTo]||[]).filter(function(m){return m.id!==msgId;});
     tcRenderMessages();
     inp=document.getElementById('tc-input');
-    if(inp&&!inp.value)inp.value=typed;
+    if(inp&&!inp.value&&tcChannel===sentTo)inp.value=typed;else if(!tcDrafts[sentTo])tcDrafts[sentTo]=typed;
+    if(tcUi())tcUi().input();
     if(reply&&!tcReplyTo&&tcChannel===sentTo){tcReplyTo=reply;tcPaintReply();}
     if(files.length&&window.hqChatMedia)hqChatMedia.restore(files);
     tcShowNotif('Message not sent: '+(/row-level security/i.test(res.error.message||'')?'your account can\'t post right now. Ask a manager.':(res.error.message||'check your connection'))+'. It is back in the box to try again.',sentTo,'Not sent');
@@ -2947,6 +2976,7 @@ window.tcInputChange=function(el){
     btn.disabled=!hasTxt;
   }
   if(tcUser&&el.value.trim())tcSetTyping(true);
+  if(tcUi()){tcUi().input();return;}
   var before=el.value.slice(0,el.selectionStart);
   var match=before.match(/@(\w*)$/);
   var mb=document.getElementById('tc-mention-box');
@@ -2977,6 +3007,7 @@ window._tcInsertMention=function(name){
   var mb=document.getElementById('tc-mention-box');
   if(mb)mb.style.display='none';
   inp.focus();
+  if(tcUi())tcUi().input();
 };
 
 function tcRenderSettings(){
@@ -3064,6 +3095,23 @@ window.tcJoin=async function(){
     var box=document.getElementById('tc-messages');
     if(box)box.scrollTop=box.scrollHeight;
   },300);
+};
+
+// What the React chat page reads that isn't already on window.
+window.hqChatEngine={
+  user:function(){return tcUser;},
+  reply:function(){return tcReplyTo;},
+  cancelReply:function(){tcReplyTo=null;tcPaintReply();},
+  editing:function(){return tcEditing;},
+  typing:function(){return tcTypingLine;},
+  seen:tcSeenText,
+  newFrom:function(){return tcNewFrom;},
+  names:function(){return TC_NAMES;},
+  titleOf:function(n){var s=tcStaffByName(n);return s&&s.title?String(s.title):'';},
+  split:tcSplitQuote,
+  convName:tcConvName,
+  day:tcFmtDate,
+  emojis:TC_EMOJI_FULL.filter(function(e){return e!=='◇'&&e!=='□';})
 };
 
 var _origGoTo=goTo;

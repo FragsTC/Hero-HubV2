@@ -16,7 +16,7 @@ function serve() {
   return new Promise(r => s.listen(PORT, '127.0.0.1', () => r(s)));
 }
 // Each page and the box that used to be its tile.
-const FLAT = { calendar: '.hq-cal-card', teamchat: '.m-chat-body', products: '.pr-card', myday: '.md-wiz', announcements: '.rh.ra', hcmembers: '.rh.rmb', boards: '.ws-card', digest: '.dg-card', forms: '.fm-signed', leaderboard: '.rh-card', points: '.rh-card', pricing: '.rqr-card', settings: '.st-sec', timeoff: '.rh-card', touchup: '.rtq-card' };
+const FLAT = { calendar: '.hq-cal-card', teamchat: '.cht-wrap', products: '.pr-card', myday: '.md-wiz', announcements: '.rh.ra', hcmembers: '.rh.rmb', boards: '.ws-card', digest: '.dg-card', forms: '.fm-signed', leaderboard: '.rh-card', points: '.rh-card', pricing: '.rqr-card', settings: '.st-sec', timeoff: '.rh-card', touchup: '.rtq-card' };
 async function open(b, w, h) {
   const p = await b.newPage({ viewport: { width: w, height: h } });
   await p.goto('http://127.0.0.1:' + PORT + '/?demo'); await p.waitForFunction(() => typeof window.goTo === 'function' && document.body.classList.contains('hub-authenticated'));
